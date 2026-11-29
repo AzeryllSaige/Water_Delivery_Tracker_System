@@ -1,12 +1,18 @@
+<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom'
 import StatusBar from '../components/StatusBar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from '../components/Icon.jsx'
+=======
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 
 export default function Placeholder({ title }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+<<<<<<< HEAD
   const isProfile = title === 'Profile'
 
   const handleLogout = async () => {
@@ -46,6 +52,22 @@ export default function Placeholder({ title }) {
         </main>
       )}
       <BottomNav />
+=======
+  return (
+    <div className="screen">
+      <div className="placeholder">
+        <h1>{title}</h1>
+        <p>This screen hasn't been built yet.</p>
+        {title === 'Profile' && (
+          <>
+            <p style={{ marginTop: 16 }}>Signed in as <strong>{user?.email}</strong></p>
+            <button className="logout-btn" onClick={async () => { await logout(); navigate('/login', { replace: true }) }}>
+              Log out
+            </button>
+          </>
+        )}
+      </div>
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
     </div>
   )
 }

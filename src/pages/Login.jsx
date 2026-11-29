@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+<<<<<<< HEAD
 import StatusBar from '../components/StatusBar.jsx'
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 import { useAuth, homeForRole } from '../context/AuthContext.jsx'
 import { isEmail } from '../utils/validators.js'
 
@@ -32,7 +35,10 @@ export default function Login() {
 
   return (
     <div className="screen">
+<<<<<<< HEAD
       <StatusBar />
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       <form className="login-card" onSubmit={handleSubmit} noValidate>
         <div className="login-brand">
           <div className="logo-circle"><Icon name="droplet" size={20} color="#fff" /></div>
@@ -75,6 +81,14 @@ export default function Login() {
         <p className="login-foot">
           Don't have an account? <Link to="/register" className="link-bold">Register</Link>
         </p>
+<<<<<<< HEAD
+=======
+        <p className="demo-hint">
+          Customer demo: ivan@example.com / Password123
+          <br />
+          Admin demo: admin@aquatrack.ph / Admin123
+        </p>
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       </form>
     </div>
   )

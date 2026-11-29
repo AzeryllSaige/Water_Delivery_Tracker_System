@@ -1,17 +1,27 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+<<<<<<< HEAD
 import StatusBar from '../components/StatusBar.jsx'
 import AuthCardLogo from '../components/AuthCardLogo.jsx'
 import Modal from '../components/Modal.jsx'
 import * as api from '../services/api.js'
 import { isEmail, isStrongPassword } from '../utils/validators.js'
+=======
+import AuthCardLogo from '../components/AuthCardLogo.jsx'
+import Modal from '../components/Modal.jsx'
+import * as api from '../services/api.js'
+import { isEmail } from '../utils/validators.js'
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+<<<<<<< HEAD
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
   const [sending, setSending] = useState(false)
   const [codeMsg, setCodeMsg] = useState('')
   const [error, setError] = useState('')
@@ -22,6 +32,7 @@ export default function ForgotPassword() {
     if (!isEmail(email)) return setError('Enter a valid email first, then tap “Send code”.')
     setError('')
     setSending(true)
+<<<<<<< HEAD
     try {
       await api.sendVerificationCode(email)
       // same wording whether or not the email exists, so accounts are not revealed
@@ -31,11 +42,18 @@ export default function ForgotPassword() {
     } finally {
       setSending(false)
     }
+=======
+    await api.sendVerificationCode(email)
+    setSending(false)
+    // same wording whether or not the email exists, so accounts are not revealed
+    setCodeMsg('If this email is registered, a code was sent. (Demo code: 123456)')
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!isEmail(email) || !code.trim()) return setError('Enter your email and the code we sent.')
+<<<<<<< HEAD
     if (!isStrongPassword(password)) {
       return setError('Password must be at least 8 characters with a letter and a number.')
     }
@@ -44,6 +62,12 @@ export default function ForgotPassword() {
     setBusy(true)
     try {
       await api.resetPassword(email, code, password)
+=======
+    setError('')
+    setBusy(true)
+    try {
+      await api.verifyResetCode(email, code)
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       setVerified(true)
     } catch (err) {
       setError(err.message)
@@ -54,7 +78,10 @@ export default function ForgotPassword() {
 
   return (
     <div className="screen">
+<<<<<<< HEAD
       <StatusBar />
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       <div className="reg-content forgot">
         <form className="reg-card" onSubmit={handleSubmit} noValidate>
           <AuthCardLogo />
@@ -83,6 +110,7 @@ export default function ForgotPassword() {
             {codeMsg && <p className="form-ok" role="status">{codeMsg}</p>}
           </div>
 
+<<<<<<< HEAD
           <div className="field">
             <label htmlFor="new-password">New password</label>
             <input id="new-password" className="reg-input" type="password" placeholder="Create a new password"
@@ -99,6 +127,12 @@ export default function ForgotPassword() {
 
           <button type="submit" className="reg-btn" disabled={busy}>
             {busy ? <span className="spinner light" /> : 'Reset Password'}
+=======
+          {error && <p className="form-error" role="alert">{error}</p>}
+
+          <button type="submit" className="reg-btn" disabled={busy}>
+            {busy ? <span className="spinner light" /> : 'Verify Account'}
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
           </button>
         </form>
 
@@ -108,8 +142,13 @@ export default function ForgotPassword() {
       </div>
 
       {verified && (
+<<<<<<< HEAD
         <Modal title="PASSWORD RESET" buttonLabel="Back to log in" onClose={() => navigate('/login')}>
           Your password has been updated. Sign in with your new password.
+=======
+        <Modal title="ACCOUNT VERIFIED" buttonLabel="Back to log in" onClose={() => navigate('/login')}>
+          Your AquaTrack account was verified successfully. You can now back to log in.
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
         </Modal>
       )}
     </div>

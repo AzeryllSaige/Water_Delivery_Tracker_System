@@ -15,14 +15,33 @@ const MOCK_CODE = '123456' // the "email" verification code in mock mode
 
 const seedUsers = [
   { id: 1, name: 'Ivan Santos', email: 'ivan@example.com', password: 'Password123', role: 'customer' },
+<<<<<<< HEAD
   { id: 2, name: 'Mccoy Rider', email: 'mccoy@example.com', password: 'Password123', role: 'rider' },
+=======
+  { id: 2, name: 'Admin', email: 'admin@aquatrack.ph', password: 'Admin123', role: 'admin' },
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 ]
 
 function readUsers() {
   try {
     const raw = localStorage.getItem(USERS_KEY)
+<<<<<<< HEAD
     if (raw) return JSON.parse(raw)
   } catch { /* ignore */ }
+=======
+    if (raw) {
+      const users = JSON.parse(raw)
+      const seededEmails = new Set(seedUsers.map((user) => user.email.toLowerCase()))
+      const seededAccounts = seedUsers.map((seed) => users.find((user) => user.email.toLowerCase() === seed.email.toLowerCase()) || seed)
+      const additionalUsers = users.filter((user) => !seededEmails.has(user.email.toLowerCase()))
+      const mergedUsers = [...seededAccounts, ...additionalUsers]
+      if (mergedUsers.length !== users.length) writeUsers(mergedUsers)
+      return mergedUsers
+    }
+  } catch (error) {
+    console.error('Could not restore saved demo accounts.', error)
+  }
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
   localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
   return seedUsers
 }
@@ -55,6 +74,7 @@ export async function logout() {
   sessionStorage.removeItem(TOKEN_KEY)
 }
 
+<<<<<<< HEAD
 export async function updateRiderProfile(userId, profile) {
   await delay(300)
   const users = readUsers()
@@ -80,6 +100,8 @@ export async function updateRiderProfile(userId, profile) {
   return publicUser(updatedUser)
 }
 
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 export async function sendVerificationCode(email) {
   await delay(500)
   console.info(`[mock] verification code for ${email}: ${MOCK_CODE}`)
@@ -98,6 +120,7 @@ export async function register({ name, email, password, code }) {
   return publicUser(user)
 }
 
+<<<<<<< HEAD
 export async function resetPassword(email, code, newPassword) {
   await delay()
   const users = readUsers()
@@ -108,6 +131,32 @@ export async function resetPassword(email, code, newPassword) {
   users[index] = { ...users[index], password: newPassword }
   writeUsers(users)
   return { reset: true }
+=======
+export async function updatePassword(email, currentPassword, newPassword) {
+  await delay()
+  const users = readUsers()
+  const idx = users.findIndex((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+  if (idx === -1) throw new Error('Account not found.')
+  if (users[idx].password !== currentPassword) throw new Error('Your current password is incorrect.')
+  writeUsers(users.map((u, i) => (i === idx ? { ...u, password: newPassword } : u)))
+  return { updated: true }
+}
+
+export async function updateProfile(email, updates) {
+  await delay(400)
+  const users = readUsers()
+  const idx = users.findIndex((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+  if (idx === -1) return { updated: false }
+  writeUsers(users.map((u, i) => (i === idx ? { ...u, ...updates } : u)))
+  return { updated: true }
+}
+
+export async function verifyResetCode(email, code) {
+  await delay()
+  const exists = readUsers().some((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+  if (!exists || code !== MOCK_CODE) throw new Error('The verification code is incorrect or expired.')
+  return { verified: true }
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 }
 
 export async function getCurrentOrder() {
@@ -120,6 +169,7 @@ export async function getCurrentOrder() {
     step: 2, // 1 Received, 2 Preparing, 3 Delivery
   }
 }
+<<<<<<< HEAD
 
 export async function getRiderActiveDelivery() {
   await delay(500)
@@ -264,3 +314,5 @@ export async function getRiderAllOrders() {
     },
   ]
 }
+=======
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
