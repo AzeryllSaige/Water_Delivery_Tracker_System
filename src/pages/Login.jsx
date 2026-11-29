@@ -75,7 +75,6 @@ export default function Login() {
         <p className="login-foot">
           Don't have an account? <Link to="/register" className="link-bold">Register</Link>
         </p>
-        <p className="demo-hint">Demo account: ivan@example.com / Password123</p>
       </form>
     </div>
   )

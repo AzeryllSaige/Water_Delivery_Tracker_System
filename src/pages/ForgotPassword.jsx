@@ -4,12 +4,14 @@ import StatusBar from '../components/StatusBar.jsx'
 import AuthCardLogo from '../components/AuthCardLogo.jsx'
 import Modal from '../components/Modal.jsx'
 import * as api from '../services/api.js'
-import { isEmail } from '../utils/validators.js'
+import { isEmail, isStrongPassword } from '../utils/validators.js'
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [sending, setSending] = useState(false)
   const [codeMsg, setCodeMsg] = useState('')
   const [error, setError] = useState('')
@@ -20,19 +22,28 @@ export default function ForgotPassword() {
     if (!isEmail(email)) return setError('Enter a valid email first, then tap “Send code”.')
     setError('')
     setSending(true)
-    await api.sendVerificationCode(email)
-    setSending(false)
-    // same wording whether or not the email exists, so accounts are not revealed
-    setCodeMsg('If this email is registered, a code was sent. (Demo code: 123456)')
+    try {
+      await api.sendVerificationCode(email)
+      // same wording whether or not the email exists, so accounts are not revealed
+      setCodeMsg('If this email is registered, a code was sent. (Demo code: 123456)')
+    } catch (err) {
+      setError(err.message || 'Unable to send a verification code. Please try again.')
+    } finally {
+      setSending(false)
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!isEmail(email) || !code.trim()) return setError('Enter your email and the code we sent.')
+    if (!isStrongPassword(password)) {
+      return setError('Password must be at least 8 characters with a letter and a number.')
+    }
+    if (password !== confirmPassword) return setError('Your passwords do not match.')
     setError('')
     setBusy(true)
     try {
-      await api.verifyResetCode(email, code)
+      await api.resetPassword(email, code, password)
       setVerified(true)
     } catch (err) {
       setError(err.message)
@@ -72,10 +83,22 @@ export default function ForgotPassword() {
             {codeMsg && <p className="form-ok" role="status">{codeMsg}</p>}
           </div>
 
+          <div className="field">
+            <label htmlFor="new-password">New password</label>
+            <input id="new-password" className="reg-input" type="password" placeholder="Create a new password"
+              autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+
+          <div className="field">
+            <label htmlFor="confirm-password">Confirm new password</label>
+            <input id="confirm-password" className="reg-input" type="password" placeholder="Re-enter your new password"
+              autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          </div>
+
           {error && <p className="form-error" role="alert">{error}</p>}
 
           <button type="submit" className="reg-btn" disabled={busy}>
-            {busy ? <span className="spinner light" /> : 'Verify Account'}
+            {busy ? <span className="spinner light" /> : 'Reset Password'}
           </button>
         </form>
 
@@ -85,8 +108,8 @@ export default function ForgotPassword() {
       </div>
 
       {verified && (
-        <Modal title="ACCOUNT VERIFIED" buttonLabel="Back to log in" onClose={() => navigate('/login')}>
-          Your AquaTrack account was verified successfully. You can now back to log in.
+        <Modal title="PASSWORD RESET" buttonLabel="Back to log in" onClose={() => navigate('/login')}>
+          Your password has been updated. Sign in with your new password.
         </Modal>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import StatusBar from '../components/StatusBar.jsx'
@@ -21,6 +22,7 @@ function Marker({ style, label, icon, big }) {
 
 export default function DeliveryStatus() {
   const navigate = useNavigate()
+  const mapRef = useRef(null)
   return (
     <div className="screen with-nav">
       <StatusBar />
@@ -77,7 +79,7 @@ export default function DeliveryStatus() {
         </div>
 
         <h2 className="section-title">Live Tracking</h2>
-        <div className="map-card">
+        <div className="map-card" ref={mapRef}>
           <div className="map-head">
             <div>
               <div className="map-head-title">Rider is on the way</div>
@@ -125,7 +127,12 @@ export default function DeliveryStatus() {
               <div className="map-foot-title">Track Rider</div>
               <div className="muted12">Follow the route in real time</div>
             </div>
-            <button className="live-btn">Live Tracking</button>
+            <button
+              className="live-btn"
+              onClick={() => mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            >
+              Live Tracking
+            </button>
           </div>
         </div>
       </div>

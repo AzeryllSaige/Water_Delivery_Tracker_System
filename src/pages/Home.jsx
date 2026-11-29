@@ -47,7 +47,7 @@ export default function Home() {
         {!order ? (
           <div className="order-card"><span className="spinner dark" /></div>
         ) : (
-        <div className="order-card" onClick={() => navigate('/orders')} onKeyDown={(e) => e.key === 'Enter' && navigate('/orders')} role="link" tabIndex={0}>
+        <button type="button" className="order-card" onClick={() => navigate('/orders')}>
           <div className="order-card-head">
             <span className="order-card-title">Current Order</span>
             <span className="pill-amber">{order.status}</span>
@@ -67,7 +67,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-        </div>
+        </button>
         )}
 
         <div className="track-banner">

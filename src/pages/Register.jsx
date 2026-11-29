@@ -24,9 +24,14 @@ export default function Register() {
     if (!isEmail(form.email)) return setError('Enter a valid email first, then tap “Send code”.')
     setError('')
     setSending(true)
-    await api.sendVerificationCode(form.email)
-    setSending(false)
-    setCodeMsg('Code sent. Check your email. (Demo code: 123456)')
+    try {
+      await api.sendVerificationCode(form.email)
+      setCodeMsg('Code sent. Check your email. (Demo code: 123456)')
+    } catch (err) {
+      setError(err.message || 'Unable to send a verification code. Please try again.')
+    } finally {
+      setSending(false)
+    }
   }
 
   const handleSubmit = async (e) => {
