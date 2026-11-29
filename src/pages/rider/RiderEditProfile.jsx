@@ -1,0 +1,214 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { useState, useEffect } from 'react'
+import StatusBar from '../../components/StatusBar.jsx'
+import BottomNav from '../../components/BottomNav.jsx'
+import Icon from '../../components/Icon.jsx'
+import Modal from '../../components/Modal.jsx'
+import { isEmail } from '../../utils/validators.js'
+
+export default function RiderEditProfile() {
+  const { user, updateRiderProfile } = useAuth()
+  const navigate = useNavigate()
+  const [accountStatus, setAccountStatus] = useState('active') // active, inactive
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [formData, setFormData] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    licensePlate: ''
+  })
+
+  // Load user data
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        fullName: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        licensePlate: user.licensePlate || ''
+      })
+      setAccountStatus(user.accountStatus || 'active')
+    }
+  }, [user])
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+  }
+
+  const handleAccountStatusChange = (status) => {
+    setAccountStatus(status)
+  }
+
+  const handleSave = async () => {
+    if (!formData.fullName.trim() || !isEmail(formData.email) || !formData.phone.trim() || !formData.licensePlate.trim()) {
+      setError('Complete the required fields with a valid email address.')
+      return
+    }
+
+    setSaving(true)
+    setError('')
+    try {
+      await updateRiderProfile({ ...formData, accountStatus })
+      setSaved(true)
+    } catch (saveError) {
+      setError(saveError.message || 'Unable to save profile changes. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancel = () => {
+    navigate('/rider/profile')
+  }
+
+  return (
+    <div className="screen with-nav">
+      <StatusBar />
+
+      {/* Header */}
+      <header className="edit-rider-header">
+        <Link to="/rider/profile" className="back-btn">
+          <Icon name="chevron-left" size={19} color="#141a29" />
+        </Link>
+        <h1 className="edit-rider-title">Edit Rider</h1>
+      </header>
+
+      {/* Content */}
+      <main className="edit-rider-content">
+        {/* Profile Photo Section */}
+        <section className="profile-photo-section">
+          <div className="photo-card">
+            <h2 className="section-title">Profile Photo</h2>
+            <div className="photo-preview">
+              <div className="avatar-placeholder">
+                <Icon name="user" size={40} color="#6b758c" />
+              </div>
+              <div className="camera-badge">
+                <Icon name="camera" size={16} color="#fff" />
+              </div>
+            </div>
+            <p className="photo-hint">Tap the camera icon to upload or take a new photo.</p>
+          </div>
+        </section>
+
+        {/* Personal Information Section */}
+        <section className="personal-info-section">
+          <h2 className="section-title">Personal Information</h2>
+          <div className="info-card">
+            <div className="input-field">
+              <div className="input-icon">
+                <Icon name="user" size={21} color="#6b758c" />
+              </div>
+              <div className="input-content">
+                <label className="input-label">Full Name *</label>
+                <input
+                  type="text"
+                  value={formData.fullName}
+                  onChange={(e) => handleInputChange('fullName', e.target.value)}
+                  className="input-value"
+                  placeholder="Full Name"
+                  readOnly
+                />
+              </div>
+              <div className="lock-icon">
+                <Icon name="lock" size={22} color="#cbd5e1" />
+              </div>
+            </div>
+
+            <div className="input-field">
+              <div className="input-icon">
+                <Icon name="mail" size={21} color="#6b758c" />
+              </div>
+              <div className="input-content">
+                <label className="input-label">Email Address *</label>
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  className="input-value"
+                  placeholder="Email Address"
+                />
+              </div>
+            </div>
+
+            <div className="input-field">
+              <div className="input-icon">
+                <Icon name="phone" size={21} color="#6b758c" />
+              </div>
+              <div className="input-content">
+                <label className="input-label">Phone Number *</label>
+                <input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => handleInputChange('phone', e.target.value)}
+                  className="input-value"
+                  placeholder="Phone Number"
+                />
+              </div>
+            </div>
+
+            <div className="input-field license-field">
+              <div className="input-icon">
+                <Icon name="id-card" size={21} color="#0b7aad" />
+              </div>
+              <div className="input-content">
+                <label className="input-label">License Plate Number *</label>
+                <input
+                  type="text"
+                  value={formData.licensePlate}
+                  onChange={(e) => handleInputChange('licensePlate', e.target.value)}
+                  className="input-value"
+                  placeholder="License Plate Number"
+                />
+              </div>
+            </div>
+          </div>
+          {error && <p className="form-error" role="alert">{error}</p>}
+        </section>
+
+        {/* Account Status Section */}
+        <section className="account-status-section">
+          <h2 className="section-title">Account Status</h2>
+          <div className="status-card">
+            <div className="status-options">
+              <button
+                className={`status-btn ${accountStatus === 'active' ? 'active' : ''}`}
+                onClick={() => handleAccountStatusChange('active')}
+              >
+                <span className="status-dot active" />
+                <span className="status-label">Active</span>
+              </button>
+              <button
+                className={`status-btn ${accountStatus === 'inactive' ? 'active' : ''}`}
+                onClick={() => handleAccountStatusChange('inactive')}
+              >
+                <span className="status-dot inactive" />
+                <span className="status-label">Inactive</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer Actions */}
+      <footer className="edit-rider-footer">
+        <button type="button" className="footer-btn cancel-btn" onClick={handleCancel}>
+          Cancel
+        </button>
+        <button type="button" className="footer-btn save-btn" onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving…' : 'Save Changes'}
+        </button>
+      </footer>
+
+      <BottomNav />
+      {saved && (
+        <Modal title="Saved Changes" buttonLabel="Done" onClose={() => navigate('/rider/profile')}>
+          Your rider profile has been updated.
+        </Modal>
+      )}
+    </div>
+  )
+}

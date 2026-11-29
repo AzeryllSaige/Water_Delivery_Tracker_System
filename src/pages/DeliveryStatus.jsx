@@ -1,5 +1,13 @@
+<<<<<<< HEAD
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import StatusBar from '../components/StatusBar.jsx'
+import BottomNav from '../components/BottomNav.jsx'
+=======
+import { useNavigate } from 'react-router-dom'
+import Icon from '../components/Icon.jsx'
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 
 const timeline = [
   { title: 'Received', desc: 'Order received · 1:42 PM', state: 'done' },
@@ -19,8 +27,15 @@ function Marker({ style, label, icon, big }) {
 
 export default function DeliveryStatus() {
   const navigate = useNavigate()
+<<<<<<< HEAD
+  const mapRef = useRef(null)
   return (
     <div className="screen with-nav">
+      <StatusBar />
+=======
+  return (
+    <div className="screen with-nav">
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       <div className="ds-header">
         <div className="ds-header-left">
           <button className="back-btn" onClick={() => navigate('/home')} aria-label="Back">
@@ -74,7 +89,11 @@ export default function DeliveryStatus() {
         </div>
 
         <h2 className="section-title">Live Tracking</h2>
+<<<<<<< HEAD
+        <div className="map-card" ref={mapRef}>
+=======
         <div className="map-card">
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
           <div className="map-head">
             <div>
               <div className="map-head-title">Rider is on the way</div>
@@ -122,10 +141,24 @@ export default function DeliveryStatus() {
               <div className="map-foot-title">Track Rider</div>
               <div className="muted12">Follow the route in real time</div>
             </div>
+<<<<<<< HEAD
+            <button
+              className="live-btn"
+              onClick={() => mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            >
+              Live Tracking
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <BottomNav />
+=======
             <button className="live-btn">Live Tracking</button>
           </div>
         </div>
       </div>
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
     </div>
   )
 }

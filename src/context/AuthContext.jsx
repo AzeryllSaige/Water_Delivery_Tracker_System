@@ -25,7 +25,18 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
+<<<<<<< HEAD
+  const updateRiderProfile = useCallback(async (profile) => {
+    if (!user) throw new Error('Sign in before updating your profile.')
+    const updatedUser = await api.updateRiderProfile(user.id, profile)
+    setUser(updatedUser)
+    return updatedUser
+  }, [user])
+
+  return <AuthContext.Provider value={{ user, loading, login, logout, updateRiderProfile }}>{children}</AuthContext.Provider>
+=======
   return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>
+>>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 }
 
 export const useAuth = () => useContext(AuthContext)
