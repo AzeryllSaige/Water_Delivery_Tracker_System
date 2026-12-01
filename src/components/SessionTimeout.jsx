@@ -38,18 +38,6 @@ export default function SessionTimeout() {
 
   if (!user || secondsLeft === null) return null
   return (
-<<<<<<< HEAD
-    <Modal
-      icon="clock"
-      title="Still there?"
-      buttonLabel="Stay signed in"
-      onClose={() => { lastActive.current = Date.now(); setSecondsLeft(null) }}
-      secondaryLabel="Log out"
-      onSecondary={() => { setSecondsLeft(null); logout() }}
-    >
-      For your security you will be logged out in {secondsLeft} seconds.
-    </Modal>
-=======
     <div className="session-timeout">
       <Modal
         icon="clock"
@@ -62,6 +50,5 @@ export default function SessionTimeout() {
         For your security you will be logged out in {secondsLeft} seconds.
       </Modal>
     </div>
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
   )
 }

@@ -1,8 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import StatusBar from '../../components/StatusBar.jsx'
-import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
 import { isEmail } from '../../utils/validators.js'
@@ -14,6 +13,8 @@ export default function RiderEditProfile() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [photo, setPhoto] = useState('')
+  const photoInput = useRef(null)
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -30,6 +31,7 @@ export default function RiderEditProfile() {
         phone: user.phone || '',
         licensePlate: user.licensePlate || ''
       })
+      setPhoto(user.photo || '')
       setAccountStatus(user.accountStatus || 'active')
     }
   }, [user])
@@ -42,6 +44,29 @@ export default function RiderEditProfile() {
     setAccountStatus(status)
   }
 
+  const handlePhotoChange = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Choose an image file for your profile photo.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Choose an image smaller than 5 MB.')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPhoto(reader.result)
+        setError('')
+      }
+    }
+    reader.onerror = () => setError('Unable to read this image. Please choose another one.')
+    reader.readAsDataURL(file)
+  }
+
   const handleSave = async () => {
     if (!formData.fullName.trim() || !isEmail(formData.email) || !formData.phone.trim() || !formData.licensePlate.trim()) {
       setError('Complete the required fields with a valid email address.')
@@ -51,7 +76,7 @@ export default function RiderEditProfile() {
     setSaving(true)
     setError('')
     try {
-      await updateRiderProfile({ ...formData, accountStatus })
+      await updateRiderProfile({ ...formData, accountStatus, photo })
       setSaved(true)
     } catch (saveError) {
       setError(saveError.message || 'Unable to save profile changes. Please try again.')
@@ -65,13 +90,13 @@ export default function RiderEditProfile() {
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen edit-rider-screen">
       <StatusBar />
 
       {/* Header */}
       <header className="edit-rider-header">
         <Link to="/rider/profile" className="back-btn">
-          <Icon name="chevron-left" size={19} color="#141a29" />
+          <Icon name="chevron-left" size={19} />
         </Link>
         <h1 className="edit-rider-title">Edit Rider</h1>
       </header>
@@ -84,11 +109,27 @@ export default function RiderEditProfile() {
             <h2 className="section-title">Profile Photo</h2>
             <div className="photo-preview">
               <div className="avatar-placeholder">
-                <Icon name="user" size={40} color="#6b758c" />
+                {photo
+                  ? <img src={photo} alt="Rider profile" className="rider-photo-preview" />
+                  : <Icon name="user" size={40} color="#6b758c" />}
               </div>
-              <div className="camera-badge">
+              <button
+                type="button"
+                className="camera-badge"
+                onClick={() => photoInput.current?.click()}
+                aria-label="Choose a profile photo"
+              >
                 <Icon name="camera" size={16} color="#fff" />
-              </div>
+              </button>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/*"
+                capture="user"
+                className="photo-file-input"
+                onChange={handlePhotoChange}
+                aria-label="Upload a profile photo"
+              />
             </div>
             <p className="photo-hint">Tap the camera icon to upload or take a new photo.</p>
           </div>
@@ -203,7 +244,6 @@ export default function RiderEditProfile() {
         </button>
       </footer>
 
-      <BottomNav />
       {saved && (
         <Modal title="Saved Changes" buttonLabel="Done" onClose={() => navigate('/rider/profile')}>
           Your rider profile has been updated.

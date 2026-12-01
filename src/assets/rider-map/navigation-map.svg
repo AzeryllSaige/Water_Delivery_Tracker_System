@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="blocks" width="86" height="76" patternUnits="userSpaceOnUse">
+      <rect width="86" height="76" fill="#dfe6e9"/>
+      <rect x="5" y="6" width="28" height="23" rx="1" fill="#607b8b"/>
+      <rect x="37" y="6" width="17" height="23" rx="1" fill="#8297a2"/>
+      <rect x="59" y="6" width="21" height="14" rx="1" fill="#426278"/>
+      <rect x="59" y="24" width="21" height="19" rx="1" fill="#718895"/>
+      <rect x="6" y="36" width="21" height="15" rx="1" fill="#879ba4"/>
+      <rect x="31" y="35" width="23" height="30" rx="1" fill="#49677b"/>
+      <rect x="60" y="49" width="20" height="17" rx="1" fill="#91a2a8"/>
+    </pattern>
+  </defs>
+  <rect width="390" height="800" fill="url(#blocks)"/>
+  <g fill="#fff" stroke="#bcc9ce" stroke-width="2">
+    <path d="M-20 92 410 72v17L-20 108z"/>
+    <path d="M-20 216 410 197v18L-20 235z"/>
+    <path d="M-20 356 410 340v18L-20 375z"/>
+    <path d="M-20 506 410 488v19L-20 526z"/>
+    <path d="M-20 660 410 640v20L-20 681z"/>
+    <path d="M60-20h17v840H60z"/>
+    <path d="M164-20h19v840h-19z"/>
+    <path d="M286-20h18v840h-18z"/>
+    <path d="m-20 782 430-740v28L-20 812z"/>
+  </g>
+  <g fill="#a9d59a" stroke="#fff" stroke-width="5">
+    <path d="M300 20 390 15v153l-54 21-40-57z"/>
+    <path d="M182 298 269 282l15 93-47 37-54-29z"/>
+    <path d="M4 424 57 403l23 89-58 24z"/>
+    <path d="M312 552 389 539v89l-70 11z"/>
+  </g>
+  <g fill="#456254" font-family="Arial, sans-serif" font-size="9" font-weight="700" text-anchor="middle">
+    <text x="344" y="95">CIRCUIT MAKATI</text>
+    <text x="224" y="346">AYALA TRIANGLE</text>
+    <text x="224" y="358">GARDENS</text>
+    <text x="30" y="461">LEGASPI VILLAGE</text>
+  </g>
+  <g fill="#435b6b" font-family="Arial, sans-serif" font-size="8" font-weight="700">
+    <text x="94" y="151">SALCEDO VILLAGE</text>
+    <text x="193" y="467">SAN ANTONIO PLAZA</text>
+    <text x="96" y="621">NATIONAL SHRINE OF SACRED HEART</text>
+    <text x="310" y="728">SAN LORENZO VILLAGE</text>
+  </g>
+  <path d="M47 571h94q18 0 27-16l41-70q9-15 26-15h38l39-208q4-23 23-45l23-26"
+        fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
+  <path d="M47 571h94q18 0 27-16l41-70q9-15 26-15h38l39-208q4-23 23-45l23-26"
+        fill="none" stroke="#0b91c5" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <circle cx="47" cy="571" r="8" fill="#0b91c5" stroke="#fff" stroke-width="4"/>
+  <path d="M356 170c0 12-15 26-15 26s-15-14-15-26a15 15 0 1 1 30 0Z" fill="#0b91c5" stroke="#fff" stroke-width="3"/>
+  <circle cx="341" cy="170" r="4" fill="#fff"/>
+</svg>

@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-<<<<<<< HEAD
 import StatusBar from '../components/StatusBar.jsx'
-=======
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 import AuthCardLogo from '../components/AuthCardLogo.jsx'
 import Modal from '../components/Modal.jsx'
 import PrivacyNotice from '../components/PrivacyNotice.jsx'
@@ -27,7 +24,6 @@ export default function Register() {
     if (!isEmail(form.email)) return setError('Enter a valid email first, then tap “Send code”.')
     setError('')
     setSending(true)
-<<<<<<< HEAD
     try {
       await api.sendVerificationCode(form.email)
       setCodeMsg('Code sent. Check your email. (Demo code: 123456)')
@@ -36,11 +32,6 @@ export default function Register() {
     } finally {
       setSending(false)
     }
-=======
-    await api.sendVerificationCode(form.email)
-    setSending(false)
-    setCodeMsg('Code sent. Check your email. (Demo code: 123456)')
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
   }
 
   const handleSubmit = async (e) => {
@@ -65,10 +56,7 @@ export default function Register() {
 
   return (
     <div className="screen">
-<<<<<<< HEAD
       <StatusBar />
-=======
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       <div className="reg-content">
         <form className="reg-card" onSubmit={handleSubmit} noValidate>
           <AuthCardLogo />

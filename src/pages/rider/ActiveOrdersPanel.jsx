@@ -5,12 +5,18 @@ import Icon from '../../components/Icon.jsx'
 export default function ActiveOrdersPanel({ onSelectOrder }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
+    let current = true
     api.getRiderActiveOrders().then((data) => {
-      setOrders(data)
-      setLoading(false)
+      if (current) setOrders(data)
+    }).catch((error) => {
+      if (current) setLoadError(error.message || 'Unable to load active orders.')
+    }).finally(() => {
+      if (current) setLoading(false)
     })
+    return () => { current = false }
   }, [])
 
   if (loading) {
@@ -20,6 +26,8 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
       </div>
     )
   }
+
+  if (loadError) return <p className="form-error" role="alert">{loadError}</p>
 
   if (orders.length === 0) {
     return (
@@ -46,17 +54,19 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
               {order.location} · {order.items} · {order.time || order.date}
             </p>
           </button>
-          <div className="job-action">
-            {order.status === 'out_for_delivery' ? (
-              <button type="button" onClick={() => onSelectOrder(order)} className="btn-primary open-job-btn">
-                Open job
-              </button>
-            ) : (
-              <button type="button" onClick={() => onSelectOrder(order)} className="btn-outline">
-                View details
-              </button>
-            )}
-          </div>
+          {order.status !== 'delivered' && (
+            <div className="job-action">
+              {order.status === 'out_for_delivery' ? (
+                <button type="button" onClick={() => onSelectOrder(order)} className="btn-primary open-job-btn">
+                  Open job
+                </button>
+              ) : (
+                <button type="button" onClick={() => onSelectOrder(order)} className="btn-outline">
+                  View details
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>

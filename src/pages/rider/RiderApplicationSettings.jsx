@@ -7,20 +7,22 @@ export default function RiderApplicationSettings() {
   const [darkMode, setDarkMode] = useState(false)
   const [pushNotifications, setPushNotifications] = useState(true)
   const [emailDigests, setEmailDigests] = useState(true)
+  const [language, setLanguage] = useState('English (US)')
 
   // Load settings from localStorage
   useEffect(() => {
     const savedDarkMode = localStorage.getItem('rider_dark_mode')
     const savedPush = localStorage.getItem('rider_push_notifications')
     const savedEmail = localStorage.getItem('rider_email_digests')
+    const savedLanguage = localStorage.getItem('rider_language')
 
-    if (savedDarkMode !== null) {
-      const enabled = savedDarkMode === 'true'
-      setDarkMode(enabled)
-      document.documentElement.dataset.theme = enabled ? 'dark' : 'light'
-    }
+    const enabled = savedDarkMode === 'true'
+    setDarkMode(enabled)
+    document.documentElement.dataset.theme = enabled ? 'dark' : 'light'
+    document.body.classList.toggle('dark-mode', enabled)
     if (savedPush !== null) setPushNotifications(savedPush === 'true')
     if (savedEmail !== null) setEmailDigests(savedEmail === 'true')
+    if (savedLanguage) setLanguage(savedLanguage)
   }, [])
 
   // Save settings to localStorage
@@ -28,6 +30,7 @@ export default function RiderApplicationSettings() {
     setDarkMode(checked)
     localStorage.setItem('rider_dark_mode', checked.toString())
     document.documentElement.dataset.theme = checked ? 'dark' : 'light'
+    document.body.classList.toggle('dark-mode', checked)
   }
 
   const handlePushChange = (checked) => {
@@ -41,7 +44,7 @@ export default function RiderApplicationSettings() {
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-panel-screen rider-settings-screen">
       <StatusBar />
 
       {/* Header */}
@@ -69,7 +72,7 @@ export default function RiderApplicationSettings() {
                   <p className="row-subtitle">Switch app appearance</p>
                 </div>
               </div>
-              <Toggle checked={darkMode} onChange={handleDarkModeChange} />
+              <Toggle label="Dark mode" checked={darkMode} onChange={handleDarkModeChange} />
             </div>
             <div className="settings-divider" />
             {/* Language Row */}
@@ -80,9 +83,21 @@ export default function RiderApplicationSettings() {
                 </div>
                 <div className="text-group">
                   <h3 className="row-title">Language</h3>
-                  <p className="row-subtitle">English (US)</p>
+                  <p className="row-subtitle">{language}</p>
                 </div>
               </div>
+              <button
+                type="button"
+                className="language-toggle"
+                onClick={() => setLanguage((current) => {
+                  const nextLanguage = current === 'English (US)' ? 'Filipino' : 'English (US)'
+                  localStorage.setItem('rider_language', nextLanguage)
+                  return nextLanguage
+                })}
+                aria-label={`Change language, currently ${language}`}
+              >
+                <Icon name="chevron-right" size={17} color="#71849f" />
+              </button>
             </div>
           </div>
         </section>
@@ -102,7 +117,7 @@ export default function RiderApplicationSettings() {
                   <p className="row-subtitle">New order and alerts</p>
                 </div>
               </div>
-              <Toggle checked={pushNotifications} onChange={handlePushChange} />
+              <Toggle label="Push notifications" checked={pushNotifications} onChange={handlePushChange} />
             </div>
             <div className="settings-divider" />
             {/* Email Digests Row */}
@@ -116,7 +131,7 @@ export default function RiderApplicationSettings() {
                   <p className="row-subtitle">Daily summary at 8:00 PM</p>
                 </div>
               </div>
-              <Toggle checked={emailDigests} onChange={handleEmailChange} />
+              <Toggle label="Email digests" checked={emailDigests} onChange={handleEmailChange} />
             </div>
           </div>
         </section>
@@ -128,15 +143,17 @@ export default function RiderApplicationSettings() {
 }
 
 // Toggle Switch Component
-function Toggle({ checked, onChange }) {
+function Toggle({ label, checked, onChange }) {
   return (
     <button
-      className={`toggle-switch ${checked ? 'active' : ''}`}
+      type="button"
+      className={`rider-toggle-switch ${checked ? 'active' : ''}`}
       onClick={() => onChange(!checked)}
       aria-checked={checked}
+      aria-label={label}
       role="switch"
     >
-      <span className="toggle-thumb" />
+      <span className="rider-toggle-thumb" />
     </button>
   )
 }

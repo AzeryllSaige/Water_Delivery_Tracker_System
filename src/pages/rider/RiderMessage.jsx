@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx'
 
 export default function RiderMessage() {
   const { orderId } = useParams()
+  const customerName = orderId === '1026' ? 'Clerick S.' : 'Ivan L.'
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
 
@@ -30,7 +31,7 @@ export default function RiderMessage() {
           <Icon name="chevron-left" size={20} color="#ffffff" />
         </Link>
         <div className="header-content">
-          <span className="header-title">Ivan L.</span>
+          <span className="header-title">{customerName}</span>
           <span className="header-subtitle">Customer</span>
         </div>
         <Link to={`/rider/call/${orderId}`} className="message-call" aria-label="Call customer">

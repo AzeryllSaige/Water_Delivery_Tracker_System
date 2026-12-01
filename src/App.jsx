@@ -47,9 +47,22 @@ import { AdminCustomersProvider } from './context/AdminCustomersContext.jsx'
 import { AdminUsersProvider } from './context/AdminUsersContext.jsx'
 import { AdminStoreProvider } from './context/AdminStoreContext.jsx'
 import { useAuth } from './context/AuthContext.jsx'
+import RiderDashboard from './pages/RiderDashboard.jsx'
+import RiderOrdersView from './pages/rider/RiderOrdersView.jsx'
+import RiderJobDetails from './pages/rider/RiderJobDetails.jsx'
+import RiderNavigate from './pages/rider/RiderNavigate.jsx'
+import RiderMarkDelivered from './pages/rider/RiderMarkDelivered.jsx'
+import RiderProfile from './pages/rider/RiderProfile.jsx'
+import RiderEditProfile from './pages/rider/RiderEditProfile.jsx'
+import RiderApplicationSettings from './pages/rider/RiderApplicationSettings.jsx'
+import RiderNotifications from './pages/rider/RiderNotifications.jsx'
+import RiderMessage from './pages/rider/RiderMessage.jsx'
+import RiderCall from './pages/rider/RiderCall.jsx'
+import DeliveryHistory from './pages/rider/DeliveryHistory.jsx'
 
 const customerOnly = (el) => <ProtectedRoute roles={['customer']}>{el}</ProtectedRoute>
 const adminOnly = (el) => <ProtectedRoute roles={['admin']}>{el}</ProtectedRoute>
+const riderOnly = (el) => <ProtectedRoute roles={['rider']}>{el}</ProtectedRoute>
 
 export default function App() {
   const location = useLocation()
@@ -87,6 +100,22 @@ export default function App() {
                 <Route path="/profile/feedback/submitted" element={customerOnly(<FeedbackSubmitted />)} />
                 <Route path="/profile/feedback/category" element={customerOnly(<FeedbackCategory />)} />
                 <Route path="/profile/about" element={customerOnly(<AboutAquaTrack />)} />
+
+                {/* rider (protected) */}
+                <Route path="/rider" element={riderOnly(<RiderDashboard />)} />
+                <Route path="/rider/orders" element={riderOnly(<RiderOrdersView />)} />
+                <Route path="/rider/job-details/:orderId" element={riderOnly(<RiderJobDetails />)} />
+                <Route path="/rider/navigate/:orderId" element={riderOnly(<RiderNavigate />)} />
+                <Route path="/rider/mark-delivered/:orderId" element={riderOnly(<RiderMarkDelivered />)} />
+                <Route path="/rider/profile" element={riderOnly(<RiderProfile />)} />
+                <Route path="/rider/edit-rider" element={riderOnly(<RiderEditProfile />)} />
+                <Route path="/rider/profile/edit" element={riderOnly(<RiderEditProfile />)} />
+                <Route path="/rider/settings" element={riderOnly(<RiderApplicationSettings />)} />
+                <Route path="/rider/notifications" element={riderOnly(<RiderNotifications />)} />
+                <Route path="/rider/message/:orderId" element={riderOnly(<RiderMessage />)} />
+                <Route path="/rider/call/:orderId" element={riderOnly(<RiderCall />)} />
+                <Route path="/rider/history" element={riderOnly(<DeliveryHistory />)} />
+                <Route path="/rider/delivery-history" element={riderOnly(<DeliveryHistory />)} />
 
                 {/* admin (protected) */}
                 <Route path="/admin" element={adminOnly(<AdminDashboard />)} />
