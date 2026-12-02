@@ -6,12 +6,18 @@ import Icon from '../../components/Icon.jsx'
 export default function CompletedOrdersPanel() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
+    let current = true
     api.getRiderCompletedOrders().then((data) => {
-      setOrders(data)
-      setLoading(false)
+      if (current) setOrders(data)
+    }).catch((error) => {
+      if (current) setLoadError(error.message || 'Unable to load completed orders.')
+    }).finally(() => {
+      if (current) setLoading(false)
     })
+    return () => { current = false }
   }, [])
 
   if (loading) {
@@ -21,6 +27,8 @@ export default function CompletedOrdersPanel() {
       </div>
     )
   }
+
+  if (loadError) return <p className="form-error" role="alert">{loadError}</p>
 
   if (orders.length === 0) {
     return (

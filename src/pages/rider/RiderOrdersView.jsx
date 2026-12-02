@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
-import mapPreview from '../../assets/rider-map/map-preview.png'
+import ArgaoRouteMap from '../../components/ArgaoRouteMap.jsx'
 import ActiveOrdersPanel from './ActiveOrdersPanel.jsx'
 import CompletedOrdersPanel from './CompletedOrdersPanel.jsx'
 import AllOrdersPanel from './AllOrdersPanel.jsx'
@@ -34,7 +33,7 @@ export default function RiderOrdersView() {
   }, [selectedOrder])
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-panel-screen">
       <StatusBar />
 
       {/* Title Block */}
@@ -66,7 +65,7 @@ export default function RiderOrdersView() {
         <ActiveComponent onSelectOrder={setSelectedOrder} />
       </main>
 
-      <BottomNav />
+      {!selectedOrder && <BottomNav />}
 
       {selectedOrder && (
         <div
@@ -81,7 +80,18 @@ export default function RiderOrdersView() {
             aria-labelledby="order-preview-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="sheet-grabber" />
+            <div className="preview-sheet-toolbar">
+              <button
+                type="button"
+                className="preview-return"
+                aria-label="Return to orders"
+                onClick={() => setSelectedOrder(null)}
+              >
+                <Icon name="chevron-left" size={16} color="#0b7aad" />
+                <span>Back</span>
+              </button>
+              <div className="sheet-grabber" />
+            </div>
             <div className="preview-kicker">Order details</div>
             <div className="preview-heading">
               <h2 id="order-preview-title">Order #{selectedOrder.id}</h2>
@@ -94,19 +104,21 @@ export default function RiderOrdersView() {
               {selectedOrder.location} · {selectedOrder.items} · <strong>{selectedOrder.time || selectedOrder.date}</strong>
             </p>
             <div className="preview-map">
-              <img src={mapPreview} alt="" />
-              <div className="preview-eta">
-                <span><strong>ETA {selectedOrder.status === 'preparing' ? '10' : '12'} min</strong><small>2.4 km away</small></span>
-                <span className="preview-live"><i /> LIVE</span>
-              </div>
+              <ArgaoRouteMap
+                mode="preview"
+                compact
+                deliveryStatus={selectedOrder.statusLabel || 'Out for delivery'}
+                destinationCoordinates={selectedOrder.destinationCoordinates}
+              />
             </div>
-            <div className={`preview-actions ${selectedOrder.status === 'preparing' ? 'single' : ''}`}>
+            <div className={`preview-actions ${selectedOrder.status !== 'out_for_delivery' ? 'single' : ''}`}>
               <button
                 type="button"
                 className="preview-navigate"
                 onClick={() => navigate(`/rider/navigate/${selectedOrder.id}`)}
               >
-                Navigate
+                <Icon name="map-pin" size={15} color="#0b7aad" />
+                <span>Navigate</span>
               </button>
               {selectedOrder.status === 'out_for_delivery' && (
                 <button
@@ -114,7 +126,8 @@ export default function RiderOrdersView() {
                   className="preview-delivered"
                   onClick={() => navigate(`/rider/mark-delivered/${selectedOrder.id}`)}
                 >
-                  Mark delivered
+                  <Icon name="check" size={15} color="#fff" />
+                  <span>Mark delivered</span>
                 </button>
               )}
             </div>

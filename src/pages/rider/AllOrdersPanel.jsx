@@ -5,12 +5,18 @@ import Icon from '../../components/Icon.jsx'
 export default function AllOrdersPanel({ onSelectOrder }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
+    let current = true
     api.getRiderAllOrders().then((data) => {
-      setOrders(data)
-      setLoading(false)
+      if (current) setOrders(data)
+    }).catch((error) => {
+      if (current) setLoadError(error.message || 'Unable to load orders.')
+    }).finally(() => {
+      if (current) setLoading(false)
     })
+    return () => { current = false }
   }, [])
 
   if (loading) {
@@ -20,6 +26,8 @@ export default function AllOrdersPanel({ onSelectOrder }) {
       </div>
     )
   }
+
+  if (loadError) return <p className="form-error" role="alert">{loadError}</p>
 
   if (orders.length === 0) {
     return (
@@ -48,18 +56,14 @@ export default function AllOrdersPanel({ onSelectOrder }) {
               {order.location} · {order.items} · {order.time || order.date}
             </p>
           </button>
-          {order.status !== 'delivered' && (
+          {order.status === 'out_for_delivery' && (
             <div className="job-action">
               <button
                 type="button"
                 onClick={() => onSelectOrder(order)}
-                className={order.status === 'out_for_delivery' ? 'btn-primary' : 'btn-outline'}
+                className="btn-primary"
               >
-                {order.status === 'out_for_delivery' ? (
-                  'Open job'
-                ) : (
-                  'View details'
-                )}
+                Open job
               </button>
             </div>
           )}

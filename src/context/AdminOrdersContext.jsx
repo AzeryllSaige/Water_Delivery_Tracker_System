@@ -6,6 +6,33 @@ const allowedStatuses = ['Preparing', 'Out for Delivery', 'Delivered', 'Placed',
 const deliveryInfo = (name, phone, address) => ({ name, phone, address })
 const item = (name, description, amount) => ({ name, description, amount })
 
+const sampleOrderLocations = {
+  'AQR-48920': {
+    previous: 'Block 12 Lot 8, Greenview Subdivision, Makati City, Metro Manila',
+    current: 'Brgy. Poblacion, Argao, Cebu',
+  },
+  'AQR-48919': {
+    previous: 'Unit 4B, Palm Residences, Makati City, Metro Manila',
+    current: 'Brgy. Lamacan, Argao, Cebu',
+  },
+  'AQR-48918': {
+    previous: '21 Sampaguita Street, Poblacion, Makati City',
+    current: 'Brgy. Langtad, Argao, Cebu',
+  },
+  'AQR-48917': {
+    previous: '18 J. P. Rizal Avenue, Makati City, Metro Manila',
+    current: 'Brgy. Poblacion, Argao, Cebu',
+  },
+  'AQR-48916': {
+    previous: '52 Acacia Lane, San Lorenzo, Makati City',
+    current: 'Brgy. Lamacan, Argao, Cebu',
+  },
+  'AQR-48915': {
+    previous: '9 Magnolia Street, Legazpi Village, Makati City',
+    current: 'Brgy. Langtad, Argao, Cebu',
+  },
+}
+
 const initialOrders = [
   {
     id: 'AQR-48920',
@@ -21,7 +48,7 @@ const initialOrders = [
       item('Purified Drinking Water', '500ml • 6 pcs', 180),
       item('Mineral Water (Jug)', '5L • 1 pc', 140),
     ],
-    deliveryInfo: deliveryInfo('Juan Dela Cruz', '+63 912 345 6789', 'Block 12 Lot 8, Greenview Subdivision, Makati City, Metro Manila'),
+    deliveryInfo: deliveryInfo('Juan Dela Cruz', '+63 912 345 6789', 'Brgy. Poblacion, Argao, Cebu'),
   },
   {
     id: 'AQR-48919',
@@ -34,7 +61,7 @@ const initialOrders = [
     dateLabel: 'Apr 24, 2025 • 2:45 PM',
     rider: 'Alex Rivera',
     items: [item('Purified Drinking Water', '500ml • 24 pcs', 560)],
-    deliveryInfo: deliveryInfo('Maria Santos', '+63 917 222 3344', 'Unit 4B, Palm Residences, Makati City, Metro Manila'),
+    deliveryInfo: deliveryInfo('Maria Santos', '+63 917 222 3344', 'Brgy. Lamacan, Argao, Cebu'),
   },
   {
     id: 'AQR-48918',
@@ -51,7 +78,7 @@ const initialOrders = [
       item('Mineral Water (Jug)', '5L • 1 pc', 140),
       item('Spring Water', '1L • 2 pcs', 70),
     ],
-    deliveryInfo: deliveryInfo('Rafael Reyes', '+63 918 555 1020', '21 Sampaguita Street, Poblacion, Makati City'),
+    deliveryInfo: deliveryInfo('Rafael Reyes', '+63 918 555 1020', 'Brgy. Langtad, Argao, Cebu'),
   },
   {
     id: 'AQR-48917',
@@ -64,7 +91,7 @@ const initialOrders = [
     dateLabel: 'Apr 24, 2025 • 1:50 PM',
     rider: null,
     items: [item('Mineral Water (Jug)', '5L • 2 pcs', 280)],
-    deliveryInfo: deliveryInfo('Ana Lopez', '+63 916 700 1200', '18 J. P. Rizal Avenue, Makati City, Metro Manila'),
+    deliveryInfo: deliveryInfo('Ana Lopez', '+63 916 700 1200', 'Brgy. Poblacion, Argao, Cebu'),
   },
   {
     id: 'AQR-48916',
@@ -80,7 +107,7 @@ const initialOrders = [
       item('Purified Drinking Water', '500ml • 6 pcs', 180),
       item('Mineral Water (Jug)', '5L • 1.5 pcs', 210),
     ],
-    deliveryInfo: deliveryInfo('Carlos Mendoza', '+63 919 333 7711', '52 Acacia Lane, San Lorenzo, Makati City'),
+    deliveryInfo: deliveryInfo('Carlos Mendoza', '+63 919 333 7711', 'Brgy. Lamacan, Argao, Cebu'),
   },
   {
     id: 'AQR-48915',
@@ -94,7 +121,7 @@ const initialOrders = [
     cancelledAt: 'Apr 24, 2025 • 3:45 PM',
     rider: null,
     items: [item('Purified Drinking Water', '500ml • 12 pcs', 220)],
-    deliveryInfo: deliveryInfo('Sophie Garcia', '+63 905 441 2860', '9 Magnolia Street, Legazpi Village, Makati City'),
+    deliveryInfo: deliveryInfo('Sophie Garcia', '+63 905 441 2860', 'Brgy. Langtad, Argao, Cebu'),
   },
 ]
 
@@ -104,7 +131,16 @@ function readOrders() {
 
   try {
     const orders = JSON.parse(saved)
-    if (Array.isArray(orders) && orders.length > 0) return orders
+    if (Array.isArray(orders) && orders.length > 0) {
+      return orders.map((order) => {
+        const sampleLocation = sampleOrderLocations[order.id]
+        if (!sampleLocation || order.deliveryInfo?.address !== sampleLocation.previous) return order
+        return {
+          ...order,
+          deliveryInfo: { ...order.deliveryInfo, address: sampleLocation.current },
+        }
+      })
+    }
     throw new Error('Saved admin orders are not a non-empty list.')
   } catch (error) {
     console.error('Could not restore saved admin orders; using demo orders.', error)

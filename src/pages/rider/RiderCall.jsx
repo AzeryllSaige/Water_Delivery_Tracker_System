@@ -9,14 +9,9 @@ export default function RiderCall() {
   const [muted, setMuted] = useState(false)
   const [speaker, setSpeaker] = useState(false)
   const [keypad, setKeypad] = useState(false)
+  const [dialedDigits, setDialedDigits] = useState('')
 
-  // Sample customer data
-  const customer = {
-    id: orderId,
-    name: 'Ivan Lingo',
-    phone: '+63 917 123 4567',
-    status: 'Ready to call',
-  }
+  const customerName = orderId === '1026' ? 'Clerick S.' : 'Ivan L.'
 
   return (
     <div className="screen call-screen">
@@ -28,7 +23,7 @@ export default function RiderCall() {
             <Icon name="phone" size={34} color="#083b55" />
           </div>
         </div>
-        <h1 className="customer-name">Ivan L.</h1>
+        <h1 className="customer-name">{customerName}</h1>
         <p className="customer-status">Calling...</p>
         <div className="call-controls">
           <button type="button" className={`call-control${muted ? ' selected' : ''}`} onClick={() => setMuted(!muted)} aria-pressed={muted}>
@@ -46,10 +41,25 @@ export default function RiderCall() {
         </div>
         {keypad && (
           <div className="call-keypad" aria-label="Phone keypad">
-            {'123456789*0#'.split('').map((digit) => <span key={digit}>{digit}</span>)}
+            {'123456789*0#'.split('').map((digit) => (
+              <button
+                type="button"
+                key={digit}
+                aria-label={`Dial ${digit}`}
+                onClick={() => setDialedDigits((current) => current + digit)}
+              >
+                {digit}
+              </button>
+            ))}
           </div>
         )}
-        <button type="button" className="end-call-button" onClick={() => navigate(`/rider/navigate/${orderId}`)}>
+        {dialedDigits && <p className="call-dialed-number" aria-live="polite">{dialedDigits}</p>}
+        <button
+          type="button"
+          className="end-call-button"
+          onClick={() => navigate(`/rider/navigate/${orderId}`)}
+          aria-label="End call"
+        >
           <Icon name="phone" size={22} color="#ffffff" />
         </button>
         <span className="end-call-label">End call</span>

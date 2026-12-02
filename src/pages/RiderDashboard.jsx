@@ -3,29 +3,38 @@ import { Link, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import StatusBar from '../components/StatusBar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
+import ArgaoRouteMap from '../components/ArgaoRouteMap.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/api.js'
-import mapPreview from '../assets/rider-map/map-preview.png'
 
 export default function RiderDashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [activeDelivery, setActiveDelivery] = useState(null)
   const [upNext, setUpNext] = useState(null)
+  const [assignedCount, setAssignedCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   const firstName = user?.name?.split(' ')[0] || 'Rider'
 
   useEffect(() => {
-    // Fetch rider's active delivery and upcoming orders
+    let current = true
     Promise.all([
       api.getRiderActiveDelivery(),
-      api.getRiderUpcomingOrders()
-    ]).then(([delivery, upcoming]) => {
+      api.getRiderUpcomingOrders(),
+      api.getRiderAssignedOrderCount(),
+    ]).then(([delivery, upcoming, count]) => {
+      if (!current) return
       setActiveDelivery(delivery)
       setUpNext(upcoming[0] || null)
-      setLoading(false)
+      setAssignedCount(count)
+    }).catch((error) => {
+      if (current) setLoadError(error.message || 'Unable to load your deliveries.')
+    }).finally(() => {
+      if (current) setLoading(false)
     })
+    return () => { current = false }
   }, [])
 
   const handleNavigate = () => {
@@ -52,8 +61,20 @@ export default function RiderDashboard() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="screen with-nav">
+        <StatusBar />
+        <div className="center-loading">
+          <p role="alert">{loadError}</p>
+        </div>
+        <BottomNav />
+      </div>
+    )
+  }
+
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-dashboard-screen">
       <StatusBar />
 
       {/* Header Zone with Gradient Background */}
@@ -83,61 +104,66 @@ export default function RiderDashboard() {
         {/* Today's Jobs Summary */}
         <div className="today-summary">
           <span className="summary-label">Today's Jobs</span>
-          <span className="summary-count">3 assigned</span>
+          <span className="summary-count">{assignedCount} assigned</span>
         </div>
 
         {/* Active Delivery Card */}
-        <div className="active-delivery-card">
-          <div className="card-header">
-            <div className="card-title-block">
-              <span className="card-subtitle">ACTIVE DELIVERY</span>
-              <span className="card-title">Order #{activeDelivery?.id || '1024'}</span>
-            </div>
-            <div className="status-badge out-for-delivery">
-              <span>Out for delivery</span>
-            </div>
-          </div>
-
-          <div className="client-details">
-            <h2 className="client-name">{activeDelivery?.customer || 'Ivan Lingo'}</h2>
-            <div className="specs-row">
-              <span className="spec-item">{activeDelivery?.location || 'Makati City'}</span>
-              <span className="divider">•</span>
-              <span className="spec-item">{activeDelivery?.items || '2 × 10 Gal'}</span>
-              <span className="divider">•</span>
-              <span className="spec-time">{activeDelivery?.time || '3:00 PM'}</span>
-            </div>
-          </div>
-
-          {/* Map Area */}
-          <div className="map-area">
-            <div className="map-preview">
-              <img src={mapPreview} alt="Active delivery route" className="dashboard-map-image" />
-              <div className="eta-banner">
-                <div className="eta-left">
-                  <span className="eta-main">ETA 12 min</span>
-                  <span className="eta-distance">2.4 km away</span>
-                </div>
-                <div className="live-indicator">
-                  <div className="live-dot" />
-                  <span className="live-text">LIVE</span>
-                </div>
+        {activeDelivery ? (
+          <div className="active-delivery-card">
+            <div className="card-header">
+              <div className="card-title-block">
+                <span className="card-subtitle">ACTIVE DELIVERY</span>
+                <span className="card-title">Order #{activeDelivery.id}</span>
+              </div>
+              <div className={`status-badge ${activeDelivery.statusClass}`}>
+                <span>{activeDelivery.statusLabel}</span>
               </div>
             </div>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="dashboard-actions">
-            <button className="dashboard-navigate" onClick={handleNavigate}>
-              <Icon name="map-pin" size={16} color="#0b7aad" />
-              <span>Navigate</span>
-            </button>
-            <button className="dashboard-delivered" onClick={handleMarkDelivered}>
-              <Icon name="check" size={16} color="#fff" />
-              <span>Mark delivered</span>
-            </button>
+            <div className="client-details">
+              <h2 className="client-name">{activeDelivery.customer}</h2>
+              <div className="specs-row">
+                <span className="spec-item">{activeDelivery.location}</span>
+                <span className="divider">•</span>
+                <span className="spec-item">{activeDelivery.items}</span>
+                <span className="divider">•</span>
+                <span className="spec-time">{activeDelivery.time}</span>
+              </div>
+            </div>
+
+            <div className="map-area">
+              <ArgaoRouteMap
+                mode="preview"
+                compact
+                deliveryStatus={activeDelivery.statusLabel}
+                destinationCoordinates={activeDelivery.destinationCoordinates}
+              />
+            </div>
+
+            <div className="dashboard-actions">
+              <button type="button" className="dashboard-navigate" onClick={handleNavigate}>
+                <Icon name="map-pin" size={16} color="#0b7aad" />
+                <span>Navigate</span>
+              </button>
+              <button
+                type="button"
+                className="dashboard-delivered"
+                onClick={handleMarkDelivered}
+                disabled={activeDelivery.status !== 'out_for_delivery'}
+              >
+                <Icon name="check" size={16} color="#fff" />
+                <span>Mark delivered</span>
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="active-delivery-card">
+            <div className="card-title-block">
+              <span className="card-subtitle">ACTIVE DELIVERY</span>
+              <span className="card-title">No delivery in progress</span>
+            </div>
+          </div>
+        )}
 
         {/* Up Next Card */}
         {upNext && (

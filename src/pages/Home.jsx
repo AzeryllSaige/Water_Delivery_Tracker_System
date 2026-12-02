@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-<<<<<<< HEAD
 import StatusBar from '../components/StatusBar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
-=======
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
 import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/api.js'
 
@@ -28,10 +25,6 @@ export default function Home() {
   }, [])
   return (
     <div className="screen with-nav">
-<<<<<<< HEAD
-      <StatusBar />
-=======
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
       <header className="home-header">
         <div className="home-top">
           <div className="home-brand">
@@ -53,11 +46,7 @@ export default function Home() {
         {!order ? (
           <div className="order-card"><span className="spinner dark" /></div>
         ) : (
-<<<<<<< HEAD
         <button type="button" className="order-card" onClick={() => navigate('/orders')}>
-=======
-        <div className="order-card" onClick={() => navigate('/orders')} onKeyDown={(e) => e.key === 'Enter' && navigate('/orders')} role="link" tabIndex={0}>
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
           <div className="order-card-head">
             <span className="order-card-title">Current Order</span>
             <span className="pill-amber">{order.status}</span>
@@ -77,11 +66,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-<<<<<<< HEAD
         </button>
-=======
-        </div>
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
         )}
 
         <div className="track-banner">
@@ -92,11 +77,6 @@ export default function Home() {
           <button className="track-btn" onClick={() => navigate('/orders')}>Track</button>
         </div>
       </main>
-<<<<<<< HEAD
-
-      <BottomNav />
-=======
->>>>>>> ef23007e8884ce5b3faa9593bbcbdb75b55c45e7
     </div>
   )
 }

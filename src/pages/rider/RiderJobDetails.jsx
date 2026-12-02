@@ -1,48 +1,69 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import mapPreview from '../../assets/rider-map/map-preview.png'
 import ellipse from '../../assets/rider-map/ellipse.svg'
+import * as api from '../../services/api.js'
 
 export default function RiderJobDetails() {
   const { orderId } = useParams()
   const navigate = useNavigate()
+  const [job, setJob] = useState(null)
+  const [loadError, setLoadError] = useState('')
 
-  // Sample job data - in real app would come from API
-  const job = {
-    id: orderId,
-    customer: 'Ivan Lingo',
-    phone: '+63 917 123 4567',
-    location: '123 Makati Ave, Makati City',
-    items: '2 × 10 Gal',
-    time: '3:00 PM',
-    status: 'Out for delivery',
-    notes: 'Leave at reception if no answer'
-  }
-
-  const handleNavigate = () => {
-    navigate(`/rider/navigate/${job.id}`)
-  }
+  useEffect(() => {
+    let current = true
+    api.getRiderOrder(orderId).then((order) => {
+      if (!current) return
+      if (!order) throw new Error('This order could not be found.')
+      setJob(order)
+    }).catch((error) => {
+      if (current) setLoadError(error.message || 'Unable to load this order.')
+    })
+    return () => { current = false }
+  }, [orderId])
 
   const handleMarkDelivered = () => {
     navigate(`/rider/mark-delivered/${job.id}`)
   }
 
+  if (loadError) {
+    return (
+      <div className="screen rider-job-details-screen">
+        <StatusBar />
+        <p className="form-error" role="alert">{loadError}</p>
+        <Link to="/rider/orders" className="link-bold">Back to orders</Link>
+      </div>
+    )
+  }
+
+  if (!job) {
+    return (
+      <div className="screen rider-job-details-screen">
+        <StatusBar />
+        <div className="center-loading"><div className="spinner dark" /></div>
+      </div>
+    )
+  }
+
+  const canMarkDelivered = job.status === 'out_for_delivery'
+
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-job-details-screen">
       <StatusBar />
 
       {/* Header */}
       <header className="job-details-header">
         <Link to="/rider/orders" className="back-btn">
-          <Icon name="chevron-left" size={19} color="#141a29" />
+          <Icon name="chevron-left" size={19} />
         </Link>
         <h1 className="job-details-title">Order #{job.id}</h1>
       </header>
 
       {/* Status Badge */}
-      <div className="job-status-badge out-for-delivery">
-        <span>{job.status}</span>
+      <div className={`job-status-badge ${job.statusClass}`}>
+        <span>{job.statusLabel}</span>
       </div>
 
       {/* Order Info Card */}
@@ -54,12 +75,12 @@ export default function RiderJobDetails() {
         <div className="info-divider" />
         <div className="info-row">
           <span className="info-label">Phone</span>
-          <span className="info-value">{job.phone}</span>
+          <span className="info-value">{job.phone || '—'}</span>
         </div>
         <div className="info-divider" />
         <div className="info-row">
           <span className="info-label">Location</span>
-          <span className="info-value">{job.location}</span>
+          <span className="info-value">{job.address || job.location}</span>
         </div>
         <div className="info-divider" />
         <div className="info-row">
@@ -69,7 +90,7 @@ export default function RiderJobDetails() {
         <div className="info-divider" />
         <div className="info-row">
           <span className="info-label">Time</span>
-          <span className="info-value">{job.time}</span>
+          <span className="info-value">{job.time || job.date || '—'}</span>
         </div>
       </div>
 
@@ -82,8 +103,8 @@ export default function RiderJobDetails() {
         />
         <div className="eta-banner">
           <div className="eta-left">
-            <span className="eta-main">ETA 10 min</span>
-            <span className="eta-distance">2.0 km away</span>
+            <span className="eta-main">ETA {job.etaMinutes || 10} min</span>
+            <span className="eta-distance">{job.distanceKm || 2} km away</span>
           </div>
           <div className="live-indicator">
             <img src={ellipse} alt="" className="live-dot" />
@@ -106,22 +127,20 @@ export default function RiderJobDetails() {
           <div className="route-dot destination" />
           <div className="route-text">
             <span className="route-label">Delivery Address</span>
-            <span className="route-address">{job.location}</span>
+            <span className="route-address">{job.address || job.location}</span>
           </div>
         </div>
       </div>
 
-      {/* Action Buttons - View Details & Mark as Delivered per Figma node 450-62 */}
-      <div className="job-action-buttons">
-        <button className="btn-view-details" onClick={handleNavigate}>
-          <Icon name="map-pin" size={18} color="#0b7aad" />
-          <span>Navigate</span>
-        </button>
-        <button className="btn-mark-delivered" onClick={handleMarkDelivered}>
-          <Icon name="check" size={18} color="#fff" />
-          <span>Mark as Delivered</span>
-        </button>
-      </div>
+      {/* Delivery action */}
+      {canMarkDelivered && (
+        <div className="job-action-buttons">
+          <button type="button" className="btn-mark-delivered" onClick={handleMarkDelivered}>
+            <Icon name="check" size={18} color="#fff" />
+            <span>Mark as Delivered</span>
+          </button>
+        </div>
+      )}
 
       <div className="bottom-nav-spacer" />
     </div>

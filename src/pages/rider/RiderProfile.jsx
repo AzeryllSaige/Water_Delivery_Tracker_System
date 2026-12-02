@@ -6,13 +6,14 @@ import Icon from '../../components/Icon.jsx'
 
 export default function RiderProfile() {
   const { user, logout } = useAuth()
+  const isAvailable = user?.accountStatus !== 'inactive'
 
   const handleLogout = async () => {
     await logout()
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-panel-screen">
       <StatusBar />
 
       {/* Header */}
@@ -26,13 +27,15 @@ export default function RiderProfile() {
       {/* Profile Summary */}
       <section className="profile-summary">
         <div className="avatar-stack">
-          <Icon name="droplet" size={48} color="#0b7aad" />
+          {user?.photo
+            ? <img src={user.photo} alt="" className="rider-profile-photo" />
+            : <Icon name="droplet" size={48} color="#0b7aad" />}
         </div>
         <div className="name-info">
           <h2 className="rider-name">{user?.name || 'Mccoy Artes'}</h2>
-          <span className="availability-badge">
-            <span className="status-dot" />
-            <span className="status-text">Available</span>
+          <span className={`availability-badge ${isAvailable ? '' : 'inactive'}`}>
+            <span className={`status-dot ${isAvailable ? 'active' : 'inactive'}`} />
+            <span className="status-text">{isAvailable ? 'Available' : 'Unavailable'}</span>
           </span>
         </div>
       </section>
@@ -52,12 +55,12 @@ export default function RiderProfile() {
           <div className="detail-divider" />
           <div className="detail-row">
             <span className="detail-label">Phone Number</span>
-            <span className="detail-value">+63 912 345 6789</span>
+            <span className="detail-value">{user?.phone || '+63 912 345 6789'}</span>
           </div>
           <div className="detail-divider" />
           <div className="detail-row">
             <span className="detail-label">License Number</span>
-            <span className="detail-value">RDR-0017</span>
+            <span className="detail-value">{user?.licensePlate || 'RDR-0017'}</span>
           </div>
           <div className="detail-divider" />
           <div className="detail-row">
@@ -78,15 +81,15 @@ export default function RiderProfile() {
           <Icon name="chevron-right" size={20} color="#cbd5e1" />
         </Link>
 
-        {/* Logout Button */}
-        <button className="btn-logout" onClick={handleLogout}>
-          Log out
-        </button>
-
         {/* Delivery History Button */}
         <Link to="/rider/delivery-history" className="delivery-history-btn">
           Delivery History
         </Link>
+
+        {/* Logout Button */}
+        <button className="btn-logout" onClick={handleLogout}>
+          Log out
+        </button>
       </section>
 
       <BottomNav />
