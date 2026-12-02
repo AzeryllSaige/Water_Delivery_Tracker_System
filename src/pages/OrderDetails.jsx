@@ -1,0 +1,376 @@
+
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import Icon from '../components/Icon.jsx'
+import * as api from '../services/api.js'
+import './OrderDetails.css'
+
+function formatMoney(amount) {
+  return `₱${Number(amount || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+function formatDate(date) {
+  if (!date) return 'Date unavailable'
+
+  const parsedDate = new Date(date)
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return parsedDate.toLocaleString('en-PH', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function getStatusClass(status) {
+  return String(status || '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+}
+
+export default function OrderDetails() {
+  const { orderId } = useParams()
+  const navigate = useNavigate()
+
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [actionLoading, setActionLoading] = useState(false)
+
+  // Always return directly to Order History
+  function goBackToOrderHistory() {
+  navigate('/order-history')
+}
+  const loadOrder = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const response = await api.getOrderById(orderId)
+      const orderData = response?.data || response
+
+      setOrder(orderData)
+    } catch (err) {
+      setError(err.message || 'Unable to load order details.')
+    } finally {
+      setLoading(false)
+    }
+  }, [orderId])
+
+  useEffect(() => {
+    loadOrder()
+  }, [loadOrder])
+
+  async function handleCancelOrder() {
+    const confirmed = window.confirm(
+      'Are you sure you want to cancel this order?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setActionLoading(true)
+
+      await api.cancelOrder(orderId)
+
+      await loadOrder()
+    } catch (err) {
+      alert(err.message || 'Unable to cancel order.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  async function handleConfirmPickup() {
+    const confirmed = window.confirm(
+      'Confirm that you have picked up your water order?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setActionLoading(true)
+
+      await api.confirmPickup(orderId)
+
+      await loadOrder()
+    } catch (err) {
+      alert(err.message || 'Unable to confirm pickup.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  // LOADING
+  if (loading) {
+    return (
+      <div className="screen order-details-page">
+        <div className="order-details-loading">
+          <div className="order-details-spinner"></div>
+          <p>Loading order details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // ERROR
+  if (error || !order) {
+    return (
+      <div className="screen order-details-page">
+        <button
+          className="order-details-back"
+          onClick={goBackToOrderHistory}
+        >
+          <Icon name="arrow-left" />
+          Back to Order History
+        </button>
+
+        <div className="order-details-error">
+          <Icon name="alert-circle" />
+
+          <h2>Unable to Load Order</h2>
+
+          <p>{error || 'Order not found.'}</p>
+
+          <button onClick={loadOrder}>
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // ORDER DATA
+  const id = order.orderId ?? order.OrderId ?? order.id
+  const status = order.status ?? order.Status ?? 'Pending'
+  const gallons = order.gallons ?? order.Gallons ?? 0
+  const orderType = order.orderType ?? order.OrderType ?? ''
+  const address = order.address ?? order.Address ?? ''
+  const paymentMethod = order.paymentMethod ?? order.PaymentMethod ?? ''
+  const totalAmount = order.totalAmount ?? order.TotalAmount ?? 0
+  const orderDate = order.orderDate ?? order.OrderDate ?? order.createdAt
+
+  const isDelivery = orderType.toLowerCase() === 'delivery'
+  const isPickup = orderType.toLowerCase() === 'pickup'
+
+  const deliveryFee = isDelivery ? 30 : 0
+  const subtotal = Number(gallons) * 25
+
+  const canCancel = status === 'Pending'
+
+  const canConfirmPickup =
+    isPickup && status === 'Ready for Pickup'
+
+  return (
+    <div className="screen order-details-page">
+
+      {/* BACK BUTTON */}
+      <button
+        className="order-details-back"
+        onClick={goBackToOrderHistory}
+      >
+        <Icon name="arrow-left" />
+        Back to Order History
+      </button>
+
+      {/* HEADER */}
+      <div className="order-details-header">
+        <div>
+          <h1>Order Details</h1>
+
+          <p>
+            Order #{id}
+          </p>
+        </div>
+
+        <span
+          className={`order-details-status ${getStatusClass(status)}`}
+        >
+          {status}
+        </span>
+      </div>
+
+      {/* ORDER INFORMATION */}
+      <div className="order-details-card">
+
+        <div className="order-details-section-title">
+          <Icon name="clipboard-list" />
+          <h2>Order Information</h2>
+        </div>
+
+        <div className="order-details-row">
+          <span>Order Number</span>
+          <strong>#{id}</strong>
+        </div>
+
+        <div className="order-details-row">
+          <span>Order Date</span>
+          <strong>{formatDate(orderDate)}</strong>
+        </div>
+
+        <div className="order-details-row">
+          <span>Order Type</span>
+          <strong>{orderType}</strong>
+        </div>
+
+        <div className="order-details-row">
+          <span>Order Status</span>
+          <strong>{status}</strong>
+        </div>
+
+      </div>
+
+      {/* WATER ORDER */}
+      <div className="order-details-card">
+
+        <div className="order-details-section-title">
+          <Icon name="droplet" />
+          <h2>Water Order</h2>
+        </div>
+
+        <div className="order-details-product">
+          <div className="order-details-water-icon">
+            <Icon name="droplet" />
+          </div>
+
+          <div className="order-details-product-info">
+            <strong>Galloon of Drinking Water</strong>
+
+            <span>
+              {gallons} gallons × ₱25.00
+            </span>
+          </div>
+
+          <strong>
+            {formatMoney(subtotal)}
+          </strong>
+        </div>
+
+      </div>
+
+      {/* DELIVERY INFORMATION */}
+      {isDelivery && (
+        <div className="order-details-card">
+
+          <div className="order-details-section-title">
+            <Icon name="map-pin" />
+            <h2>Delivery Information</h2>
+          </div>
+
+          <div className="order-details-address">
+            <span>Delivery Address</span>
+
+            <strong>
+              {address || 'No delivery address provided.'}
+            </strong>
+          </div>
+
+        </div>
+      )}
+
+      {/* PICKUP INFORMATION */}
+      {isPickup && (
+        <div className="order-details-card">
+
+          <div className="order-details-section-title">
+            <Icon name="store" />
+            <h2>Pickup Information</h2>
+          </div>
+
+          <p className="order-details-pickup-text">
+            Your order will be picked up at the store.
+            Please wait until your order is marked
+            <strong> Ready for Pickup </strong>
+            before visiting.
+          </p>
+
+        </div>
+      )}
+
+      {/* PAYMENT */}
+      <div className="order-details-card">
+
+        <div className="order-details-section-title">
+          <Icon name="wallet" />
+          <h2>Payment Summary</h2>
+        </div>
+
+        <div className="order-details-row">
+          <span>Water Subtotal</span>
+          <strong>{formatMoney(subtotal)}</strong>
+        </div>
+
+        {isDelivery && (
+          <div className="order-details-row">
+            <span>Delivery Fee</span>
+            <strong>{formatMoney(deliveryFee)}</strong>
+          </div>
+        )}
+
+        <div className="order-details-row">
+          <span>Payment Method</span>
+          <strong>{paymentMethod}</strong>
+        </div>
+
+        <div className="order-details-total">
+          <span>Total Amount</span>
+          <strong>{formatMoney(totalAmount)}</strong>
+        </div>
+
+      </div>
+
+      {/* ACTIONS */}
+      {(canCancel || canConfirmPickup) && (
+        <div className="order-details-actions">
+
+          {canCancel && (
+            <button
+              className="order-details-cancel-button"
+              onClick={handleCancelOrder}
+              disabled={actionLoading}
+            >
+              {actionLoading
+                ? 'Processing...'
+                : 'Cancel Order'}
+            </button>
+          )}
+
+          {canConfirmPickup && (
+            <button
+              className="order-details-confirm-button"
+              onClick={handleConfirmPickup}
+              disabled={actionLoading}
+            >
+              {actionLoading
+                ? 'Processing...'
+                : 'Confirm Pickup'}
+            </button>
+          )}
+
+        </div>
+      )}
+
+      {/* COMPLETED / CANCELLED MESSAGE */}
+      {['Delivered', 'Picked Up', 'Cancelled'].includes(status) && (
+        <div className="order-details-completed">
+          <Icon name="check-circle" />
+
+          <p>
+            {status === 'Cancelled'
+              ? 'This order has been cancelled.'
+              : 'This order has been completed.'}
+          </p>
+        </div>
+      )}
+
+    </div>
+  )
+}

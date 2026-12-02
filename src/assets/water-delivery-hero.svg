@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" fill="none">
+  <defs>
+    <linearGradient id="scene" x1="52" y1="30" x2="660" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#087DA4"/>
+      <stop offset="1" stop-color="#36B8C6"/>
+    </linearGradient>
+    <linearGradient id="jug" x1="132" y1="154" x2="248" y2="347" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F3FDFF" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#A7E6F0" stop-opacity=".72"/>
+    </linearGradient>
+    <filter id="shadow" x="250" y="185" width="424" height="226" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feFlood flood-opacity="0" result="background"/>
+      <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="alpha"/>
+      <feOffset dy="12"/>
+      <feGaussianBlur stdDeviation="12"/>
+      <feComposite in2="alpha" operator="out"/>
+      <feColorMatrix values="0 0 0 0 0.04 0 0 0 0 0.22 0 0 0 0 0.30 0 0 0 .24 0"/>
+      <feBlend in2="background" result="shadow"/>
+      <feBlend in="SourceGraphic" in2="shadow" result="shape"/>
+    </filter>
+  </defs>
+  <rect width="720" height="520" rx="36" fill="url(#scene)"/>
+  <circle cx="550" cy="106" r="118" fill="#D9FBFF" fill-opacity=".12"/>
+  <circle cx="550" cy="106" r="78" fill="#D9FBFF" fill-opacity=".1"/>
+  <circle cx="99" cy="142" r="7" fill="#D9FBFF" fill-opacity=".62"/>
+  <circle cx="275" cy="93" r="5" fill="#D9FBFF" fill-opacity=".48"/>
+  <circle cx="654" cy="204" r="8" fill="#D9FBFF" fill-opacity=".55"/>
+  <path d="M0 376C112 332 218 350 325 386c116 39 228 45 395-17v151H0V376Z" fill="#B2EEF0" fill-opacity=".28"/>
+  <path d="M0 420c130-46 233-37 347 1 124 41 240 34 373-13v112H0V420Z" fill="#E8FCFA" fill-opacity=".18"/>
+  <ellipse cx="371" cy="399" rx="253" ry="24" fill="#075F80" fill-opacity=".2"/>
+
+  <g>
+    <rect x="154" y="108" width="69" height="28" rx="8" fill="#E7FAFC"/>
+    <path d="M165 134h47c1 17 10 27 23 37 10 8 15 21 15 35v119c0 20-15 35-35 35h-69c-20 0-35-15-35-35V206c0-14 5-27 15-35 13-10 22-20 24-37Z" fill="url(#jug)" stroke="#E8FCFF" stroke-width="5"/>
+    <path d="M116 255h130v70c0 17-13 30-30 30h-70c-17 0-30-13-30-30v-70Z" fill="#68CFE0" fill-opacity=".56"/>
+    <path d="M120 262c34 9 73 9 122 0" stroke="#E9FCFF" stroke-opacity=".78" stroke-width="4" stroke-linecap="round"/>
+    <rect x="145" y="205" width="88" height="54" rx="14" fill="#F8FEFF"/>
+    <path d="M168 238c0-7 10-17 11-27 1 4 3 8 6 11 3 4 5 8 5 12a11 11 0 1 1-22 4Z" fill="#0B86A8"/>
+    <path d="M196 226h24M196 235h19" stroke="#73A8B5" stroke-width="3" stroke-linecap="round"/>
+    <path d="M174 116h29" stroke="#9BCBD5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M143 193c8-13 19-21 33-24" stroke="#fff" stroke-opacity=".65" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <path d="M291 215c0-12 10-22 22-22h213v151H291V215Z" fill="#F8FEFF"/>
+    <path d="M526 250h66c9 0 17 5 21 13l20 39v42h-107V250Z" fill="#E4F8FA"/>
+    <path d="M545 264h43c5 0 9 3 11 7l13 25h-67v-32Z" fill="#54BBD0"/>
+    <path d="M291 328h342v18H291z" fill="#C5EAF0"/>
+    <path d="M304 215h199" stroke="#C9EDF1" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="359" cy="347" r="31" fill="#17465A"/>
+    <circle cx="359" cy="347" r="13" fill="#D5F5F7"/>
+    <circle cx="579" cy="347" r="31" fill="#17465A"/>
+    <circle cx="579" cy="347" r="13" fill="#D5F5F7"/>
+    <circle cx="341" cy="272" r="28" fill="#E7F7FA"/>
+    <path d="M331 275c0-7 9-15 10-23 1 4 3 7 6 10 2 3 4 6 4 10a10 10 0 1 1-20 3Z" fill="#087DA4"/>
+    <text x="378" y="270" fill="#17465A" font-family="Arial, sans-serif" font-size="21" font-weight="700">AquaTrack</text>
+    <text x="378" y="291" fill="#6C8C98" font-family="Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1">WATER DELIVERY</text>
+  </g>
+
+  <g>
+    <rect x="398" y="117" width="201" height="62" rx="19" fill="#fff" fill-opacity=".96"/>
+    <circle cx="429" cy="148" r="16" fill="#E1F7F7"/>
+    <path d="m422 148 5 5 10-11" stroke="#0785A4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="455" y="145" fill="#17465A" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing=".8">REFILL READY</text>
+    <text x="455" y="161" fill="#547989" font-family="Arial, sans-serif" font-size="11">Delivered with care</text>
+  </g>
+</svg>

@@ -1,0 +1,233 @@
+
+import { useEffect, useState } from 'react'
+import Icon from '../components/Icon.jsx'
+import * as api from '../services/api.js'
+
+function formatTime(date) {
+  if (!date) return 'Date unavailable'
+
+  const parsed = new Date(date)
+
+  if (Number.isNaN(parsed.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return parsed.toLocaleString()
+}
+
+function getNotificationStyle(type) {
+  const value = (type || '').toLowerCase()
+
+  if (value === 'payment') {
+    return {
+      icon: 'wallet',
+      iconBg: '#0b6e99',
+      timeColor: '#0b6e99',
+    }
+  }
+
+  if (value === 'delivery') {
+    return {
+      icon: 'truck',
+      iconBg: '#0b6e99',
+      timeColor: '#0b6e99',
+    }
+  }
+
+  if (value === 'preparing') {
+    return {
+      icon: 'clock',
+      iconBg: '#d97706',
+      timeColor: '#d97706',
+    }
+  }
+
+  return {
+    icon: 'bell',
+    iconBg: '#0b6e99',
+    timeColor: '#0b6e99',
+  }
+}
+
+export default function Notifications() {
+  const [notifications, setNotifications] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const loadNotifications = async () => {
+    try {
+      setError('')
+
+      const data = await api.getNotifications()
+
+      setNotifications(
+        (Array.isArray(data) ? data : []).map((item) => ({
+          id: item.notificationId ?? item.NotificationId,
+          title: item.title ?? item.Title ?? 'Notification',
+          desc: item.message ?? item.Message ?? '',
+          type: item.type ?? item.Type ?? '',
+          orderId: item.orderId ?? item.OrderId,
+          unread: !(item.isRead ?? item.IsRead),
+          time: formatTime(item.createdAt ?? item.CreatedAt),
+        }))
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to load notifications.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadNotifications()
+
+    const interval = setInterval(() => {
+      loadNotifications()
+    }, 10000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  const handleNotificationClick = async (item) => {
+    if (!item.unread) return
+
+    try {
+      await api.markNotificationAsRead(item.id)
+
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.id === item.id
+            ? { ...notification, unread: false }
+            : notification
+        )
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to mark notification as read.')
+    }
+  }
+
+  const unreadCount = notifications.filter((item) => item.unread).length
+
+  return (
+    <div className="screen with-nav notifications-screen">
+      <header className="notif-page-header">
+        <h1 className="notif-header-title">Notifications</h1>
+
+        {unreadCount > 0 && (
+          <span className="notif-clear-text">
+            {unreadCount} unread
+          </span>
+        )}
+      </header>
+
+      <main
+        className={`notif-content-body ${
+          notifications.length ? 'has-notifications' : 'is-empty'
+        }`}
+      >
+        {loading ? (
+          <div className="notif-empty-state">
+            <p className="notif-empty-body">Loading notifications...</p>
+          </div>
+        ) : error ? (
+          <div className="notif-empty-state">
+            <h2 className="notif-empty-heading">
+              Unable to load notifications
+            </h2>
+            <p className="notif-empty-body">{error}</p>
+
+            <button
+              className="notif-banner-btn"
+              onClick={loadNotifications}
+            >
+              Try again
+            </button>
+          </div>
+        ) : notifications.length > 0 ? (
+          <div className="notif-cards-stack">
+            {notifications.map((item) => {
+              const style = getNotificationStyle(item.type)
+
+              return (
+                <div
+                  key={item.id}
+                  className="notif-item-card"
+                  onClick={() => handleNotificationClick(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      handleNotificationClick(item)
+                    }
+                  }}
+                >
+                  <div className="notif-icon-col">
+                    <div
+                      className="notif-circle-icon"
+                      style={{ backgroundColor: style.iconBg }}
+                    >
+                      <Icon
+                        name={style.icon}
+                        size={18}
+                        color="#ffffff"
+                        strokeWidth={2.5}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="notif-text-col">
+                    <div className="notif-title-row">
+                      <span className="notif-item-title">
+                        {item.title}
+                      </span>
+
+                      {item.unread && (
+                        <span className="notif-dot-unread" />
+                      )}
+                    </div>
+
+                    <p className="notif-item-desc">{item.desc}</p>
+
+                    {item.orderId && (
+                      <p className="notif-item-desc">
+                        Order #{item.orderId}
+                      </p>
+                    )}
+
+                    <div
+                      className="notif-item-time"
+                      style={{ color: style.timeColor }}
+                    >
+                      {item.time}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="notif-empty-state">
+            <div className="notif-empty-bell-circle">
+              <Icon
+                name="bell"
+                size={28}
+                color="#0b6e99"
+                strokeWidth={1.8}
+              />
+            </div>
+
+            <h2 className="notif-empty-heading">
+              No new notifications
+            </h2>
+
+            <p className="notif-empty-body">
+              You're all caught up. When a new order update arrives,
+              it'll appear here automatically.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
