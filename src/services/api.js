@@ -48,15 +48,21 @@ async function apiRequest(endpoint, options = {}) {
 // USER FORMAT
 // ===============================
 
+
 function formatUser(profile) {
   return {
     id: profile.userId,
     name: profile.fullName,
     fullName: profile.fullName,
     email: profile.email,
+    phoneNumber: profile.phoneNumber || '',
+    address: profile.address || '',
+    licenseNumber: profile.licenseNumber || '',
+    isActive: profile.isActive ?? true,
     role: profile.role?.toLowerCase(),
   }
 }
+
 
 // ===============================
 // GET PROFILE - REAL BACKEND
@@ -218,47 +224,143 @@ const publicUser = ({ password, ...rest }) => rest
 
 export const MOCK_VERIFICATION_CODE = MOCK_CODE
 
+
 // ===============================
-// UPDATE RIDER PROFILE (MOCK)
+// UPDATE RIDER PROFILE - REAL BACKEND
 // ===============================
 
 export async function updateRiderProfile(userId, profile) {
-  await delay(300)
+  const token = sessionStorage.getItem(TOKEN_KEY)
 
-  const users = readUsers()
-
-  const index = users.findIndex((user) => user.id === userId)
-
-  if (index === -1) {
-    throw new Error('Rider account could not be found.')
+  if (!token) {
+    throw new Error('You are not logged in. Please login again.')
   }
 
-  const email = profile.email.trim()
+  const response = await fetch(`${API_BASE_URL}/Profile/me`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      fullName: profile.fullName,
+      phoneNumber: profile.phoneNumber,
+      address: profile.address || '',
+      licenseNumber: profile.licenseNumber,
+    }),
+  })
 
-  const duplicateEmail = users.some(
-    (user, userIndex) =>
-      userIndex !== index &&
-      user.email.toLowerCase() === email.toLowerCase()
-  )
-
-  if (duplicateEmail) {
-    throw new Error('That email address is already in use.')
+  if (!response.ok) {
+    const error = await response.text()
+    throw new Error(error || 'Failed to update Rider profile.')
   }
 
-  const updatedUser = {
-    ...users[index],
-    name: profile.fullName.trim(),
-    email,
-    phone: profile.phone.trim(),
-    licensePlate: profile.licensePlate.trim(),
-    accountStatus: profile.accountStatus,
-  }
+  const updatedProfile = await response.json()
 
-  users[index] = updatedUser
+  return formatUser(updatedProfile)
+}
 
-  writeUsers(users)
+// ===============================
+// ADMIN - RIDER ACCOUNTS
+// REAL BACKEND
+// ===============================
 
-  return publicUser(updatedUser)
+
+export async function createRider({
+  name,
+  fullName,
+  email,
+  phone,
+  phoneNumber,
+  licenseNumber,
+  password,
+  confirmPassword,
+}) {
+  return await apiRequest('/Admin/riders', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: (fullName || name || '').trim(),
+      email: email.trim(),
+      phoneNumber: (phoneNumber || phone || '').trim(),
+      licenseNumber: licenseNumber.trim(),
+      password,
+      confirmPassword,
+    }),
+  })
+}
+
+
+// CREATE ADMIN ACCOUNT
+export async function createAdmin({
+  name,
+  fullName,
+  email,
+  phone,
+  phoneNumber,
+  password,
+  confirmPassword,
+}) {
+  return await apiRequest('/Admin/admins', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: (fullName || name || '').trim(),
+      email: email.trim(),
+      phoneNumber: (phoneNumber || phone || '').trim(),
+      password,
+      confirmPassword,
+    }),
+  })
+}
+
+
+// GET ALL RIDER ACCOUNTS
+export async function getAdminRiders() {
+  return await apiRequest('/Admin/riders', {
+    method: 'GET',
+  })
+}
+// ===============================
+// ASSIGN RIDER TO DELIVERY ORDER
+// ===============================
+
+export async function assignRiderToOrder(orderId, riderId) {
+  return await apiRequest(`/Admin/orders/${orderId}/assign-rider`, {
+    method: 'PUT',
+    body: JSON.stringify({ riderId }),
+  })
+}
+
+
+// GET ALL CUSTOMER ACCOUNTS
+export async function getAdminCustomers() {
+  return await apiRequest('/Admin/customers', {
+    method: 'GET',
+  })
+}
+
+// GET ALL ADMIN ACCOUNTS
+export async function getAdminAdmins() {
+  return await apiRequest('/Admin/admins', {
+    method: 'GET',
+  })
+}
+
+
+// GET ONE RIDER ACCOUNT
+export async function getAdminRiderById(riderId) {
+  return await apiRequest(`/Admin/riders/${riderId}`, {
+    method: 'GET',
+  })
+}
+
+// UPDATE RIDER ACCOUNT STATUS
+export async function updateRiderStatus(riderId, isActive) {
+  return await apiRequest(`/Admin/riders/${riderId}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      isActive,
+    }),
+  })
 }
 
 // ===============================
@@ -552,173 +654,134 @@ export async function getCurrentOrder() {
   }
 }
 
+
 // ===============================
-// RIDER ACTIVE DELIVERY (MOCK)
+// RIDER ORDERS - REAL BACKEND
 // ===============================
 
-export async function getRiderActiveDelivery() {
-  await delay(500)
+// Convert backend order status into the format used by Rider pages.
+function formatRiderOrder(order) {
+  const rawStatus = order.status || 'Pending'
+
+  const statusMap = {
+    pending: {
+      status: 'pending',
+      statusClass: 'pending',
+      statusLabel: 'Pending',
+    },
+    preparing: {
+      status: 'preparing',
+      statusClass: 'preparing',
+      statusLabel: 'Preparing',
+    },
+    'out for delivery': {
+      status: 'out_for_delivery',
+      statusClass: 'out-for-delivery',
+      statusLabel: 'Out for delivery',
+    },
+    delivered: {
+      status: 'delivered',
+      statusClass: 'delivered',
+      statusLabel: 'Delivered',
+    },
+  }
+
+  const status =
+    statusMap[rawStatus.toLowerCase()] || {
+      status: rawStatus.toLowerCase().replaceAll(' ', '_'),
+      statusClass: 'preparing',
+      statusLabel: rawStatus,
+    }
+
+  const orderDate = order.orderDate ? new Date(order.orderDate) : null
+
+  const validDate =
+    orderDate && !Number.isNaN(orderDate.getTime())
 
   return {
-    id: 1024,
-    customer: 'Ivan Lingo',
-    location: 'Makati City',
-    items: '2 × 10 Gal',
-    time: '3:00 PM',
-    status: 'out_for_delivery',
-    etaMinutes: 12,
-    distanceKm: 2.4,
+    id: order.orderId,
+    customer: order.customerName || 'Customer',
+    phone: order.customerPhoneNumber || '',
+    location: order.address || 'No delivery address',
+    items: `${order.gallons} Gallons`,
+    time: validDate
+      ? orderDate.toLocaleString([], {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })
+      : 'Date unavailable',
+    date: validDate
+      ? orderDate.toLocaleDateString([], {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : 'Date unavailable',
+    paymentMethod: order.paymentMethod || '',
+    totalAmount: order.totalAmount,
+    latitude: order.latitude,
+    longitude: order.longitude,
+    ...status,
   }
 }
 
-// ===============================
-// RIDER UPCOMING ORDERS (MOCK)
-// ===============================
-
-export async function getRiderUpcomingOrders() {
-  await delay(400)
-
-  return [
-    {
-      id: 1026,
-      customer: 'Clerick Saragena',
-      location: 'BGC',
-      items: '1 × 5 Gal',
-      time: '4:00 PM',
-      status: 'preparing',
-    },
-    {
-      id: 1027,
-      customer: 'Maria Santos',
-      location: 'Quezon City',
-      items: '3 × 5 Gal',
-      time: '5:30 PM',
-      status: 'preparing',
-    },
-  ]
-}
-
-// ===============================
-// RIDER ACTIVE ORDERS (MOCK)
-// ===============================
-
-export async function getRiderActiveOrders() {
-  await delay(400)
-
-  return [
-    {
-      id: 1024,
-      customer: 'Ivan Lingo',
-      location: 'Makati City',
-      items: '2 × 10 Gal',
-      time: 'Today 3:00 PM',
-      status: 'out_for_delivery',
-      statusClass: 'out-for-delivery',
-      statusLabel: 'Out for delivery',
-    },
-    {
-      id: 1025,
-      customer: 'Clerick Saragena',
-      location: 'BGC',
-      items: '1 × 5 Gal',
-      time: 'Today 4:00 PM',
-      status: 'preparing',
-      statusClass: 'preparing',
-      statusLabel: 'Preparing',
-    },
-    {
-      id: 1019,
-      customer: 'Cheacky Bedolido',
-      location: 'Pasig',
-      items: '3 × 10 Gal',
-      date: 'Sep 6',
-      status: 'delivered',
-      statusClass: 'delivered',
-      statusLabel: 'Delivered',
-    },
-  ]
-}
-
-// ===============================
-// RIDER COMPLETED ORDERS (MOCK)
-// ===============================
-
-export async function getRiderCompletedOrders() {
-  await delay(400)
-
-  return [
-    {
-      id: 1019,
-      customer: 'Cheacky Bedolido',
-      location: 'Pasig',
-      items: '3 × 10 Gal',
-      date: 'Sep 6',
-      status: 'delivered',
-      statusClass: 'delivered',
-      statusLabel: 'Delivered',
-    },
-    {
-      id: 1015,
-      customer: 'Ana Cruz',
-      location: 'Mandaluyong',
-      items: '2 × 5 Gal',
-      date: 'Sep 4',
-      status: 'delivered',
-      statusClass: 'delivered',
-      statusLabel: 'Delivered',
-    },
-  ]
-}
-
-// ===============================
-// RIDER ALL ORDERS (MOCK)
-// ===============================
-
+// GET all orders assigned to the logged-in Rider.
 export async function getRiderAllOrders() {
-  await delay(400)
+  const orders = await apiRequest('/Orders/rider/my-orders', {
+    method: 'GET',
+  })
 
-  return [
-    {
-      id: 1024,
-      customer: 'Ivan Lingo',
-      location: 'Makati City',
-      items: '2 × 10 Gal',
-      time: 'Today 3:00 PM',
-      status: 'out_for_delivery',
-      statusClass: 'out-for-delivery',
-      statusLabel: 'Out for delivery',
-    },
-    {
-      id: 1025,
-      customer: 'John Doe',
-      location: 'Taguig',
-      items: '1 × 5 Gal',
-      time: 'Today 2:00 PM',
-      status: 'preparing',
-      statusClass: 'preparing',
-      statusLabel: 'Preparing',
-    },
-    {
-      id: 1026,
-      customer: 'Clerick Saragena',
-      location: 'BGC',
-      items: '1 × 5 Gal',
-      time: 'Today 4:00 PM',
-      status: 'preparing',
-      statusClass: 'preparing',
-      statusLabel: 'Preparing',
-    },
-    {
-      id: 1019,
-      customer: 'Cheacky Bedolido',
-      location: 'Pasig',
-      items: '3 × 10 Gal',
-      date: 'Sep 6',
-      status: 'delivered',
-      statusClass: 'delivered',
-      statusLabel: 'Delivered',
-    },
-  ]
+  return (Array.isArray(orders) ? orders : []).map(formatRiderOrder)
+}
+
+// GET one assigned order.
+export async function getRiderOrderById(orderId) {
+  const order = await apiRequest(`/Orders/rider/my-orders/${orderId}`, {
+    method: 'GET',
+  })
+
+  return formatRiderOrder(order)
+}
+
+// GET active orders (not yet delivered).
+export async function getRiderActiveOrders() {
+  const orders = await getRiderAllOrders()
+
+  return orders.filter((order) => order.status !== 'delivered')
+}
+
+// GET completed orders.
+export async function getRiderCompletedOrders() {
+  const orders = await getRiderAllOrders()
+
+  return orders.filter((order) => order.status === 'delivered')
+}
+
+// GET the current delivery for the dashboard.
+export async function getRiderActiveDelivery() {
+  const orders = await getRiderAllOrders()
+
+  return (
+    orders.find((order) => order.status === 'out_for_delivery') || null
+  )
+}
+
+// GET the next order waiting to be prepared or dispatched.
+export async function getRiderUpcomingOrders() {
+  const orders = await getRiderAllOrders()
+
+  return orders.filter(
+    (order) =>
+      order.status === 'pending' ||
+      order.status === 'preparing'
+  )
+}
+
+// MARK an assigned order as delivered.
+export async function markRiderOrderDelivered(orderId) {
+  return await apiRequest(`/Orders/rider/my-orders/${orderId}/deliver`, {
+    method: 'PUT',
+  })
 }
 
 // ===============================

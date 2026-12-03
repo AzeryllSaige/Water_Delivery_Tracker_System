@@ -1,9 +1,13 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import AdminOrderStatusBadge from '../components/AdminOrderStatusBadge.jsx'
-import { formatAdminAmount, useAdminOrders } from '../context/AdminOrdersContext.jsx'
+import {
+  formatAdminAmount,
+  useAdminOrders,
+} from '../context/AdminOrdersContext.jsx'
+import { getAdminRiders } from '../services/api.js'
 
 function formatDate(date) {
   if (!date) return 'Date unavailable'
@@ -304,6 +308,7 @@ export default function AdminOrderDetails() {
     orders,
     updateOrderStatus,
     updatePaymentStatus,
+    assignRider,
   } = useAdminOrders()
 
   const returnTo = location.state?.returnTo || '/admin'
@@ -315,6 +320,58 @@ export default function AdminOrderDetails() {
   const [isStatusSheetOpen, setStatusSheetOpen] = useState(false)
   const [paymentSaving, setPaymentSaving] = useState(false)
   const [paymentError, setPaymentError] = useState('')
+
+  // RIDER ASSIGNMENT STATES
+  const [riders, setRiders] = useState([])
+  const [selectedRiderId, setSelectedRiderId] = useState('')
+  const [riderLoading, setRiderLoading] = useState(false)
+  const [riderSaving, setRiderSaving] = useState(false)
+  const [riderError, setRiderError] = useState('')
+  const [riderSuccess, setRiderSuccess] = useState('')
+
+  // LOAD ACTIVE RIDERS
+  useEffect(() => {
+    let active = true
+
+    const loadRiders = async () => {
+      try {
+        setRiderLoading(true)
+        setRiderError('')
+
+        const response = await getAdminRiders()
+
+        if (!active) return
+
+        const activeRiders = (Array.isArray(response) ? response : [])
+          .filter((rider) => rider.isActive ?? rider.IsActive)
+
+        setRiders(activeRiders)
+      } catch (error) {
+        if (active) {
+          setRiderError(error.message || 'Failed to load riders.')
+        }
+      } finally {
+        if (active) {
+          setRiderLoading(false)
+        }
+      }
+    }
+
+    loadRiders()
+
+    return () => {
+      active = false
+    }
+  }, [orderId])
+
+  // KEEP SELECTED RIDER IN SYNC WITH ORDER
+  useEffect(() => {
+    if (order?.riderId) {
+      setSelectedRiderId(String(order.riderId))
+    } else {
+      setSelectedRiderId('')
+    }
+  }, [order?.riderId, orderId])
 
   if (!order) {
     return (
@@ -351,6 +408,28 @@ export default function AdminOrderDetails() {
       )
     } finally {
       setPaymentSaving(false)
+    }
+  }
+
+  // ASSIGN RIDER
+  const handleAssignRider = async () => {
+    if (!selectedRiderId) {
+      setRiderError('Please select a rider.')
+      return
+    }
+
+    try {
+      setRiderSaving(true)
+      setRiderError('')
+      setRiderSuccess('')
+
+      await assignRider(order.id, Number(selectedRiderId))
+
+      setRiderSuccess('Rider assigned successfully!')
+    } catch (error) {
+      setRiderError(error.message || 'Failed to assign rider.')
+    } finally {
+      setRiderSaving(false)
     }
   }
 
@@ -409,6 +488,17 @@ export default function AdminOrderDetails() {
 
   const isGCash = paymentMethod.toLowerCase() === 'gcash'
   const paymentStatus = order.paymentStatus || 'Pending'
+
+  const assignedRider = riders.find(
+    (rider) =>
+      String(rider.userId ?? rider.UserId) === String(order.riderId)
+  )
+
+  const assignedRiderName =
+    assignedRider?.fullName ||
+    assignedRider?.FullName ||
+    order.rider ||
+    'Not Assigned'
 
   return (
     <div className="screen with-nav admin-screen admin-detail-screen">
@@ -514,11 +604,78 @@ export default function AdminOrderDetails() {
             <span>RIDER ASSIGNED</span>
             <strong>
               <Icon name="user" size={12} />
-              {order.rider || 'Not Assigned'}
+              {assignedRiderName}
             </strong>
           </div>
         </div>
       </section>
+
+      {/* RIDER ASSIGNMENT */}
+      {!isPickup && !isFinalized && (
+        <section className="admin-detail-card">
+          <h2>Assign Delivery Rider</h2>
+
+          {riderLoading ? (
+            <p>Loading riders...</p>
+          ) : (
+            <>
+              <select
+                value={selectedRiderId}
+                onChange={(event) => {
+                  setSelectedRiderId(event.target.value)
+                  setRiderError('')
+                  setRiderSuccess('')
+                }}
+                disabled={riderSaving}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  borderRadius: '8px',
+                  border: '1px solid #D1D5DB',
+                  marginTop: '10px',
+                }}
+              >
+                <option value="">Select an active rider</option>
+
+                {riders.map((rider) => (
+                  <option
+                    key={rider.userId ?? rider.UserId}
+                    value={rider.userId ?? rider.UserId}
+                  >
+                    {rider.fullName ?? rider.FullName}
+                  </option>
+                ))}
+              </select>
+
+              {riderError && (
+                <div className="admin-status-error" role="alert">
+                  {riderError}
+                </div>
+              )}
+
+              {riderSuccess && (
+                <p style={{ color: '#15803D', fontWeight: 600 }}>
+                  {riderSuccess}
+                </p>
+              )}
+
+              {riders.length === 0 && !riderError && (
+                <p>No active riders are available.</p>
+              )}
+
+              <button
+                type="button"
+                className="admin-update-submit"
+                onClick={handleAssignRider}
+                disabled={riderSaving || riders.length === 0}
+                style={{ marginTop: '14px' }}
+              >
+                {riderSaving ? 'Saving...' : 'Save Rider Assignment'}
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       {/* GCASH PAYMENT DETAILS */}
       {isGCash && (

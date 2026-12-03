@@ -1,131 +1,292 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-import { useAdminUsers } from '../context/AdminUsersContext.jsx'
+import {
+  getAdminCustomers,
+  getAdminAdmins,
+  getAdminRiders,
+} from '../services/api.js'
 
-const roleFilters = [
-  { label: 'Customers', role: 'Customer' },
-  { label: 'Admin', role: 'Administrator' },
-  { label: 'Rider', role: 'Rider' },
+const tabs = [
+  { label: 'Customers', mode: 'customers', path: '/admin/settings/users' },
+  { label: 'Admin', mode: 'admins', path: '/admin/settings/admins' },
+  { label: 'Rider', mode: 'riders', path: '/admin/settings/riders' },
 ]
 
-export default function AdminAccounts({ mode = 'users' }) {
+export default function AdminAccounts({ mode }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const isAdminList = mode === 'admins'
-  const isRiderList = mode === 'riders'
-  const { users } = useAdminUsers()
-  const [activeRole, setActiveRole] = useState(isAdminList ? 'Administrator' : 'Rider')
+
+  const activeMode =
+    mode || (
+      location.pathname.includes('/admins')
+        ? 'admins'
+        : location.pathname.includes('/riders')
+          ? 'riders'
+          : 'customers'
+    )
+
+  const activeTab = tabs.find((tab) => tab.mode === activeMode) || tabs[0]
+
+  const [accounts, setAccounts] = useState([])
   const [search, setSearch] = useState('')
-  const [openMenuId, setOpenMenuId] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+
   useEffect(() => {
-    setActiveRole(isAdminList ? 'Administrator' : 'Rider')
-    setSearch('')
-    setOpenMenuId(null)
-  }, [isAdminList, isRiderList])
+    let isMounted = true
 
-  const visibleUsers = useMemo(() => {
+    const loadAccounts = async () => {
+      setLoading(true)
+      setError('')
+      setSearch('')
+      setStatusFilter('All')
+
+      try {
+        let result = []
+
+        if (activeMode === 'admins') {
+          result = await getAdminAdmins()
+        } else if (activeMode === 'riders') {
+          result = await getAdminRiders()
+        } else {
+          result = await getAdminCustomers()
+        }
+
+        if (isMounted) {
+          setAccounts(Array.isArray(result) ? result : [])
+        }
+      } catch (err) {
+        if (isMounted) {
+          setAccounts([])
+          setError(err.message || 'Unable to load accounts. Please try again.')
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadAccounts()
+
+    return () => {
+      isMounted = false
+    }
+  }, [activeMode, reloadKey])
+
+  const getAccountId = (account) =>
+    account.userId ?? account.UserId
+
+  const getAccountName = (account) =>
+    account.fullName ?? account.FullName ?? 'Unnamed Account'
+
+  const getAccountEmail = (account) =>
+    account.email ?? account.Email ?? 'No email'
+
+  const getAccountPhone = (account) =>
+    account.phoneNumber ?? account.PhoneNumber ?? 'No phone number'
+
+  const getAccountStatus = (account) => {
+    const isActive = account.isActive ?? account.IsActive
+    return isActive ? 'Active' : 'Inactive'
+  }
+
+  const filteredAccounts = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return users.filter((user) => (
-      user.status === 'Active'
-      && user.role === activeRole
-      && (!query || user.name.toLowerCase().includes(query) || user.email.toLowerCase().includes(query))
-    ))
-  }, [activeRole, search, users])
 
-  const openDetails = (userId) => {
-    navigate(`/admin/settings/users/${userId}`, {
-      state: { from: `${location.pathname}${location.search}` },
+    return accounts.filter((account) => {
+      const name = getAccountName(account).toLowerCase()
+      const email = getAccountEmail(account).toLowerCase()
+      const phone = getAccountPhone(account).toLowerCase()
+      const status = getAccountStatus(account)
+
+      const matchesSearch =
+        !query ||
+        name.includes(query) ||
+        email.includes(query) ||
+        phone.includes(query)
+
+      const matchesStatus =
+        statusFilter === 'All' || status === statusFilter
+
+      return matchesSearch && matchesStatus
     })
+  }, [accounts, search, statusFilter])
+
+  const addAccount = () => {
+    if (activeMode === 'admins') {
+      navigate('/admin/settings/admins/new')
+    } else if (activeMode === 'riders') {
+      navigate('/admin/settings/riders/new')
+    }
   }
 
   return (
-    <div className="screen with-nav admin-screen admin-account-list-screen">
+    <div className="screen with-nav admin-screen">
       <header className="admin-page-header admin-account-list-header">
-        <button className="admin-back-btn" onClick={() => navigate('/admin/settings')} aria-label="Back to Admin Settings">
+        <button
+          type="button"
+          className="admin-back-btn"
+          onClick={() => navigate('/admin/settings')}
+          aria-label="Back to settings"
+        >
           <Icon name="arrow-left" size={19} color="#0B6E99" />
         </button>
-        <h1>{isAdminList ? 'Manage Admins' : isRiderList ? 'Manage Riders' : 'Manage Users'}</h1>
-        {isAdminList && (
-          <button type="button" className="admin-add-account-btn" onClick={() => navigate('/admin/settings/admins/new')}>+ Add Admin</button>
-        )}
-        {isRiderList && (
-          <button type="button" className="admin-add-account-btn" onClick={() => navigate('/admin/settings/riders/new')}>+ Add Rider</button>
+
+        <div>
+          <h1>Manage Users</h1>
+          <p>Manage customer, admin, and rider accounts</p>
+        </div>
+
+        {activeMode !== 'customers' && (
+          <button
+            type="button"
+            className="admin-add-account-btn"
+            onClick={addAccount}
+          >
+            <Icon name="plus" size={15} color="#FFFFFF" />
+            {activeMode === 'admins' ? 'Add Admin' : 'Add Rider'}
+          </button>
         )}
       </header>
 
+      {/* Account category tabs */}
+      <div
+        className="admin-account-role-filters"
+        role="tablist"
+        aria-label="Account categories"
+      >
+        {tabs.map((tab) => (
+          <button
+            key={tab.mode}
+            type="button"
+            role="tab"
+            aria-selected={activeMode === tab.mode}
+            className={`admin-filter-pill${
+              activeMode === tab.mode ? ' active' : ''
+            }`}
+            onClick={() => navigate(tab.path)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Search */}
       <label className="admin-account-search">
         <Icon name="search" size={17} color="#64748B" />
         <input
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by name or email.."
-          aria-label="Search by name or email"
+          placeholder={`Search ${activeTab.label.toLowerCase()}...`}
+          aria-label={`Search ${activeTab.label}`}
         />
       </label>
 
-      <div className="admin-account-role-filters" role="group" aria-label="Filter accounts by role">
-        {roleFilters.map((filter) => (
+      {/* Status filters */}
+      <div
+        className="admin-account-role-filters"
+        role="group"
+        aria-label="Filter accounts by status"
+      >
+        {['All', 'Active', 'Inactive'].map((status) => (
           <button
+            key={status}
             type="button"
-            className={`admin-filter-pill${activeRole === filter.role ? ' active' : ''}`}
-            key={filter.role}
-            onClick={() => {
-              if (mode === 'users' && filter.role === 'Administrator') {
-                navigate('/admin/settings/admins')
-                return
-              }
-              if (mode === 'users' && filter.role === 'Rider') {
-                navigate('/admin/settings/riders')
-                return
-              }
-              setActiveRole(filter.role)
-            }}
-            aria-pressed={activeRole === filter.role}
+            className={`admin-filter-pill${
+              statusFilter === status ? ' active' : ''
+            }`}
+            onClick={() => setStatusFilter(status)}
+            aria-pressed={statusFilter === status}
           >
-            {filter.label}
+            {status}
           </button>
         ))}
       </div>
 
-      <section className="admin-account-list" aria-label={isAdminList ? 'Administrators' : isRiderList ? 'Riders' : 'Managed users'}>
-        {visibleUsers.map((user) => (
-          <article className="admin-managed-user-card" key={user.id}>
-            <button type="button" className="admin-managed-user-main" onClick={() => openDetails(user.id)}>
-              <span className="admin-managed-user-avatar"><Icon name="user" size={16} color="#0B6E99" /></span>
-              <span className="admin-managed-user-copy">
-                <strong>{user.name}</strong>
-                <span>{user.role}</span>
-                <small><Icon name="mail" size={10} /> {user.email}</small>
-              </span>
+      {/* Account list */}
+      <section
+        className="admin-account-list"
+        aria-label={`${activeTab.label} accounts`}
+      >
+        {loading && (
+          <div className="admin-account-empty">
+            <p>Loading {activeTab.label.toLowerCase()}...</p>
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="admin-account-empty">
+            <Icon name="alert-circle" size={22} color="#DC2626" />
+            <p>{error}</p>
+
+            <button
+              type="button"
+              className="admin-account-secondary-btn"
+              onClick={() => setReloadKey((current) => current + 1)}
+            >
+              Retry
             </button>
-            <div className="admin-managed-user-actions">
-              <button
-                type="button"
-                className="admin-user-more-btn"
-                aria-label={`More actions for ${user.name}`}
-                aria-expanded={openMenuId === user.id}
-                onClick={() => setOpenMenuId((current) => current === user.id ? null : user.id)}
+          </div>
+        )}
+
+        {!loading &&
+          !error &&
+          filteredAccounts.map((account) => {
+            const status = getAccountStatus(account)
+
+            return (
+              <article
+                className="admin-managed-user-card"
+                key={getAccountId(account)}
               >
-                ⋮
-              </button>
-              {openMenuId === user.id && (
-                <div className="admin-user-action-menu">
-                  <button type="button" onClick={() => openDetails(user.id)}>View details</button>
+                <div className="admin-managed-user-main">
+                  <span className="admin-managed-user-avatar">
+                    <Icon name="user" size={18} color="#0B6E99" />
+                  </span>
+
+                  <div className="admin-managed-user-copy">
+                    <strong>{getAccountName(account)}</strong>
+
+                    <span>
+                      <Icon name="mail" size={11} />
+                      {' '}{getAccountEmail(account)}
+                    </span>
+
+                    <span>
+                      <Icon name="phone" size={11} />
+                      {' '}{getAccountPhone(account)}
+                    </span>
+
+                    <span
+                      className={`admin-user-status-pill ${
+                        status === 'Active' ? 'active' : 'disabled'
+                      }`}
+                    >
+                      {status}
+                    </span>
+                  </div>
                 </div>
-              )}
-            </div>
-          </article>
-        ))}
-        {visibleUsers.length === 0 && (
+              </article>
+            )
+          })}
+
+        {!loading && !error && filteredAccounts.length === 0 && (
           <div className="admin-account-empty">
             <Icon name="search" size={22} color="#94A3B8" />
-            <p>No accounts match your search.</p>
+            <p>
+              {accounts.length === 0
+                ? `No ${activeTab.label.toLowerCase()} accounts found.`
+                : 'No accounts match your search or filter.'}
+            </p>
           </div>
         )}
       </section>
-
     </div>
   )
 }

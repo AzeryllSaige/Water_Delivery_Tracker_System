@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
@@ -10,22 +11,61 @@ import mapPreview from '../assets/rider-map/map-preview.png'
 export default function RiderDashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
+
   const [activeDelivery, setActiveDelivery] = useState(null)
   const [upNext, setUpNext] = useState(null)
+  const [assignedCount, setAssignedCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const firstName = user?.name?.split(' ')[0] || 'Rider'
 
   useEffect(() => {
-    // Fetch rider's active delivery and upcoming orders
-    Promise.all([
-      api.getRiderActiveDelivery(),
-      api.getRiderUpcomingOrders()
-    ]).then(([delivery, upcoming]) => {
-      setActiveDelivery(delivery)
-      setUpNext(upcoming[0] || null)
-      setLoading(false)
-    })
+    let isMounted = true
+
+    async function loadDashboard() {
+      try {
+        setLoading(true)
+        setError('')
+
+        const orders = await api.getRiderAllOrders()
+        const allOrders = Array.isArray(orders) ? orders : []
+
+        const activeOrders = allOrders.filter(
+          (order) => order.status !== 'delivered'
+        )
+
+        const currentDelivery = activeOrders.find(
+          (order) => order.status === 'out_for_delivery'
+        ) || null
+
+        const upcomingOrder = activeOrders.find(
+          (order) =>
+            order.status === 'pending' ||
+            order.status === 'preparing'
+        ) || null
+
+        if (isMounted) {
+          setActiveDelivery(currentDelivery)
+          setUpNext(upcomingOrder)
+          setAssignedCount(activeOrders.length)
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message || 'Unable to load your assigned orders.')
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadDashboard()
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   const handleNavigate = () => {
@@ -42,7 +82,7 @@ export default function RiderDashboard() {
 
   if (loading) {
     return (
-      <div className="screen with-nav">
+      <div className="screen with-nav rider-dashboard-screen">
         <StatusBar />
         <div className="center-loading">
           <div className="spinner dark" />
@@ -53,110 +93,171 @@ export default function RiderDashboard() {
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-dashboard-screen">
       <StatusBar />
 
-      {/* Header Zone with Gradient Background */}
       <header className="rider-header">
         <div className="rider-profile-summary">
           <div className="rider-info">
             <div className="avatar-frame">
               <Icon name="user" size={22} color="#fff" />
             </div>
+
             <div className="identity-block">
               <h1 className="rider-title">Rider Dashboard</h1>
               <p className="rider-greeting">Welcome back, {firstName}</p>
               <div className="online-status">
                 <div className="status-dot" />
-                <span className="status-text">ONLINE</span>
+                <span className="status-text">RIDER ACCOUNT</span>
               </div>
             </div>
           </div>
-          <Link to="/rider/notifications" className="notification-bell" aria-label="Notifications">
+
+          <Link
+            to="/rider/notifications"
+            className="notification-bell"
+            aria-label="Notifications"
+          >
             <Icon name="bell" size={20} color="#fff" />
           </Link>
         </div>
       </header>
 
-      {/* Home Content */}
       <main className="rider-content">
-        {/* Today's Jobs Summary */}
         <div className="today-summary">
-          <span className="summary-label">Today's Jobs</span>
-          <span className="summary-count">3 assigned</span>
+          <span className="summary-label">Active Assigned Jobs</span>
+          <span className="summary-count">
+            {assignedCount} {assignedCount === 1 ? 'order' : 'orders'}
+          </span>
         </div>
 
-        {/* Active Delivery Card */}
-        <div className="active-delivery-card">
-          <div className="card-header">
-            <div className="card-title-block">
-              <span className="card-subtitle">ACTIVE DELIVERY</span>
-              <span className="card-title">Order #{activeDelivery?.id || '1024'}</span>
-            </div>
-            <div className="status-badge out-for-delivery">
-              <span>Out for delivery</span>
-            </div>
+        {error && (
+          <div className="empty-state">
+            <Icon name="alert-circle" size={40} color="#dc2626" />
+            <p className="empty-text">Unable to load dashboard</p>
+            <p className="empty-sub">{error}</p>
           </div>
+        )}
 
-          <div className="client-details">
-            <h2 className="client-name">{activeDelivery?.customer || 'Ivan Lingo'}</h2>
-            <div className="specs-row">
-              <span className="spec-item">{activeDelivery?.location || 'Makati City'}</span>
-              <span className="divider">•</span>
-              <span className="spec-item">{activeDelivery?.items || '2 × 10 Gal'}</span>
-              <span className="divider">•</span>
-              <span className="spec-time">{activeDelivery?.time || '3:00 PM'}</span>
+        {!error && activeDelivery && (
+          <div className="active-delivery-card">
+            <div className="card-header">
+              <div className="card-title-block">
+                <span className="card-subtitle">ACTIVE DELIVERY</span>
+                <span className="card-title">
+                  Order #{activeDelivery.id}
+                </span>
+              </div>
+
+              <div className="status-badge out-for-delivery">
+                <span>{activeDelivery.statusLabel}</span>
+              </div>
             </div>
-          </div>
 
-          {/* Map Area */}
-          <div className="map-area">
-            <div className="map-preview">
-              <img src={mapPreview} alt="Active delivery route" className="dashboard-map-image" />
-              <div className="eta-banner">
-                <div className="eta-left">
-                  <span className="eta-main">ETA 12 min</span>
-                  <span className="eta-distance">2.4 km away</span>
-                </div>
-                <div className="live-indicator">
-                  <div className="live-dot" />
-                  <span className="live-text">LIVE</span>
+            <div className="client-details">
+              <h2 className="client-name">
+                {activeDelivery.customer}
+              </h2>
+
+              <div className="specs-row">
+                <span className="spec-item">
+                  {activeDelivery.location}
+                </span>
+                <span className="divider">·</span>
+                <span className="spec-item">
+                  {activeDelivery.items}
+                </span>
+                <span className="divider">·</span>
+                <span className="spec-time">
+                  {activeDelivery.time}
+                </span>
+              </div>
+            </div>
+
+            <div className="map-area">
+              <div className="map-preview">
+                <img
+                  src={mapPreview}
+                  alt="Map preview"
+                  className="dashboard-map-image"
+                />
+                <div className="eta-banner">
+                  <div className="eta-left">
+                    <span className="eta-main">Delivery in progress</span>
+                    <span className="eta-distance">
+                      Route preview only
+                    </span>
+                  </div>
+                  <div className="live-indicator">
+                    <Icon name="map-pin" size={16} color="#fff" />
+                    <span className="live-text">MAP</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="dashboard-actions">
-            <button className="dashboard-navigate" onClick={handleNavigate}>
-              <Icon name="map-pin" size={16} color="#0b7aad" />
-              <span>Navigate</span>
-            </button>
-            <button className="dashboard-delivered" onClick={handleMarkDelivered}>
-              <Icon name="check" size={16} color="#fff" />
-              <span>Mark delivered</span>
-            </button>
-          </div>
-        </div>
+            <div className="dashboard-actions">
+              <button
+                className="dashboard-navigate"
+                onClick={handleNavigate}
+              >
+                <Icon name="map-pin" size={16} color="#0b7aad" />
+                <span>Navigate</span>
+              </button>
 
-        {/* Up Next Card */}
-        {upNext && (
-          <Link to={`/rider/job-details/${upNext.id}`} className="up-next-container">
+              <button
+                className="dashboard-delivered"
+                onClick={handleMarkDelivered}
+              >
+                <Icon name="check" size={16} color="#fff" />
+                <span>Mark delivered</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!error && !activeDelivery && (
+          <div className="empty-state">
+            <Icon name="truck" size={48} color="#cbd5e1" />
+            <p className="empty-text">No active delivery</p>
+            <p className="empty-sub">
+              An order marked Out for Delivery will appear here
+            </p>
+          </div>
+        )}
+
+        {!error && upNext && (
+          <Link
+            to={`/rider/job-details/${upNext.id}`}
+            className="up-next-container"
+          >
             <span className="up-next-label">Up Next</span>
+
             <div className="up-next-card">
               <div className="next-left">
-                <span className="next-order">#{upNext.id} · {upNext.customer}</span>
-                <span className="next-meta">{upNext.location} · {upNext.items} · {upNext.time}</span>
+                <span className="next-order">
+                  #{upNext.id} · {upNext.customer}
+                </span>
+
+                <span className="next-meta">
+                  {upNext.location} · {upNext.items} · {upNext.time}
+                </span>
               </div>
-              <div className="status-badge preparing">
-                <span>Preparing</span>
+
+              <div className={`status-badge ${upNext.statusClass}`}>
+                <span>{upNext.statusLabel}</span>
               </div>
             </div>
           </Link>
         )}
+
+        {!error && !upNext && assignedCount > 0 && !activeDelivery && (
+          <p className="empty-sub">
+            No upcoming orders at the moment.
+          </p>
+        )}
       </main>
 
-      {/* Bottom Navigation */}
       <BottomNav />
     </div>
   )

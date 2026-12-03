@@ -56,6 +56,7 @@ function formatOrder(order) {
     },
 
     orderType: order.orderType || order.OrderType || '',
+    riderId: order.riderId ?? order.RiderId ?? null,
     paymentMethod: order.paymentMethod || order.PaymentMethod || '',
 
     // GCash payment reference number
@@ -209,28 +210,48 @@ export function AdminOrdersProvider({ children }) {
     [refreshOrders]
   )
 
+  const assignRider = useCallback(
+  async (orderId, riderId) => {
+    try {
+      setError('')
+
+      await api.assignRiderToOrder(orderId, riderId)
+      await refreshOrders()
+
+      return true
+    } catch (err) {
+      console.error('Failed to assign rider:', err)
+      setError(err.message || 'Failed to assign rider.')
+      throw err
+    }
+  },
+  [refreshOrders]
+)
+
   // ===============================
   // CONTEXT VALUE
   // ===============================
 
   const value = useMemo(
-    () => ({
-      orders,
-      loading,
-      error,
-      refreshOrders,
-      updateOrderStatus,
-      updatePaymentStatus,
-    }),
-    [
-      orders,
-      loading,
-      error,
-      refreshOrders,
-      updateOrderStatus,
-      updatePaymentStatus,
-    ]
-  )
+  () => ({
+    orders,
+    loading,
+    error,
+    refreshOrders,
+    updateOrderStatus,
+    updatePaymentStatus,
+    assignRider,
+  }),
+  [
+    orders,
+    loading,
+    error,
+    refreshOrders,
+    updateOrderStatus,
+    updatePaymentStatus,
+    assignRider,
+  ]
+)
 
   return (
     <AdminOrdersContext.Provider value={value}>
