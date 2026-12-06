@@ -11805,3 +11805,113 @@ body.dark-mode .phone-frame > .bottom-nav,
     grid-column: 1 / -1;
   }
 }
+
+/* Rider settings and navigation - scoped behavior and appearance overrides */
+.settings-card .settings-row.with-chevron {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.rider-toggle-switch {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  border: 0;
+  border-radius: 14px;
+  background: #e0e8f0;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.rider-toggle-switch.active {
+  background: #0b7aad;
+}
+
+.rider-toggle-switch .toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease;
+}
+
+.rider-toggle-switch.active .toggle-thumb {
+  transform: translateX(24px);
+}
+
+.rider-toggle-switch:focus-visible {
+  outline: 3px solid rgba(11, 110, 153, 0.28);
+  outline-offset: 2px;
+}
+
+body.dark-mode .rider-toggle-switch,
+:root[data-theme="dark"] .rider-toggle-switch {
+  background: #475569;
+}
+
+body.dark-mode .rider-toggle-switch.active,
+:root[data-theme="dark"] .rider-toggle-switch.active {
+  background: #0b7aad;
+}
+
+.phone-frame .bottom-nav .nav-item[href^="/rider"] {
+  color: #94a3b8;
+}
+
+.phone-frame .bottom-nav .nav-item[href^="/rider"].active {
+  color: #0B6E99;
+}
+
+.phone-frame .bottom-nav .nav-item[href^="/rider"]:hover {
+  color: #0B6E99;
+}
+
+.rider-language-options {
+  margin: 0 16px 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.rider-language-option {
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.rider-language-option.active {
+  border-color: #b7dbea;
+  background: #edf7fb;
+  color: #0b6e99;
+}
+
+body.dark-mode .rider-language-option,
+:root[data-theme="dark"] .rider-language-option {
+  border-color: #304250;
+  background: #1b2a35;
+  color: #dbe7ef;
+}
+
+body.dark-mode .rider-language-option.active,
+:root[data-theme="dark"] .rider-language-option.active {
+  border-color: #31566b;
+  background: #16384a;
+  color: #7dd3fc;
+}

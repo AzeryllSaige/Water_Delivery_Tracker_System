@@ -7,37 +7,68 @@ export default function RiderApplicationSettings() {
   const [darkMode, setDarkMode] = useState(false)
   const [pushNotifications, setPushNotifications] = useState(true)
   const [emailDigests, setEmailDigests] = useState(true)
+  const [language, setLanguage] = useState('English')
+  const [languageOpen, setLanguageOpen] = useState(false)
 
   // Load settings from localStorage
   useEffect(() => {
-    const savedDarkMode = localStorage.getItem('rider_dark_mode')
-    const savedPush = localStorage.getItem('rider_push_notifications')
-    const savedEmail = localStorage.getItem('rider_email_digests')
+    const savedDarkMode =
+      localStorage.getItem('aquatrack_dark_mode') ??
+      localStorage.getItem('rider_dark_mode')
+    const savedPush =
+      localStorage.getItem('aquatrack_push_notifications') ??
+      localStorage.getItem('rider_push_notifications')
+    const savedEmail =
+      localStorage.getItem('aquatrack_email_digests') ??
+      localStorage.getItem('rider_email_digests')
+    const savedLanguage = localStorage.getItem('aquatrack_language')
 
     if (savedDarkMode !== null) {
       const enabled = savedDarkMode === 'true'
       setDarkMode(enabled)
       document.documentElement.dataset.theme = enabled ? 'dark' : 'light'
+      document.body.classList.toggle('dark-mode', enabled)
     }
     if (savedPush !== null) setPushNotifications(savedPush === 'true')
     if (savedEmail !== null) setEmailDigests(savedEmail === 'true')
+    if (savedLanguage) setLanguage(savedLanguage)
   }, [])
 
   // Save settings to localStorage
   const handleDarkModeChange = (checked) => {
     setDarkMode(checked)
+    localStorage.setItem('aquatrack_dark_mode', checked.toString())
     localStorage.setItem('rider_dark_mode', checked.toString())
     document.documentElement.dataset.theme = checked ? 'dark' : 'light'
+    document.body.classList.toggle('dark-mode', checked)
   }
 
   const handlePushChange = (checked) => {
     setPushNotifications(checked)
+    localStorage.setItem('aquatrack_push_notifications', checked.toString())
     localStorage.setItem('rider_push_notifications', checked.toString())
   }
 
   const handleEmailChange = (checked) => {
     setEmailDigests(checked)
+    localStorage.setItem('aquatrack_email_digests', checked.toString())
     localStorage.setItem('rider_email_digests', checked.toString())
+  }
+
+  const languageLabel =
+    language === 'English'
+      ? 'English (US)'
+      : language
+  const languages = [
+    { code: 'English', label: 'English (US)' },
+    { code: 'Filipino', label: 'Filipino' },
+    { code: 'Cebuano', label: 'Cebuano' },
+  ]
+
+  const handleLanguageChange = (selectedLanguage) => {
+    setLanguage(selectedLanguage)
+    localStorage.setItem('aquatrack_language', selectedLanguage)
+    setLanguageOpen(false)
   }
 
   return (
@@ -73,17 +104,43 @@ export default function RiderApplicationSettings() {
             </div>
             <div className="settings-divider" />
             {/* Language Row */}
-            <div className="settings-row">
+            <button
+              type="button"
+              className="settings-row with-chevron"
+              onClick={() => setLanguageOpen((open) => !open)}
+              aria-label={`Change language, current language ${languageLabel}`}
+              aria-expanded={languageOpen}
+            >
               <div className="row-left">
                 <div className="icon-wrap">
                   <Icon name="globe" size={20} color="#0b7aad" />
                 </div>
                 <div className="text-group">
                   <h3 className="row-title">Language</h3>
-                  <p className="row-subtitle">English (US)</p>
+                  <p className="row-subtitle">{languageLabel}</p>
                 </div>
               </div>
-            </div>
+              <Icon name="chevron-right" size={18} color="#94a3b8" />
+            </button>
+            {languageOpen && (
+              <div className="rider-language-options" role="radiogroup" aria-label="Language">
+                {languages.map((item) => (
+                  <button
+                    type="button"
+                    key={item.code}
+                    className={`rider-language-option ${language === item.code ? 'active' : ''}`}
+                    role="radio"
+                    aria-checked={language === item.code}
+                    onClick={() => handleLanguageChange(item.code)}
+                  >
+                    <span>{item.label}</span>
+                    {language === item.code && (
+                      <Icon name="check" size={18} color="#0b7aad" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -131,7 +188,8 @@ export default function RiderApplicationSettings() {
 function Toggle({ checked, onChange }) {
   return (
     <button
-      className={`toggle-switch ${checked ? 'active' : ''}`}
+      type="button"
+      className={`rider-toggle-switch ${checked ? 'active' : ''}`}
       onClick={() => onChange(!checked)}
       aria-checked={checked}
       role="switch"

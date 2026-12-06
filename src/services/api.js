@@ -12,6 +12,7 @@ const API_BASE_URL = 'http://localhost:5181/api'
 const USERS_KEY = 'aquatrack_mock_users'
 const TOKEN_KEY = 'aquatrack_token'
 const MOCK_CODE = '123456'
+const MOCK_TOKEN_PREFIX = 'aquatrack-mock-token'
 
 const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms))
 
@@ -95,21 +96,21 @@ export async function getProfile() {
 // ===============================
 
 export async function login(email, password) {
-  const response = await apiRequest('/Auth/login', {
-    method: 'POST',
-    body: JSON.stringify({
-      email: email.trim(),
-      password,
-    }),
-  })
-
-  if (!response.token) {
-    throw new Error('Login succeeded, but no token was returned.')
-  }
-
-  sessionStorage.setItem(TOKEN_KEY, response.token)
-
   try {
+    const response = await apiRequest('/Auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email.trim(),
+        password,
+      }),
+    })
+
+    if (!response.token) {
+      throw new Error('Login succeeded, but no token was returned.')
+    }
+
+    sessionStorage.setItem(TOKEN_KEY, response.token)
+
     const profile = await apiRequest('/Profile/me')
 
     return {
@@ -118,6 +119,39 @@ export async function login(email, password) {
     }
   } catch (error) {
     sessionStorage.removeItem(TOKEN_KEY)
+
+    const backendUnavailable =
+      error instanceof TypeError ||
+      /failed to fetch|networkerror|load failed/i.test(error.message || '')
+
+    if (backendUnavailable) {
+      const mockUser = readUsers().find(
+        (user) =>
+          user.email.toLowerCase() === email.trim().toLowerCase() &&
+          user.password === password
+      )
+
+      if (mockUser) {
+        const token = `${MOCK_TOKEN_PREFIX}:${mockUser.id}`
+        sessionStorage.setItem(TOKEN_KEY, token)
+
+        return {
+          token,
+          user: {
+            id: mockUser.id,
+            name: mockUser.name,
+            fullName: mockUser.name,
+            email: mockUser.email,
+            phoneNumber: mockUser.phoneNumber || '',
+            address: mockUser.address || '',
+            licenseNumber: mockUser.licenseNumber || '',
+            isActive: true,
+            role: mockUser.role,
+          },
+        }
+      }
+    }
+
     throw error
   }
 }
@@ -131,6 +165,28 @@ export async function restoreSession() {
 
   if (!token) {
     return null
+  }
+
+  if (token.startsWith(MOCK_TOKEN_PREFIX)) {
+    const mockUserId = token.slice(`${MOCK_TOKEN_PREFIX}:`.length)
+    const mockUser = readUsers().find((user) => String(user.id) === String(mockUserId))
+
+    if (!mockUser) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      return null
+    }
+
+    return {
+      id: mockUser.id,
+      name: mockUser.name,
+      fullName: mockUser.name,
+      email: mockUser.email,
+      phoneNumber: mockUser.phoneNumber || '',
+      address: mockUser.address || '',
+      licenseNumber: mockUser.licenseNumber || '',
+      isActive: true,
+      role: mockUser.role,
+    }
   }
 
   try {
@@ -168,6 +224,9 @@ const seedUsers = [
     email: 'mccoy@example.com',
     password: 'Password123',
     role: 'rider',
+    phoneNumber: '09123456789',
+    licenseNumber: 'N02-12-345678',
+    address: '',
   },
   {
     id: 3,
@@ -234,6 +293,40 @@ export async function updateRiderProfile(userId, profile) {
 
   if (!token) {
     throw new Error('You are not logged in. Please login again.')
+  }
+
+  if (token.startsWith(MOCK_TOKEN_PREFIX)) {
+    await delay(300)
+
+    const users = readUsers()
+    const index = users.findIndex((user) => String(user.id) === String(userId))
+
+    if (index === -1) {
+      throw new Error('Unable to find the rider account.')
+    }
+
+    users[index] = {
+      ...users[index],
+      name: profile.fullName,
+      phoneNumber: profile.phoneNumber,
+      address: profile.address || '',
+      licenseNumber: profile.licenseNumber,
+    }
+
+    writeUsers(users)
+
+    const updatedUser = users[index]
+    return {
+      id: updatedUser.id,
+      name: updatedUser.name,
+      fullName: updatedUser.name,
+      email: updatedUser.email,
+      phoneNumber: updatedUser.phoneNumber || '',
+      address: updatedUser.address || '',
+      licenseNumber: updatedUser.licenseNumber || '',
+      isActive: true,
+      role: updatedUser.role,
+    }
   }
 
   const response = await fetch(`${API_BASE_URL}/Profile/me`, {

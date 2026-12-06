@@ -59,6 +59,7 @@ import RiderMarkDelivered from './pages/rider/RiderMarkDelivered.jsx'
 import RiderDeliveryHistory from './pages/rider/DeliveryHistory.jsx'
 import RiderEditProfile from './pages/rider/RiderEditProfile.jsx'
 import RiderApplicationSettings from './pages/rider/RiderApplicationSettings.jsx'
+import RiderLanguage from './pages/rider/RiderLanguage.jsx'
 import RiderCall from './pages/rider/RiderCall.jsx'
 import RiderMessage from './pages/rider/RiderMessage.jsx'
 
@@ -168,6 +169,7 @@ export default function App() {
                 <Route path="/rider/delivery-history" element={riderOnly(<RiderDeliveryHistory />)} />
                 <Route path="/rider/edit-rider" element={riderOnly(<RiderEditProfile />)} />
                 <Route path="/rider/settings" element={riderOnly(<RiderApplicationSettings />)} />
+                <Route path="/rider/settings/language" element={riderOnly(<RiderLanguage />)} />
                 <Route path="/rider/call/:orderId" element={riderOnly(<RiderCall />)} />
                 <Route path="/rider/message/:orderId" element={riderOnly(<RiderMessage />)} />
 

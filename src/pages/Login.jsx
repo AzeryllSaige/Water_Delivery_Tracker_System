@@ -46,7 +46,32 @@ export default function Login() {
       <StatusBar />
 
       <form className="login-card" onSubmit={handleSubmit} noValidate>
-        <div className="login-brand">
+        <Link
+          className="login-brand"
+          to="/"
+          aria-label="AquaTrack home"
+          style={{
+            cursor: 'pointer',
+            textDecoration: 'none',
+            transition: 'opacity 150ms ease, transform 150ms ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.opacity = '0.86'
+            e.currentTarget.style.transform = 'translateY(-1px)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.opacity = ''
+            e.currentTarget.style.transform = ''
+          }}
+          onFocus={(e) => {
+            e.currentTarget.style.outline = '2px solid #0B6E99'
+            e.currentTarget.style.outlineOffset = '4px'
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.outline = ''
+            e.currentTarget.style.outlineOffset = ''
+          }}
+        >
           <div className="logo-circle">
             <Icon name="droplet" size={20} color="#fff" />
           </div>
@@ -55,7 +80,7 @@ export default function Login() {
             <div className="login-brand-name">AquaTrack</div>
             <div className="login-brand-tag">Water refill made simple</div>
           </div>
-        </div>
+        </Link>
 
         <h1 className="login-title">Log in account</h1>
         <p className="login-sub">Welcome back - sign in to continue</p>
@@ -132,6 +157,8 @@ export default function Login() {
 
         <p className="demo-hint">
           Customer demo: ivan@example.com / Password123
+          <br />
+          Rider demo: mccoy@example.com / Password123
           <br />
           Admin demo: admin@aquatrack.ph / Admin123
         </p>
