@@ -981,4 +981,41 @@ export async function updatePaymentSettings({
 
     throw error
   }
+
+
+
+
+
+
+
+
+
+
+  
+}
+
+// ===============================
+// ADMIN SECURITY SETTINGS
+// REAL BACKEND
+// ===============================
+
+// GET current failed-login protection settings
+export async function getSecuritySettings() {
+  return await apiRequest('/AdminSecurity/settings', {
+    method: 'GET',
+  })
+}
+
+// UPDATE failed-login protection settings
+export async function updateSecuritySettings({
+  maxFailedLoginAttempts,
+  lockoutDurationMinutes,
+}) {
+  return await apiRequest('/AdminSecurity/settings', {
+    method: 'PUT',
+    body: JSON.stringify({
+      maxFailedLoginAttempts,
+      lockoutDurationMinutes,
+    }),
+  })
 }

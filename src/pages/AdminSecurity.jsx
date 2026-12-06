@@ -1,9 +1,11 @@
-import { useState } from 'react'
+
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { getSecuritySettings } from '../services/api.js'
 
-function SecurityRow({ icon, title, detail, onClick }) {
+function SecurityRow({ icon, title, detail, onClick, status }) {
   const Element = onClick ? 'button' : 'div'
 
   return (
@@ -12,35 +14,25 @@ function SecurityRow({ icon, title, detail, onClick }) {
       className="admin-security-row"
       onClick={onClick}
     >
-      <span className="admin-security-row-icon"><Icon name={icon} size={17} color="#0B6E99" /></span>
-      <span className="admin-security-row-copy">
-        <strong>{title}</strong>
-        <small>{detail}</small>
+      <span className="admin-security-row-icon">
+        <Icon name={icon} size={17} color="#0B6E99" />
       </span>
-      <Icon name="chevron-right" size={17} color="#94A3B8" />
-    </Element>
-  )
-}
 
-function SecuritySwitchRow({ icon, title, detail, enabled, onToggle }) {
-  return (
-    <div className="admin-security-row">
-      <span className="admin-security-row-icon"><Icon name={icon} size={17} color="#0B6E99" /></span>
       <span className="admin-security-row-copy">
         <strong>{title}</strong>
         <small>{detail}</small>
       </span>
-      <button
-        type="button"
-        className={`admin-preference-toggle${enabled ? ' active' : ''}`}
-        role="switch"
-        aria-checked={enabled}
-        aria-label={`${enabled ? 'Turn off' : 'Turn on'} ${title}`}
-        onClick={onToggle}
-      >
-        <span />
-      </button>
-    </div>
+
+      {status && (
+        <span className="admin-security-row-status">
+          {status}
+        </span>
+      )}
+
+      {onClick && (
+        <Icon name="chevron-right" size={17} color="#94A3B8" />
+      )}
+    </Element>
   )
 }
 
@@ -48,7 +40,9 @@ function SecuritySection({ title, children }) {
   return (
     <section className="admin-security-section">
       <h2>{title}</h2>
-      <div className="admin-security-card">{children}</div>
+      <div className="admin-security-card">
+        {children}
+      </div>
     </section>
   )
 }
@@ -56,64 +50,132 @@ function SecuritySection({ title, children }) {
 export default function AdminSecurity() {
   const navigate = useNavigate()
   const { logout } = useAuth()
-  const [biometricEnabled, setBiometricEnabled] = useState(true)
-  const [smsEnabled, setSmsEnabled] = useState(true)
+
+  const [securitySettings, setSecuritySettings] = useState(null)
+  const [settingsError, setSettingsError] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadSecuritySettings() {
+      try {
+        const data = await getSecuritySettings()
+
+        if (active) {
+          setSecuritySettings(data)
+          setSettingsError(false)
+        }
+      } catch (error) {
+        console.error('Failed to load security settings:', error)
+
+        if (active) {
+          setSettingsError(true)
+        }
+      }
+    }
+
+    loadSecuritySettings()
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
   }
 
+  const protectionDetail = settingsError
+    ? 'Unable to load security settings'
+    : securitySettings
+      ? `${securitySettings.maxFailedLoginAttempts} failed attempts · ${securitySettings.lockoutDurationMinutes}-minute lockout`
+      : 'Loading security settings...'
+
   return (
     <div className="screen with-nav admin-screen admin-security-screen">
+
+      {/* HEADER */}
       <header className="admin-page-header">
-        <button className="admin-back-btn" onClick={() => navigate('/admin/settings')} aria-label="Back to Admin Settings">
+        <button
+          className="admin-back-btn"
+          onClick={() => navigate('/admin/settings')}
+          aria-label="Back to Admin Settings"
+        >
           <Icon name="arrow-left" size={19} color="#0B6E99" />
         </button>
+
         <h1>Security</h1>
       </header>
 
+      {/* SECURITY STATUS */}
       <div className="admin-security-status">
-        <span><Icon name="shield-check" size={22} color="#15803D" /></span>
+        <span>
+          <Icon name="shield-check" size={22} color="#15803D" />
+        </span>
+
         <div>
           <strong>Your Account is secure</strong>
-          <small>Last checked today</small>
+          <small>Account security protection is active</small>
         </div>
       </div>
 
+      {/* LOGIN */}
       <SecuritySection title="LOGIN">
+
         <SecurityRow
           icon="lock"
           title="Change Password"
-          detail="Last changed 3 months ago"
-          onClick={() => navigate('/admin/settings/security/password')}
+          detail="Update your account password"
+          onClick={() =>
+            navigate('/admin/settings/security/password')
+          }
         />
-        <SecuritySwitchRow
-          icon="user"
-          title="Biometric login"
-          detail="Use Face ID or fingerprint"
-          enabled={biometricEnabled}
-          onToggle={() => setBiometricEnabled((enabled) => !enabled)}
+
+        <SecurityRow
+          icon="shield-check"
+          title="Failed Login Protection"
+          detail={protectionDetail}
+          status={securitySettings ? 'Enabled' : undefined}
+          onClick={() =>
+            navigate('/admin/settings/security/login-protection')
+          }
         />
+
       </SecuritySection>
 
-      <SecuritySection title="TWO FACTOR AUTHENTICATION">
-        <SecuritySwitchRow
-          icon="phone"
-          title="SMS Authentication"
-          detail="+63 912*** 6789"
-          enabled={smsEnabled}
-          onToggle={() => setSmsEnabled((enabled) => !enabled)}
+      {/* ACCOUNT ACTIVITY */}
+      <SecuritySection title="ACTIVITY">
+
+        <SecurityRow
+          icon="monitor"
+          title="Active Sessions"
+          detail="Manage devices logged into your account"
         />
-        <SecurityRow icon="lock" title="Authenticator App" detail="Not set up" />
+
+        <SecurityRow
+          icon="clock"
+          title="Login History"
+          detail="View recent sign-in activity"
+        />
+
+        <SecurityRow
+          icon="clipboard-list"
+          title="Admin Activity Log"
+          detail="Track important administrator actions"
+        />
+
       </SecuritySection>
 
-      <SecuritySection title="Activity">
-        <SecurityRow icon="user" title="Active Sessions" detail="2 devices logged in" />
-        <SecurityRow icon="clock" title="Login history" detail="View recent sign-ins" />
-      </SecuritySection>
+      {/* LOGOUT */}
+      <button
+        type="button"
+        className="admin-security-logout-btn"
+        onClick={handleLogout}
+      >
+        Log out
+      </button>
 
-      <button type="button" className="admin-security-logout-btn" onClick={handleLogout}>Log out</button>
     </div>
   )
 }

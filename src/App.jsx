@@ -4,6 +4,8 @@ import PhoneFrame from './components/PhoneFrame.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import SessionTimeout from './components/SessionTimeout.jsx'
 import BottomNav from './components/BottomNav.jsx'
+import AdminLoginProtection from './pages/AdminLoginProtection.jsx'
+
 
 import Login from './pages/Login.jsx'
 import Landing from './pages/Landing.jsx'
@@ -197,7 +199,10 @@ export default function App() {
                 <Route path="/admin/settings/changes-saved/:userId" element={adminOnly(<AdminChangesSaved />)} />
                 <Route path="/admin/settings/users/:userId" element={adminOnly(<AdminUserDetails />)} />
                 <Route path="/admin/settings" element={adminOnly(<AdminSettings />)} />
-
+<Route
+  path="/admin/settings/security/login-protection"
+  element={adminOnly(<AdminLoginProtection />)}
+/>
                 {/* UNKNOWN ROUTES */}
                 <Route path="*" element={<Navigate to="/login" replace />} />
 

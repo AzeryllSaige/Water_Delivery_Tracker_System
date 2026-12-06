@@ -1,24 +1,58 @@
+
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import Modal from './Modal.jsx'
 
-const IDLE_MS = 15 * 60 * 1000
 const WARN_MS = 60 * 1000
+
+function readTimeoutSettings() {
+  const enabled =
+    localStorage.getItem('aquatrack_admin_session_timeout') !== 'false'
+
+  const savedMinutes = Number(
+    localStorage.getItem('aquatrack_admin_timeout_minutes') || 15
+  )
+
+  const minutes = [5, 10, 15, 30, 60].includes(savedMinutes)
+    ? savedMinutes
+    : 15
+
+  return { enabled, minutes }
+}
 
 export default function SessionTimeout() {
   const { user, logout } = useAuth()
   const [secondsLeft, setSecondsLeft] = useState(null)
+  const [settings, setSettings] = useState(readTimeoutSettings)
   const lastActive = useRef(Date.now())
 
   useEffect(() => {
-    if (!user) return
+    const updateSettings = () => {
+      setSettings(readTimeoutSettings())
+    }
 
+    window.addEventListener('aquatrack-settings-changed', updateSettings)
+
+    return () => {
+      window.removeEventListener(
+        'aquatrack-settings-changed',
+        updateSettings
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!user || !settings.enabled) {
+      setSecondsLeft(null)
+      return
+    }
+
+    const idleMs = settings.minutes * 60 * 1000
     lastActive.current = Date.now()
 
     const reset = () => {
-      if (secondsLeft === null) {
-        lastActive.current = Date.now()
-      }
+      lastActive.current = Date.now()
+      setSecondsLeft(null)
     }
 
     const events = ['click', 'keydown', 'touchstart', 'scroll']
@@ -29,12 +63,14 @@ export default function SessionTimeout() {
 
     const tick = setInterval(() => {
       const idle = Date.now() - lastActive.current
+      const remaining = idleMs - idle
 
-      if (idle >= IDLE_MS) {
+      if (remaining <= 0) {
+        clearInterval(tick)
         setSecondsLeft(null)
         logout()
-      } else if (idle >= IDLE_MS - WARN_MS) {
-        setSecondsLeft(Math.ceil((IDLE_MS - idle) / 1000))
+      } else if (remaining <= WARN_MS) {
+        setSecondsLeft(Math.ceil(remaining / 1000))
       }
     }, 1000)
 
@@ -44,9 +80,11 @@ export default function SessionTimeout() {
       )
       clearInterval(tick)
     }
-  }, [user, logout, secondsLeft])
+  }, [user, logout, settings])
 
-  if (!user || secondsLeft === null) return null
+  if (!user || !settings.enabled || secondsLeft === null) {
+    return null
+  }
 
   return (
     <div className="session-timeout">
@@ -64,7 +102,7 @@ export default function SessionTimeout() {
           logout()
         }}
       >
-        For your security you will be logged out in {secondsLeft} seconds.
+        For your security, you will be logged out in {secondsLeft} seconds.
       </Modal>
     </div>
   )
