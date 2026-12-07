@@ -144,16 +144,16 @@ export default function Profile() {
               </h2>
 
               <button
-                className="profile-settings-item"
+                className="profile-settings-item profile-view-orders-card"
                 onClick={() => navigate('/order-history')}
               >
                 <div className="profile-settings-icon blue-bg">
-                  <Icon name="clipboard-list" size={18} color="#0b6e99" />
+                  <Icon name="cart" size={18} color="#0b6e99" />
                 </div>
 
                 <div className="profile-settings-text">
                   <span className="profile-settings-label">
-                    View all orders
+                    View All Orders
                   </span>
 
                   <span className="profile-settings-sub">

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
+import { useI18n } from '../../i18n.jsx'
 
 export default function RiderApplicationSettings() {
   const [darkMode, setDarkMode] = useState(false)
@@ -9,6 +10,7 @@ export default function RiderApplicationSettings() {
   const [emailDigests, setEmailDigests] = useState(true)
   const [language, setLanguage] = useState('English')
   const [languageOpen, setLanguageOpen] = useState(false)
+  const { setLanguage: setGlobalLanguage } = useI18n()
 
   // Load settings from localStorage
   useEffect(() => {
@@ -62,12 +64,13 @@ export default function RiderApplicationSettings() {
   const languages = [
     { code: 'English', label: 'English (US)' },
     { code: 'Filipino', label: 'Filipino' },
-    { code: 'Cebuano', label: 'Cebuano' },
+    { code: 'Cebuano', label: 'Bisaya' },
   ]
 
   const handleLanguageChange = (selectedLanguage) => {
     setLanguage(selectedLanguage)
     localStorage.setItem('aquatrack_language', selectedLanguage)
+    setGlobalLanguage(selectedLanguage)
     setLanguageOpen(false)
   }
 

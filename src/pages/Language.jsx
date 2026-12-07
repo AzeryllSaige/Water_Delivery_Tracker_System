@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useI18n } from '../i18n.jsx';
 
 export default function Language() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { setLanguage } = useI18n();
   const [selectedLanguage, setSelectedLanguage] = useState(user?.language || 'English');
   const languages = [
     { code: 'English', label: 'English', subtext: 'English' },
     { code: 'Filipino', label: 'Filipino', subtext: 'Wikang Filipino' },
-    { code: 'Cebuano', label: 'Cebuano', subtext: 'Binisaya' }
+    { code: 'Cebuano', label: 'Bisaya', subtext: 'Binisaya (Cebuano)' }
   ];
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export default function Language() {
 
   const handleSave = () => {
     localStorage.setItem('aquatrack_language', selectedLanguage);
+    setLanguage(selectedLanguage);
     navigate('/profile');
   };
 

@@ -3,16 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
+import { useI18n } from '../../i18n.jsx'
 
 const languages = [
   { code: 'English', label: 'English', subtext: 'English (US)' },
   { code: 'Filipino', label: 'Filipino', subtext: 'Wikang Filipino' },
-  { code: 'Cebuano', label: 'Cebuano', subtext: 'Binisaya' },
+  { code: 'Cebuano', label: 'Bisaya', subtext: 'Binisaya (Cebuano)' },
 ]
 
 export default function RiderLanguage() {
   const navigate = useNavigate()
   const [selectedLanguage, setSelectedLanguage] = useState('English')
+  const { setLanguage } = useI18n()
 
   useEffect(() => {
     const saved = localStorage.getItem('aquatrack_language')
@@ -21,6 +23,7 @@ export default function RiderLanguage() {
 
   const handleSave = () => {
     localStorage.setItem('aquatrack_language', selectedLanguage)
+    setLanguage(selectedLanguage)
     navigate('/rider/settings')
   }
 

@@ -51,7 +51,7 @@ export default function FeedbackCategory() {
           Choose what your feedback is about so we can send it to the right team.
         </p>
 
-        <div className="feedback-categories-list">
+        <div className="feedback-categories-list" role="radiogroup" aria-label="Feedback Category">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
@@ -59,6 +59,15 @@ export default function FeedbackCategory() {
                 key={cat.id}
                 className={`feedback-category-card ${isSelected ? 'selected' : ''}`}
                 onClick={() => setSelectedCategory(cat.id)}
+                role="radio"
+                aria-checked={isSelected}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setSelectedCategory(cat.id)
+                  }
+                }}
               >
                 <div className="feedback-category-card-text">
                   <span className="feedback-cat-title">{cat.title}</span>

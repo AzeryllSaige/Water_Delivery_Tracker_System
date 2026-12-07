@@ -64,7 +64,18 @@ export default function SendFeedback() {
 
         <div className="edit-field">
           <label className="edit-label">Feedback Category</label>
-          <div className="feedback-category-selector" onClick={handleCategoryClick}>
+          <div
+            className="feedback-category-selector"
+            onClick={handleCategoryClick}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                handleCategoryClick()
+              }
+            }}
+          >
             <div className="feedback-category-left">
               <Icon name="tag" size={18} color="#0b6e99" />
               <span className="feedback-category-value">{displayCategory}</span>
