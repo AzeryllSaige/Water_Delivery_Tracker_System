@@ -26,7 +26,6 @@ export default function AdminPaymentSettings() {
     cashOnDelivery: paymentSettings.cashOnDelivery,
   }))
 
-  // GCash settings
   const [gCashAccountName, setGCashAccountName] = useState('')
   const [gCashMobileNumber, setGCashMobileNumber] = useState('')
   const [savedQrPath, setSavedQrPath] = useState('')
@@ -39,7 +38,6 @@ export default function AdminPaymentSettings() {
 
   const showSaved = saveFeedback?.screen === 'payment-settings'
 
-  // Load saved GCash settings from backend
   useEffect(() => {
     let isMounted = true
 
@@ -47,9 +45,7 @@ export default function AdminPaymentSettings() {
       try {
         const settings = await getPaymentSettings()
 
-        if (!isMounted || !settings) {
-          return
-        }
+        if (!isMounted || !settings) return
 
         setGCashAccountName(settings.gCashAccountName || '')
         setGCashMobileNumber(settings.gCashMobileNumber || '')
@@ -72,7 +68,6 @@ export default function AdminPaymentSettings() {
     }
   }, [])
 
-  // Preview selected QR image
   useEffect(() => {
     if (!selectedQr) {
       setQrPreview('')
@@ -80,12 +75,9 @@ export default function AdminPaymentSettings() {
     }
 
     const previewUrl = URL.createObjectURL(selectedQr)
-
     setQrPreview(previewUrl)
 
-    return () => {
-      URL.revokeObjectURL(previewUrl)
-    }
+    return () => URL.revokeObjectURL(previewUrl)
   }, [selectedQr])
 
   const updateMethod = (methodId, enabled) => {
@@ -102,10 +94,8 @@ export default function AdminPaymentSettings() {
     savePaymentSettings(draft)
   }
 
-  // Select QR image
   const handleQrChange = (event) => {
     const file = event.target.files?.[0]
-
     if (!file) return
 
     setGCashError('')
@@ -126,7 +116,6 @@ export default function AdminPaymentSettings() {
     setSelectedQr(file)
   }
 
-  // Save GCash details and QR code to backend
   const handleSaveGCash = async (event) => {
     event.preventDefault()
 
@@ -175,8 +164,6 @@ export default function AdminPaymentSettings() {
 
   return (
     <div className="screen with-nav admin-screen admin-store-screen admin-payment-settings-screen">
-
-      {/* HEADER */}
       <header className="admin-page-header">
         <button
           className="admin-back-btn"
@@ -222,45 +209,6 @@ export default function AdminPaymentSettings() {
         })}
       </section>
 
-      {/* PAYMENT CONFIRMATION */}
-      <section className="admin-payment-confirmation-card">
-        <h2>Payment Confirmation</h2>
-
-        <div role="radiogroup" aria-label="Payment confirmation mode">
-          <button
-            type="button"
-            className={`admin-payment-radio-option${draft.confirmationMode === 'automatic' ? ' selected' : ''}`}
-            role="radio"
-            aria-checked={draft.confirmationMode === 'automatic'}
-            onClick={() =>
-              setDraft((current) => ({
-                ...current,
-                confirmationMode: 'automatic',
-              }))
-            }
-          >
-            <span className="admin-payment-radio"><span /></span>
-            Automatically confirm payments
-          </button>
-
-          <button
-            type="button"
-            className={`admin-payment-radio-option${draft.confirmationMode === 'manual' ? ' selected' : ''}`}
-            role="radio"
-            aria-checked={draft.confirmationMode === 'manual'}
-            onClick={() =>
-              setDraft((current) => ({
-                ...current,
-                confirmationMode: 'manual',
-              }))
-            }
-          >
-            <span className="admin-payment-radio"><span /></span>
-            Require manual confirmation
-          </button>
-        </div>
-      </section>
-
       {/* CASH ON DELIVERY */}
       <section className="admin-cash-delivery-card">
         <span className="admin-cash-delivery-copy">
@@ -285,7 +233,6 @@ export default function AdminPaymentSettings() {
         </button>
       </section>
 
-      {/* SAVE EXISTING PAYMENT METHOD SETTINGS */}
       <button
         type="button"
         className="admin-account-primary-btn admin-payment-save-btn"
@@ -321,7 +268,6 @@ export default function AdminPaymentSettings() {
 
       {/* GCASH ACCOUNT SETTINGS */}
       <section className="admin-gcash-settings-card">
-
         <div className="admin-gcash-settings-header">
           <h2>GCash Account Settings</h2>
           <p>
@@ -333,8 +279,6 @@ export default function AdminPaymentSettings() {
           <p className="admin-gcash-message">Loading GCash settings...</p>
         ) : (
           <form onSubmit={handleSaveGCash}>
-
-            {/* ACCOUNT NAME */}
             <div className="admin-gcash-form-group">
               <label htmlFor="gcash-account-name">
                 GCash Account Name
@@ -349,7 +293,6 @@ export default function AdminPaymentSettings() {
               />
             </div>
 
-            {/* MOBILE NUMBER */}
             <div className="admin-gcash-form-group">
               <label htmlFor="gcash-mobile-number">
                 GCash Mobile Number
@@ -364,7 +307,6 @@ export default function AdminPaymentSettings() {
               />
             </div>
 
-            {/* QR CODE UPLOAD */}
             <div className="admin-gcash-form-group">
               <label>GCash QR Code</label>
 
@@ -410,21 +352,18 @@ export default function AdminPaymentSettings() {
               </div>
             </div>
 
-            {/* ERROR */}
             {gcashError && (
               <div className="admin-gcash-error" role="alert">
                 {gcashError}
               </div>
             )}
 
-            {/* SUCCESS */}
             {gcashSuccess && (
               <div className="admin-gcash-success" role="status">
                 {gcashSuccess}
               </div>
             )}
 
-            {/* SAVE */}
             <button
               type="submit"
               className="admin-account-primary-btn admin-gcash-save-btn"
@@ -432,11 +371,9 @@ export default function AdminPaymentSettings() {
             >
               {savingGCash ? 'Saving...' : 'Save GCash Settings'}
             </button>
-
           </form>
         )}
       </section>
-
     </div>
   )
 }

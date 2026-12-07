@@ -24,14 +24,13 @@ const allowedPaymentStatuses = [
 ]
 
 const SETTINGS_EVENT = 'aquatrack-settings-changed'
-const REFRESH_INTERVAL = 10000
+const REFRESH_INTERVAL = 1000
 
 function readSetting(key, fallback) {
   const value = localStorage.getItem(key)
   return value === null ? fallback : value === 'true'
 }
 
-// Play a short two-tone order alert
 function playOrderAlert() {
   try {
     const AudioContextClass =
@@ -74,7 +73,6 @@ function playOrderAlert() {
   }
 }
 
-// Convert backend orders into the format used by the Admin UI
 function formatOrder(order) {
   const user = order.user || {}
 
@@ -142,15 +140,9 @@ export function AdminOrdersProvider({ children }) {
     readSetting('aquatrack_admin_order_sound', true)
   )
 
-  // Remember previously loaded order IDs
   const knownOrderIds = useRef(null)
-
-  // Prevent overlapping requests
   const requestInProgress = useRef(false)
-
-  // ===============================
-  // LISTEN FOR SETTINGS CHANGES
-  // ===============================
+  const refreshQueued = useRef(false)
 
   useEffect(() => {
     const updateSettings = () => {
@@ -172,12 +164,11 @@ export function AdminOrdersProvider({ children }) {
     }
   }, [])
 
-  // ===============================
-  // GET ALL ORDERS FROM BACKEND
-  // ===============================
-
   const refreshOrders = useCallback(async () => {
-    if (requestInProgress.current) return []
+    if (requestInProgress.current) {
+      refreshQueued.current = true
+      return []
+    }
 
     requestInProgress.current = true
 
@@ -192,11 +183,9 @@ export function AdminOrdersProvider({ children }) {
         formattedOrders.map((order) => String(order.id))
       )
 
-      // First fetch: remember existing orders without playing sound
       if (knownOrderIds.current === null) {
         knownOrderIds.current = currentIds
       } else {
-        // Check whether a genuinely new order has arrived
         const hasNewOrder = [...currentIds].some(
           (id) => !knownOrderIds.current.has(id)
         )
@@ -214,28 +203,25 @@ export function AdminOrdersProvider({ children }) {
       return formattedOrders
     } catch (err) {
       console.error('Failed to load admin orders:', err)
-
       setError(err.message || 'Failed to load orders.')
 
       return []
     } finally {
       requestInProgress.current = false
       setLoading(false)
+
+      if (refreshQueued.current) {
+        refreshQueued.current = false
+        refreshOrders()
+      }
     }
   }, [orderSound])
-
-  // ===============================
-  // INITIAL ORDER LOAD
-  // ===============================
 
   useEffect(() => {
     refreshOrders()
   }, [refreshOrders])
 
-  // ===============================
-  // AUTO-REFRESH EVERY 10 SECONDS
-  // ===============================
-
+  // AUTO-REFRESH EVERY 1 SECOND
   useEffect(() => {
     if (!autoRefresh) return
 
@@ -246,10 +232,6 @@ export function AdminOrdersProvider({ children }) {
     return () => clearInterval(interval)
   }, [autoRefresh, refreshOrders])
 
-  // ===============================
-  // ADMIN - UPDATE ORDER STATUS
-  // ===============================
-
   const updateOrderStatus = useCallback(
     async (orderId, status) => {
       if (!allowedStatuses.includes(status)) {
@@ -258,25 +240,17 @@ export function AdminOrdersProvider({ children }) {
 
       try {
         setError('')
-
         await api.updateOrderStatus(orderId, status)
         await refreshOrders()
-
         return true
       } catch (err) {
         console.error('Failed to update order status:', err)
-
         setError(err.message || 'Failed to update order status.')
-
         throw err
       }
     },
     [refreshOrders]
   )
-
-  // ===============================
-  // ADMIN - VERIFY OR REJECT GCASH
-  // ===============================
 
   const updatePaymentStatus = useCallback(
     async (orderId, paymentStatus) => {
@@ -297,46 +271,31 @@ export function AdminOrdersProvider({ children }) {
 
         await api.updatePaymentStatus(orderId, paymentStatus)
         await refreshOrders()
-
         return true
       } catch (err) {
         console.error('Failed to update payment status:', err)
-
         setError(err.message || 'Failed to update payment status.')
-
         throw err
       }
     },
     [refreshOrders]
   )
-
-  // ===============================
-  // ADMIN - ASSIGN RIDER
-  // ===============================
 
   const assignRider = useCallback(
     async (orderId, riderId) => {
       try {
         setError('')
-
         await api.assignRiderToOrder(orderId, riderId)
         await refreshOrders()
-
         return true
       } catch (err) {
         console.error('Failed to assign rider:', err)
-
         setError(err.message || 'Failed to assign rider.')
-
         throw err
       }
     },
     [refreshOrders]
   )
-
-  // ===============================
-  // CONTEXT VALUE
-  // ===============================
 
   const value = useMemo(
     () => ({
@@ -366,10 +325,6 @@ export function AdminOrdersProvider({ children }) {
   )
 }
 
-// ===============================
-// CUSTOM HOOK
-// ===============================
-
 export function useAdminOrders() {
   const context = useContext(AdminOrdersContext)
 
@@ -381,10 +336,6 @@ export function useAdminOrders() {
 
   return context
 }
-
-// ===============================
-// FORMAT ADMIN AMOUNT
-// ===============================
 
 export const formatAdminAmount = (amount) =>
   `₱${Number(amount || 0).toFixed(2)}`

@@ -1,9 +1,12 @@
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import AdminOrderStatusBadge from '../components/AdminOrderStatusBadge.jsx'
-import { formatAdminAmount, useAdminOrders } from '../context/AdminOrdersContext.jsx'
+import {
+  formatAdminAmount,
+  useAdminOrders,
+} from '../context/AdminOrdersContext.jsx'
 
 const filters = [
   'All',
@@ -19,9 +22,20 @@ const filters = [
 export default function AdminOrders() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { orders, loading, error } = useAdminOrders()
+
+  const {
+    orders,
+    loading,
+    error,
+    refreshOrders,
+  } = useAdminOrders()
 
   const [searchParams, setSearchParams] = useSearchParams()
+
+  // Fetch the latest orders immediately whenever this page opens.
+  useEffect(() => {
+    refreshOrders()
+  }, [refreshOrders])
 
   const requestedFilter = searchParams.get('status')
   const activeFilter = filters.includes(requestedFilter)
@@ -63,8 +77,6 @@ export default function AdminOrders() {
 
   return (
     <div className="screen with-nav admin-screen admin-orders-screen">
-
-      {/* HEADER */}
       <header className="admin-page-header">
         <button
           className="admin-back-btn"
@@ -80,7 +92,6 @@ export default function AdminOrders() {
         </div>
       </header>
 
-      {/* SEARCH */}
       <label className="admin-search">
         <Icon name="search" size={17} color="#64748B" />
 
@@ -95,7 +106,6 @@ export default function AdminOrders() {
         />
       </label>
 
-      {/* FILTERS */}
       <div
         className="admin-filter-list"
         role="group"
@@ -118,9 +128,7 @@ export default function AdminOrders() {
         ))}
       </div>
 
-      {/* ORDER LIST */}
       <section className="admin-order-list" aria-label="Orders">
-
         {loading && (
           <div className="admin-empty-state">
             <p>Loading orders...</p>
@@ -132,6 +140,9 @@ export default function AdminOrders() {
             <Icon name="alert-circle" size={24} color="#DC2626" />
             <p>Unable to load orders.</p>
             <p>{String(error)}</p>
+            <button type="button" onClick={() => refreshOrders()}>
+              Try Again
+            </button>
           </div>
         )}
 
@@ -161,10 +172,8 @@ export default function AdminOrders() {
               </span>
 
               <span className="admin-order-card-main">
-
                 <span className="admin-order-card-top">
                   <strong>#{order.id}</strong>
-
                   <AdminOrderStatusBadge status={order.status} />
                 </span>
 
@@ -192,7 +201,6 @@ export default function AdminOrders() {
                     {formatAdminAmount(order.totalAmount)}
                   </strong>
                 </span>
-
               </span>
 
               <Icon name="chevron-right" size={16} color="#94A3B8" />
@@ -206,7 +214,6 @@ export default function AdminOrders() {
             <p>No orders match your search.</p>
           </div>
         )}
-
       </section>
     </div>
   )

@@ -51,7 +51,7 @@ async function apiRequest(endpoint, options = {}) {
 
 
 function formatUser(profile) {
-  return {
+  return { 
     id: profile.userId,
     name: profile.fullName,
     fullName: profile.fullName,
@@ -59,6 +59,7 @@ function formatUser(profile) {
     phoneNumber: profile.phoneNumber || '',
     address: profile.address || '',
     licenseNumber: profile.licenseNumber || '',
+    profilePicturePath: profile.profilePicturePath || '',
     isActive: profile.isActive ?? true,
     role: profile.role?.toLowerCase(),
   }
@@ -1018,4 +1019,222 @@ export async function updateSecuritySettings({
       lockoutDurationMinutes,
     }),
   })
+}
+
+
+
+// ===============================
+// ADMIN ACTIVITY LOGS
+// REAL BACKEND
+// ===============================
+
+// GET RECENT ADMIN ACTIVITIES
+export async function getAdminActivityLogs(limit = 100) {
+  return await apiRequest(`/AdminActivityLogs?limit=${limit}`, {
+    method: 'GET',
+  })
+}
+
+
+
+// ===============================
+// ADMIN LOGIN HISTORY
+// REAL BACKEND
+// ===============================
+
+export async function getAdminLoginHistory(limit = 100) {
+  return await apiRequest(`/AdminLoginHistory?limit=${limit}`, {
+    method: 'GET',
+  })
+}
+
+
+// ===============================
+// ADMIN ACTIVE SESSIONS
+// REAL BACKEND
+// ===============================
+
+// GET ACTIVE SESSIONS
+export async function getAdminActiveSessions() {
+  return await apiRequest('/AdminActiveSessions', {
+    method: 'GET',
+  })
+}
+
+// TERMINATE ONE SESSION
+export async function revokeAdminActiveSession(sessionId) {
+  return await apiRequest(
+    `/AdminActiveSessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: 'DELETE',
+    }
+  )
+}
+
+// TERMINATE ALL OTHER SESSIONS
+export async function revokeOtherAdminActiveSessions() {
+  return await apiRequest('/AdminActiveSessions/others', {
+    method: 'DELETE',
+  })
+}
+
+
+// GET ORDERS FOR A SPECIFIC CUSTOMER
+export async function getAdminCustomerOrders(customerId) {
+  return await apiRequest(
+    `/Admin/customers/${encodeURIComponent(customerId)}/orders`,
+    {
+      method: 'GET',
+    }
+  )
+}
+
+
+// ===============================
+// PROFILE PICTURE UPLOAD
+// REAL BACKEND
+// ===============================
+
+export async function uploadProfilePicture(file) {
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token || token.startsWith(MOCK_TOKEN_PREFIX)) {
+    throw new Error('Please log in using your real administrator account.')
+  }
+
+  if (!file) {
+    throw new Error('Please select a profile picture.')
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${API_BASE_URL}/Profile/me/profile-picture`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+    body: formData,
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+      data?.title ||
+      `Failed to upload profile picture (${response.status}).`
+    )
+  }
+
+  return data
+}
+
+// Convert the backend image path into a browser-accessible URL.
+export function getProfilePictureUrl(path) {
+  if (!path) return ''
+
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
+}
+
+
+
+// ===============================
+// STORE SETTINGS - GET
+// PUBLIC BACKEND
+// ===============================
+
+export async function getStoreSettings() {
+  return await apiRequest('/StoreSettings', {
+    method: 'GET',
+  })
+}
+
+// ===============================
+// STORE PROFILE - UPDATE
+// ADMIN ONLY
+// ===============================
+
+export async function updateStoreProfile(settings) {
+  return await apiRequest('/StoreSettings/profile', {
+    method: 'PUT',
+    body: JSON.stringify({
+      storeName: settings.storeName,
+      address: settings.address,
+      contactNumber: settings.contactNumber,
+      email: settings.email,
+    }),
+  })
+}
+
+// ===============================
+// OPERATING HOURS - UPDATE
+// ADMIN ONLY
+// ===============================
+
+export async function updateStoreOperatingHours(operatingHours) {
+  return await apiRequest('/StoreSettings/operating-hours', {
+    method: 'PUT',
+    body: JSON.stringify({ operatingHours }),
+  })
+}
+
+// ===============================
+// STORE LOGO - UPLOAD
+// ADMIN ONLY
+// ===============================
+
+export async function uploadStoreLogo(file) {
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token || token.startsWith(MOCK_TOKEN_PREFIX)) {
+    throw new Error('Please log in using your real administrator account.')
+  }
+
+  if (!file) {
+    throw new Error('Please select a store logo.')
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${API_BASE_URL}/StoreSettings/logo`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+    body: formData,
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+      data?.title ||
+      `Failed to upload store logo (${response.status}).`
+    )
+  }
+
+  return data
+}
+
+// ===============================
+// STORE LOGO - IMAGE URL
+// ===============================
+
+export function getStoreLogoUrl(path) {
+  if (!path) return ''
+
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
 }

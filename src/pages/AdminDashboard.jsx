@@ -123,14 +123,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <button
-          className="admin-refresh-btn"
-          onClick={refreshOrders}
-          aria-label="Refresh orders"
-          title="Refresh orders"
-        >
-          <Icon name="refresh" size={19} color="#0B6E99" />
-        </button>
+       
       </header>
 
       {/* GREETING */}

@@ -1,87 +1,150 @@
-import { createContext, useContext, useMemo, useState } from 'react'
 
-const initialCustomers = [
-  {
-    id: 'juan-dela-cruz',
-    initials: 'JD',
-    name: 'Juan Dela Cruz',
-    phone: '+63 912 345 6789',
-    email: 'juan@email.com',
-    status: 'Active',
-    listOrderCount: 2,
-    lastOrder: 'Apr 24, 2025',
-    totalOrders: 5,
-    totalSpent: 12450,
-    memberSince: 'Jan 15, 2025',
-    customerType: 'Regular',
-    orderHistory: [
-      { number: '1005', date: 'Apr 24, 2025', itemCount: 5, status: 'Completed', amount: 12450 },
-      { number: '1004', date: 'Apr 18, 2025', itemCount: 3, status: 'Completed', amount: 1950 },
-      { number: '1003', date: 'Apr 10, 2025', itemCount: 4, status: 'Completed', amount: 3200 },
-      { number: '1002', date: 'Apr 5, 2025', itemCount: 2, status: 'Pending', amount: 980 },
-      { number: '1001', date: 'Mar 28, 2025', itemCount: 6, status: 'Cancelled', amount: 4780 },
-      { number: '1000', date: 'Mar 15, 2025', itemCount: 3, status: 'Completed', amount: 2350 },
-    ],
-  },
-  {
-    id: 'maria-santos',
-    initials: 'MS',
-    name: 'Maria Santos',
-    phone: '+63 918 765 4321',
-    email: 'maria@email.com',
-    status: 'Active',
-    listOrderCount: 3,
-    lastOrder: 'Apr 22, 2025',
-    totalOrders: 3,
-    totalSpent: null,
-    memberSince: null,
-    customerType: null,
-    orderHistory: [],
-  },
-  {
-    id: 'ana-lopez',
-    initials: 'AL',
-    name: 'Ana Lopez',
-    phone: '+63 917 888 7766',
-    email: 'ana@email.com',
-    status: 'Active',
-    listOrderCount: 4,
-    lastOrder: 'Apr 18, 2025',
-    totalOrders: 4,
-    totalSpent: null,
-    memberSince: null,
-    customerType: null,
-    orderHistory: [],
-  },
-  {
-    id: 'sophie-garcia',
-    initials: 'SG',
-    name: 'Sophie Garcia',
-    phone: '+63 915 899 0011',
-    email: 'sophie@email.com',
-    status: 'Active',
-    listOrderCount: 2,
-    lastOrder: 'Apr 12, 2025',
-    totalOrders: 2,
-    totalSpent: null,
-    memberSince: null,
-    customerType: null,
-    orderHistory: [],
-  },
-]
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from 'react'
+
+import { getAdminCustomers } from '../services/api.js'
 
 const AdminCustomersContext = createContext(null)
 
+const REFRESH_INTERVAL = 1000
+
 export function AdminCustomersProvider({ children }) {
-  const [customers] = useState(initialCustomers)
-  const value = useMemo(() => ({ customers }), [customers])
-  return <AdminCustomersContext.Provider value={value}>{children}</AdminCustomersContext.Provider>
+  const [customers, setCustomers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const requestInProgress = useRef(false)
+  const refreshQueued = useRef(false)
+
+  const fetchCustomers = useCallback(async (showLoading = true) => {
+    if (requestInProgress.current) {
+      refreshQueued.current = true
+      return
+    }
+
+    requestInProgress.current = true
+
+    try {
+      if (showLoading) {
+        setLoading(true)
+      }
+
+      setError('')
+
+      const response = await getAdminCustomers()
+
+      const customerList = Array.isArray(response)
+        ? response
+        : response?.customers || response?.data || []
+
+      const formattedCustomers = customerList.map((customer) => {
+        const name =
+          customer.fullName ||
+          customer.name ||
+          'Unknown Customer'
+
+        const createdAt = customer.createdAt
+          ? new Date(customer.createdAt)
+          : null
+
+        const validDate =
+          createdAt && !Number.isNaN(createdAt.getTime())
+
+        return {
+          id: customer.userId ?? customer.id,
+          initials: name
+            .split(' ')
+            .filter(Boolean)
+            .map((part) => part[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase(),
+
+          name,
+          phone: customer.phoneNumber || customer.phone || 'No phone number',
+          email: customer.email || '',
+          status: customer.isActive === false ? 'Inactive' : 'Active',
+
+          listOrderCount: customer.totalOrders ?? 0,
+          lastOrder: customer.lastOrder
+            ? new Date(customer.lastOrder).toLocaleDateString('en-PH')
+            : 'No orders yet',
+
+          totalOrders: customer.totalOrders ?? 0,
+          totalSpent: customer.totalSpent ?? 0,
+          memberSince: validDate
+            ? createdAt.toLocaleDateString('en-PH')
+            : 'Unknown',
+
+          customerType: 'Customer',
+          orderHistory: customer.orderHistory || [],
+        }
+      })
+
+      setCustomers(formattedCustomers)
+    } catch (err) {
+      console.error('Failed to load admin customers:', err)
+      setError(err.message || 'Failed to load customers.')
+    } finally {
+      requestInProgress.current = false
+      setLoading(false)
+
+      if (refreshQueued.current) {
+        refreshQueued.current = false
+        fetchCustomers(false)
+      }
+    }
+  }, [])
+
+  // Initial customer load
+  useEffect(() => {
+    fetchCustomers()
+  }, [fetchCustomers])
+
+  // Automatically refresh customers every 1 second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchCustomers(false)
+    }, REFRESH_INTERVAL)
+
+    return () => clearInterval(interval)
+  }, [fetchCustomers])
+
+  const value = useMemo(
+    () => ({
+      customers,
+      loading,
+      error,
+      refreshCustomers: fetchCustomers,
+    }),
+    [customers, loading, error, fetchCustomers]
+  )
+
+  return (
+    <AdminCustomersContext.Provider value={value}>
+      {children}
+    </AdminCustomersContext.Provider>
+  )
 }
 
 export function useAdminCustomers() {
   const context = useContext(AdminCustomersContext)
-  if (!context) throw new Error('useAdminCustomers must be used within AdminCustomersProvider.')
+
+  if (!context) {
+    throw new Error(
+      'useAdminCustomers must be used within AdminCustomersProvider.'
+    )
+  }
+
   return context
 }
 
-export const formatCustomerAmount = (amount) => `₱${Number(amount).toLocaleString('en-PH')}`
+export const formatCustomerAmount = (amount) =>
+  `₱${Number(amount || 0).toLocaleString('en-PH')}`

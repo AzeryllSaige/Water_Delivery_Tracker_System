@@ -1,0 +1,457 @@
+
+.admin-active-sessions-screen {
+  padding-bottom: 110px;
+}
+
+.admin-active-sessions-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  margin: 16px 16px 18px;
+  background: #EFF8FC;
+  border: 1px solid #D9EDF5;
+  border-radius: 16px;
+}
+
+.admin-active-sessions-intro > span,
+.admin-active-sessions-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: #FFFFFF;
+}
+
+.admin-active-sessions-intro strong {
+  display: block;
+  color: #153B50;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.admin-active-sessions-intro p {
+  margin: 0;
+  color: #647987;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-active-sessions-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 16px 22px;
+}
+
+.admin-active-sessions-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px;
+  background: #FFFFFF;
+  border: 1px solid #E5EDF2;
+  border-radius: 15px;
+}
+
+.admin-active-sessions-summary strong {
+  display: block;
+  color: #17394B;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.admin-active-sessions-summary small {
+  display: block;
+  margin-top: 4px;
+  color: #8498A5;
+  font-size: 11px;
+}
+
+.admin-active-sessions-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 16px 13px;
+}
+
+.admin-active-sessions-toolbar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-active-sessions-toolbar strong {
+  color: #17394B;
+  font-size: 14px;
+}
+
+.admin-active-sessions-toolbar small {
+  color: #8498A5;
+  font-size: 11px;
+}
+
+.admin-active-sessions-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  color: #0B6E99;
+  background: #EFF8FC;
+  border: 1px solid #D9EDF5;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-active-sessions-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-active-sessions-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  margin: 0 16px 13px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-active-sessions-feedback.success {
+  color: #166534;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+}
+
+.admin-active-sessions-feedback.error {
+  color: #B91C1C;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+}
+
+.admin-active-sessions-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 25px 18px;
+  margin: 0 16px;
+  text-align: center;
+  background: #FFFFFF;
+  border: 1px solid #E5EDF2;
+  border-radius: 15px;
+}
+
+.admin-active-sessions-message strong {
+  color: #17394B;
+  font-size: 14px;
+}
+
+.admin-active-sessions-message p {
+  margin: 0;
+  color: #8498A5;
+  font-size: 12px;
+}
+
+.admin-active-sessions-message button {
+  margin-top: 5px;
+  padding: 9px 16px;
+  color: #FFFFFF;
+  background: #0B6E99;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-active-sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 16px;
+}
+
+.admin-active-session-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E5EDF2;
+  border-radius: 15px;
+  box-shadow: 0 3px 12px rgba(15, 55, 75, 0.035);
+}
+
+.admin-active-session-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  color: #0B6E99;
+  background: #EFF8FC;
+  border-radius: 12px;
+}
+
+.admin-active-session-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-active-session-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.admin-active-session-heading strong {
+  color: #17394B;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-active-session-current {
+  padding: 4px 8px;
+  color: #15803D;
+  background: #F0FDF4;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-active-session-content > p {
+  margin: 0 0 10px;
+  color: #718592;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.admin-active-session-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.admin-active-session-dates small,
+.admin-active-session-activity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #8498A5;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-active-session-activity {
+  margin-top: 7px;
+}
+
+.admin-active-session-revoke {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 13px;
+  padding: 8px 11px;
+  color: #DC2626;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-active-session-revoke:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-active-sessions-logout-others {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  min-height: 46px;
+  margin: 18px 16px 0;
+  padding: 12px 15px;
+  color: #DC2626;
+  background: #FFFFFF;
+  border: 1px solid #FECACA;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-active-sessions-logout-others:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 360px) {
+  .admin-active-sessions-summary > div {
+    padding: 11px;
+    gap: 8px;
+  }
+
+  .admin-active-sessions-summary-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .admin-active-session-item {
+    padding: 12px;
+    gap: 10px;
+  }
+}
+
+
+/* CUSTOM AQUATRACK CONFIRMATION MODAL */
+
+.admin-session-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 35, 48, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: adminSessionOverlayIn 0.2s ease;
+}
+
+.admin-session-confirm-modal {
+  width: 100%;
+  max-width: 390px;
+  padding: 27px 24px 22px;
+  background: #FFFFFF;
+  border: 1px solid #E5EDF2;
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  animation: adminSessionModalIn 0.25s ease;
+}
+
+.admin-session-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 17px;
+  background: #FEF2F2;
+  border-radius: 50%;
+}
+
+.admin-session-confirm-modal h2 {
+  margin: 0 0 10px;
+  color: #17394B;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.admin-session-confirm-modal p {
+  margin: 0;
+  color: #718592;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.admin-session-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+  margin-top: 25px;
+}
+
+.admin-session-modal-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 45px;
+  padding: 10px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.admin-session-modal-cancel {
+  color: #526B79;
+  background: #F1F5F8;
+  border: 1px solid #E2EAF0;
+}
+
+.admin-session-modal-confirm {
+  color: #FFFFFF;
+  background: #DC2626;
+  border: 1px solid #DC2626;
+}
+
+.admin-session-modal-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-session-modal-actions button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@keyframes adminSessionOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes adminSessionModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-session-confirm-modal {
+    padding: 23px 17px 19px;
+  }
+
+  .admin-session-confirm-modal h2 {
+    font-size: 17px;
+  }
+
+  .admin-session-modal-actions {
+    gap: 8px;
+  }
+}

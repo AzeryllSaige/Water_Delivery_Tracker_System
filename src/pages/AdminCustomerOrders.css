@@ -1,0 +1,262 @@
+
+.aco-clickable-order {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.aco-clickable-order:hover {
+  background: #f0f9ff;
+}
+
+.aco-clickable-order:active {
+  transform: scale(0.99);
+}
+
+.aco-clickable-order:focus-visible {
+  outline: 2px solid #0b6e99;
+  outline-offset: 2px;
+}
+
+.aco-order-chevron {
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+  margin-left: 5px;
+}
+
+.aco-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.aco-order-modal {
+  width: 100%;
+  max-width: 490px;
+  max-height: min(85vh, 760px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+  animation: aco-modal-appear 0.2s ease-out;
+}
+
+@keyframes aco-modal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aco-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 22px 17px;
+  border-bottom: 1px solid #e8eef2;
+}
+
+.aco-modal-eyebrow {
+  color: #0b6e99;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+.aco-modal-header h2 {
+  margin: 6px 0 3px;
+  color: #102a43;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.aco-modal-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.aco-modal-content {
+  padding: 18px 22px;
+  overflow-y: auto;
+}
+
+.aco-order-status-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  background: #f0f9ff;
+  border: 1px solid #dbeef8;
+  border-radius: 12px;
+}
+
+.aco-order-status-panel > span:first-child {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aco-detail-section {
+  margin-top: 18px;
+}
+
+.aco-detail-section h3 {
+  margin: 0 0 9px;
+  color: #102a43;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.aco-detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.aco-detail-row:last-child {
+  border-bottom: 0;
+}
+
+.aco-detail-row span {
+  flex: 0 0 42%;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.aco-detail-row strong {
+  flex: 1;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.aco-modal-footer {
+  padding: 14px 22px 20px;
+  border-top: 1px solid #e8eef2;
+}
+
+.aco-modal-done {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: #0b6e99;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.aco-modal-done:hover {
+  background: #075779;
+}
+
+@media (max-width: 480px) {
+  .aco-modal-overlay {
+    padding: 12px;
+  }
+
+  .aco-order-modal {
+    max-height: 88vh;
+    border-radius: 17px;
+  }
+
+  .aco-modal-header {
+    padding: 18px 17px 14px;
+  }
+
+  .aco-modal-content {
+    padding: 15px 17px;
+  }
+
+  .aco-modal-footer {
+    padding: 12px 17px 17px;
+  }
+
+  .aco-detail-row {
+    gap: 10px;
+  }
+}
+
+
+.aco-payment-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.aco-payment-actions p {
+  margin: 0 0 3px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aco-payment-button {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aco-payment-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.aco-payment-verify {
+  background: #0b6e99;
+  color: #fff;
+}
+
+.aco-payment-reject {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.aco-payment-feedback {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aco-payment-error {
+  color: #b91c1c;
+}
+
+.aco-payment-success {
+  color: #15803d;
+}

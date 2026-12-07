@@ -1,7 +1,15 @@
 
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import {
+  getProfile,
+  updateRiderProfile,
+  uploadProfilePicture,
+  getProfilePictureUrl,
+} from '../services/api.js'
+import './AdminSettings.css'
 
 const settingsRows = [
   {
@@ -43,8 +51,12 @@ const settingsRows = [
 ]
 
 function SettingsRow({ row, onNavigate }) {
-  const content = (
-    <>
+  return (
+    <button
+      type="button"
+      className="admin-account-setting-row"
+      onClick={() => onNavigate(row.path)}
+    >
       <span className="admin-account-setting-icon">
         <Icon name={row.icon} size={16} color="#0B6E99" />
       </span>
@@ -55,32 +67,170 @@ function SettingsRow({ row, onNavigate }) {
       </span>
 
       <Icon name="chevron-right" size={16} color="#94A3B8" />
-    </>
-  )
-
-  return row.path ? (
-    <button
-      type="button"
-      className="admin-account-setting-row"
-      onClick={() => onNavigate(row.path)}
-    >
-      {content}
     </button>
-  ) : (
-    <div className="admin-account-setting-row">
-      {content}
-    </div>
   )
 }
 
 export default function AdminSettings() {
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
+  const fileInputRef = useRef(null)
+
+  const [editing, setEditing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const [profilePicturePath, setProfilePicturePath] = useState('')
+  const [previewPicture, setPreviewPicture] = useState('')
+
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    phoneNumber: '',
+    address: '',
+  })
+
+  useEffect(() => {
+    let active = true
+
+    async function loadProfile() {
+      try {
+        const profile = await getProfile()
+
+        if (active) {
+          setForm({
+            fullName: profile.fullName || '',
+            email: profile.email || '',
+            phoneNumber: profile.phoneNumber || '',
+            address: profile.address || '',
+          })
+
+          setProfilePicturePath(profile.profilePicturePath || '')
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || 'Unable to load account information.')
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadProfile()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (previewPicture) {
+        URL.revokeObjectURL(previewPicture)
+      }
+    }
+  }, [previewPicture])
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }))
+  }
+
+  const handlePictureSelection = async (event) => {
+    const file = event.target.files?.[0]
+
+    if (!file) return
+
+    setError('')
+    setSuccess('')
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Please select a JPG, PNG, or WEBP image.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image must not exceed 5 MB.')
+      event.target.value = ''
+      return
+    }
+
+    const temporaryPreview = URL.createObjectURL(file)
+
+    setPreviewPicture(temporaryPreview)
+    setUploading(true)
+
+    try {
+      const result = await uploadProfilePicture(file)
+
+      setProfilePicturePath(result.profilePicturePath || '')
+      setPreviewPicture('')
+      setSuccess('Profile picture uploaded successfully!')
+    } catch (err) {
+      setPreviewPicture('')
+      setError(err.message || 'Failed to upload profile picture.')
+    } finally {
+      setUploading(false)
+      event.target.value = ''
+    }
+  }
+
+  const handleSave = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSuccess('')
+
+    if (!form.fullName.trim()) {
+      setError('Full name is required.')
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      await updateRiderProfile(user.id, {
+        fullName: form.fullName.trim(),
+        phoneNumber: form.phoneNumber.trim(),
+        address: form.address.trim(),
+      })
+
+      setSuccess('Your account information has been updated.')
+      setEditing(false)
+    } catch (err) {
+      setError(err.message || 'Failed to update your account.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancel = () => {
+    setError('')
+    setSuccess('')
+    setEditing(false)
+  }
 
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
   }
+
+  const displayedPicture =
+    previewPicture || getProfilePictureUrl(profilePicturePath)
 
   return (
     <div className="screen with-nav admin-screen admin-settings-screen">
@@ -97,13 +247,148 @@ export default function AdminSettings() {
       </header>
 
       <section className="admin-settings-profile">
-        <span className="admin-settings-avatar">
-          <Icon name="user" size={25} color="#0B6E99" />
-        </span>
+        <div className="admin-settings-picture-wrapper">
+          {displayedPicture ? (
+            <img
+              src={displayedPicture}
+              alt="Administrator profile"
+              className="admin-settings-profile-picture"
+            />
+          ) : (
+            <span className="admin-settings-avatar">
+              <Icon name="user" size={30} color="#0B6E99" />
+            </span>
+          )}
 
-        <strong>Admin User</strong>
-        <span className="admin-settings-email">admin@store.com</span>
-        <span className="admin-settings-role">Administrator</span>
+          <button
+            type="button"
+            className="admin-settings-picture-edit"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading || loading}
+            aria-label="Upload profile picture"
+            title="Upload profile picture"
+          >
+            <Icon name="camera" size={16} color="#FFFFFF" />
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={handlePictureSelection}
+          />
+        </div>
+
+        {loading ? (
+          <strong>Loading account...</strong>
+        ) : (
+          <>
+            <strong>{form.fullName || user?.name || 'Admin'}</strong>
+            <span className="admin-settings-email">
+              {form.email || user?.email || ''}
+            </span>
+            <span className="admin-settings-role">Administrator</span>
+          </>
+        )}
+
+        {uploading && (
+          <small>Uploading picture...</small>
+        )}
+
+        {!editing && (
+          <button
+            type="button"
+            className="admin-settings-edit-btn"
+            onClick={() => {
+              setError('')
+              setSuccess('')
+              setEditing(true)
+            }}
+          >
+            <Icon name="edit-2" size={16} />
+            Edit My Account
+          </button>
+        )}
+
+        {error && (
+          <div className="admin-settings-feedback error">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="admin-settings-feedback success">
+            {success}
+          </div>
+        )}
+
+        {editing && (
+          <form
+            className="admin-settings-edit-form"
+            onSubmit={handleSave}
+          >
+            <label>
+              Full Name
+              <input
+                type="text"
+                name="fullName"
+                value={form.fullName}
+                onChange={handleChange}
+                required
+              />
+            </label>
+
+            <label>
+              Email Address
+              <input
+                type="email"
+                value={form.email}
+                disabled
+              />
+              <small>Email editing is not available yet.</small>
+            </label>
+
+            <label>
+              Phone Number
+              <input
+                type="tel"
+                name="phoneNumber"
+                value={form.phoneNumber}
+                onChange={handleChange}
+              />
+            </label>
+
+            <label>
+              Address
+              <textarea
+                name="address"
+                rows="3"
+                value={form.address}
+                onChange={handleChange}
+              />
+            </label>
+
+            <div className="admin-settings-edit-actions">
+              <button
+                type="button"
+                className="admin-settings-cancel-btn"
+                onClick={handleCancel}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="admin-settings-save-btn"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        )}
       </section>
 
       <section

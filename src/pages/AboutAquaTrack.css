@@ -1,0 +1,80 @@
+
+.about-store-section,
+.about-store-hours-section {
+  margin: 24px 0;
+}
+
+.about-store-card {
+  background: #ffffff;
+  border: 1px solid #e5edf1;
+  border-radius: 16px;
+  padding: 18px;
+  margin-top: 12px;
+  box-shadow: 0 4px 14px rgba(15, 45, 65, 0.04);
+}
+
+.about-store-card h3 {
+  color: #123b50;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 18px;
+}
+
+.about-store-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.about-store-info-row div {
+  min-width: 0;
+}
+
+.about-store-info-row strong {
+  display: block;
+  color: #123b50;
+  font-size: 13px;
+}
+
+.about-store-info-row p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.about-store-hours-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf1f4;
+  font-size: 13px;
+}
+
+.about-store-hours-row:first-child {
+  padding-top: 0;
+}
+
+.about-store-hours-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.about-store-hours-row strong {
+  color: #123b50;
+}
+
+.about-store-hours-row span {
+  text-align: right;
+}
+
+.about-store-hours-row .hours-open {
+  color: #168653;
+}
+
+.about-store-hours-row .hours-closed {
+  color: #dc5555;
+}

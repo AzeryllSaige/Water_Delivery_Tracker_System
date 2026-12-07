@@ -1,0 +1,56 @@
+
+/* Admin Order Details - Update Status Button */
+
+.admin-detail-screen .admin-open-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-height: 50px;
+  height: 50px;
+  box-sizing: border-box;
+  margin: 16px 0 24px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Consistent button sizing inside the status sheet */
+.admin-detail-screen .admin-update-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Keep buttons visually stable while saving */
+.admin-detail-screen .admin-update-submit:disabled,
+.admin-detail-screen .admin-open-status:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Prevent button overflow on narrow screens */
+.admin-detail-screen {
+  box-sizing: border-box;
+}
+
+.admin-detail-screen .admin-open-status,
+.admin-detail-screen .admin-update-submit {
+  max-width: 100%;
+}

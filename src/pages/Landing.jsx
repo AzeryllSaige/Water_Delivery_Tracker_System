@@ -1,6 +1,12 @@
+
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import landingArtwork from '../assets/water-delivery-hero.svg'
+import {
+  useAdminStore,
+  formatOperatingTime,
+} from '../context/AdminStoreContext.jsx'
+import './LandingStoreInfo.css'
 
 const features = [
   {
@@ -21,6 +27,8 @@ const features = [
 ]
 
 export default function Landing() {
+  const { store } = useAdminStore()
+
   return (
     <div className="screen landing-screen">
       <header className="landing-header">
@@ -43,13 +51,17 @@ export default function Landing() {
             Order water refills, follow delivery progress, and keep your orders
             together in one easy-to-use place.
           </p>
+
           <div className="landing-actions">
             <Link className="landing-primary-action" to="/register">
               Get started
               <Icon name="chevron-right" size={18} color="#FFFFFF" />
             </Link>
           </div>
-          <p className="landing-note">Create an account to place your first order.</p>
+
+          <p className="landing-note">
+            Create an account to place your first order.
+          </p>
         </section>
 
         <div className="landing-visual" aria-hidden="true">
@@ -69,6 +81,70 @@ export default function Landing() {
             </span>
           </article>
         ))}
+      </section>
+
+      {/* ABOUT OUR STORE */}
+      <section className="landing-store-section">
+        <div className="landing-store-heading">
+          <p className="landing-eyebrow">ABOUT OUR STORE</p>
+          <h2>Get to Know Our Store</h2>
+          <p>
+            Meet {store.storeName} and find our location, contact information,
+            and operating hours.
+          </p>
+        </div>
+
+        <div className="landing-store-grid">
+          <article className="landing-store-card">
+            <span className="landing-store-card-icon">
+              <Icon name="store" size={22} color="#0B6E99" />
+            </span>
+
+            <h3>Store Details</h3>
+
+            {store.address && (
+              <p>
+                <Icon name="map-pin" size={15} />
+                <span>{store.address}</span>
+              </p>
+            )}
+
+            {store.contactNumber && (
+              <p>
+                <Icon name="phone" size={15} />
+                <a href={`tel:${store.contactNumber}`}>
+                  {store.contactNumber}
+                </a>
+              </p>
+            )}
+
+            {store.email && (
+              <p>
+                <Icon name="mail" size={15} />
+                <a href={`mailto:${store.email}`}>{store.email}</a>
+              </p>
+            )}
+          </article>
+
+          <article className="landing-store-card">
+            <span className="landing-store-card-icon">
+              <Icon name="clock" size={22} color="#0B6E99" />
+            </span>
+
+            <h3>Operating Hours</h3>
+
+            {store.operatingHours.map((hours) => (
+              <div className="landing-hours-row" key={hours.day}>
+                <span>{hours.day}</span>
+                <strong className={hours.isOpen ? '' : 'landing-store-closed'}>
+                  {hours.isOpen
+                    ? `${formatOperatingTime(hours.openTime)} – ${formatOperatingTime(hours.closeTime)}`
+                    : 'Closed'}
+                </strong>
+              </div>
+            ))}
+          </article>
+        </div>
       </section>
 
       <footer className="landing-footer">

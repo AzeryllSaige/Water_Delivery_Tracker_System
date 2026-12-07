@@ -4,8 +4,11 @@ import PhoneFrame from './components/PhoneFrame.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import SessionTimeout from './components/SessionTimeout.jsx'
 import BottomNav from './components/BottomNav.jsx'
-import AdminLoginProtection from './pages/AdminLoginProtection.jsx'
 
+import AdminLoginProtection from './pages/AdminLoginProtection.jsx'
+import AdminActivityLog from './pages/AdminActivityLog.jsx'
+import AdminLoginHistory from './pages/AdminLoginHistory.jsx'
+import AdminActiveSessions from './pages/AdminActiveSessions.jsx'
 
 import Login from './pages/Login.jsx'
 import Landing from './pages/Landing.jsx'
@@ -193,16 +196,17 @@ export default function App() {
                 <Route path="/admin/settings/store/payment" element={adminOnly(<AdminPaymentSettings />)} />
                 <Route path="/admin/settings/security" element={adminOnly(<AdminSecurity />)} />
                 <Route path="/admin/settings/security/password" element={adminOnly(<AdminChangePassword />)} />
+                <Route path="/admin/settings/security/login-protection" element={adminOnly(<AdminLoginProtection />)} />
+                <Route path="/admin/settings/activity-log" element={adminOnly(<AdminActivityLog />)} />
+                <Route path="/admin/settings/login-history" element={adminOnly(<AdminLoginHistory />)} />
+                <Route path="/admin/settings/active-sessions" element={adminOnly(<AdminActiveSessions />)} />
                 <Route path="/admin/settings/application" element={adminOnly(<AdminApplicationSettings />)} />
                 <Route path="/admin/settings/disabled" element={adminOnly(<AdminDisabledAccounts />)} />
                 <Route path="/admin/settings/users/:userId/edit" element={adminOnly(<AdminEditAccount />)} />
                 <Route path="/admin/settings/changes-saved/:userId" element={adminOnly(<AdminChangesSaved />)} />
                 <Route path="/admin/settings/users/:userId" element={adminOnly(<AdminUserDetails />)} />
                 <Route path="/admin/settings" element={adminOnly(<AdminSettings />)} />
-<Route
-  path="/admin/settings/security/login-protection"
-  element={adminOnly(<AdminLoginProtection />)}
-/>
+
                 {/* UNKNOWN ROUTES */}
                 <Route path="*" element={<Navigate to="/login" replace />} />
 

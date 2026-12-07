@@ -151,18 +151,27 @@ export default function AdminSecurity() {
           icon="monitor"
           title="Active Sessions"
           detail="Manage devices logged into your account"
+          onClick={() =>
+            navigate('/admin/settings/active-sessions')
+          }
         />
 
         <SecurityRow
           icon="clock"
           title="Login History"
           detail="View recent sign-in activity"
+          onClick={() =>
+            navigate('/admin/settings/login-history')
+          }
         />
 
         <SecurityRow
           icon="clipboard-list"
           title="Admin Activity Log"
           detail="Track important administrator actions"
+          onClick={() =>
+            navigate('/admin/settings/activity-log')
+          }
         />
 
       </SecuritySection>

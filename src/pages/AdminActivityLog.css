@@ -1,0 +1,261 @@
+
+/* ==========================================
+   AQUATRACK - ADMIN ACTIVITY LOG
+========================================== */
+
+.admin-activity-log-screen {
+  padding-bottom: 100px;
+}
+
+.admin-activity-log-intro {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 18px 16px 22px;
+  padding: 17px;
+  border: 1px solid #dcecf3;
+  border-radius: 16px;
+  background: #f0f9fc;
+}
+
+.admin-activity-log-intro-icon,
+.admin-activity-log-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: #dff3fa;
+}
+
+.admin-activity-log-intro strong {
+  display: block;
+  color: #15384b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.admin-activity-log-intro p {
+  margin: 5px 0 0;
+  color: #668397;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-activity-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px 13px;
+}
+
+.admin-activity-log-toolbar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-activity-log-toolbar strong {
+  color: #15384b;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.admin-activity-log-toolbar small {
+  color: #8195a3;
+  font-size: 11px;
+}
+
+.admin-activity-log-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #d6e8ef;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0b6e99;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-activity-log-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-activity-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 16px;
+}
+
+.admin-activity-log-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e5edf2;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(21, 56, 75, 0.04);
+}
+
+.admin-activity-log-item-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.admin-activity-log-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-activity-log-item-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-activity-log-item-heading strong {
+  color: #15384b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.admin-activity-log-item-heading small {
+  color: #8498a5;
+  font-size: 10px;
+}
+
+.admin-activity-log-item-content > p {
+  margin: 9px 0;
+  color: #526d7c;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-activity-log-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 9px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.admin-activity-log-entity {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #edf6fa;
+  color: #0b6e99;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-activity-log-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 16px;
+  padding: 35px 20px;
+  border: 1px dashed #d5e3ea;
+  border-radius: 16px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.admin-activity-log-message strong {
+  color: #15384b;
+  font-size: 14px;
+}
+
+.admin-activity-log-message p {
+  margin: 0;
+  color: #718797;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-activity-log-message.error p {
+  color: #dc2626;
+}
+
+.admin-activity-log-message button {
+  margin-top: 5px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 9px;
+  background: #0b6e99;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* DARK MODE */
+
+body.dark-mode .admin-activity-log-intro {
+  border-color: #29485a;
+  background: #193747;
+}
+
+body.dark-mode .admin-activity-log-intro strong,
+body.dark-mode .admin-activity-log-toolbar strong,
+body.dark-mode .admin-activity-log-item-heading strong,
+body.dark-mode .admin-activity-log-message strong {
+  color: #e2f2f8;
+}
+
+body.dark-mode .admin-activity-log-intro p,
+body.dark-mode .admin-activity-log-toolbar small,
+body.dark-mode .admin-activity-log-item-heading small,
+body.dark-mode .admin-activity-log-item-content > p,
+body.dark-mode .admin-activity-log-admin,
+body.dark-mode .admin-activity-log-message p {
+  color: #a6bdca;
+}
+
+body.dark-mode .admin-activity-log-item,
+body.dark-mode .admin-activity-log-message,
+body.dark-mode .admin-activity-log-toolbar button {
+  border-color: #29485a;
+  background: #172f3e;
+}
+
+body.dark-mode .admin-activity-log-intro-icon,
+body.dark-mode .admin-activity-log-item-icon,
+body.dark-mode .admin-activity-log-entity {
+  background: #25495c;
+}
+
+body.dark-mode .admin-activity-log-toolbar button,
+body.dark-mode .admin-activity-log-entity {
+  color: #8bd7f3;
+}
+
+body.dark-mode .admin-activity-log-message {
+  border-color: #365466;
+}
+
+@media (max-width: 380px) {
+  .admin-activity-log-item {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .admin-activity-log-item-heading strong {
+    font-size: 12px;
+  }
+}
