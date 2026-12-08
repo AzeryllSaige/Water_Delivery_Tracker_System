@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import StatusBar from '../components/StatusBar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
@@ -31,6 +32,7 @@ function buildSteps(order) {
 export default function Home() {
   const navigate = useNavigate()
   const { user } = useAuth()
+
   const [order, setOrder] = useState(null)
   const [loadingOrder, setLoadingOrder] = useState(true)
 
@@ -80,35 +82,11 @@ export default function Home() {
             <div className="home-greet-name">Hello, {firstName}!</div>
             <div className="home-brand-tag">Water refill made simple</div>
           </div>
-          <Link to="/profile/about" className="home-info-button" aria-label="About AquaTrack">
-            <Icon name="info" size={20} color="#fff" />
-          </Link>
         </div>
       </header>
 
       <main className="home-content">
-        {loadingOrder ? (
-          <div className="order-card">
-            <span className="spinner dark" />
-          </div>
-        ) : !order ? (
-          <button
-            type="button"
-            className="order-card"
-            onClick={() => navigate('/orders/new')}
-          >
-            <div className="order-card-head">
-              <span className="order-card-title">Current order</span>
-            </div>
-
-            <div className="order-card-body">
-              <div className="order-no">No active order</div>
-              <div className="order-meta">
-                Tap here to place your first refill order.
-              </div>
-            </div>
-          </button>
-        ) : (
+        {!loadingOrder && order ? (
           <button
             type="button"
             className="order-card"
@@ -130,40 +108,62 @@ export default function Home() {
             </div>
 
             <div className="mini-steps">
-              {steps.map((s) => (
-                <div key={s.label} className={`mini-step ${s.state}`}>
+              {steps.map((step) => (
+                <div key={step.label} className={`mini-step ${step.state}`}>
                   <div className="mini-dot">
-                    {s.state === 'done' ? (
-                      <Icon
-                        name="check"
-                        size={14}
-                        color="#fff"
-                        strokeWidth={3}
-                      />
+                    {step.state === 'done' ? (
+                      <Icon name="check" size={14} color="#fff" strokeWidth={3} />
                     ) : (
-                      s.n
+                      step.n
                     )}
                   </div>
-
-                  <span>{s.label}</span>
+                  <span>{step.label}</span>
                 </div>
               ))}
             </div>
           </button>
+        ) : loadingOrder ? (
+          <div className="order-card">
+            <span className="spinner dark" />
+          </div>
+        ) : (
+          <div className="order-card">
+            <div className="order-card-head">
+              <span className="order-card-title">No current order</span>
+            </div>
+            <div className="order-meta">
+              You don't have an active order right now.
+            </div>
+          </div>
         )}
 
         <div className="track-banner">
           <div>
-            <div className="track-title">Track your delivery</div>
-            <div className="track-sub">See your order status and delivery map</div>
+            <div className="track-title">
+              {loadingOrder
+                ? 'Checking your order...'
+                : order
+                  ? 'Track your delivery'
+                  : 'No current order'}
+            </div>
+
+            <div className="track-sub">
+              {loadingOrder
+                ? 'Please wait while we check your orders.'
+                : order
+                  ? 'See See your order status and delivery map'
+                  : 'You currently have no active delivery to track.'}
+            </div>
           </div>
 
-          <button
-            className="track-btn"
-            onClick={() => navigate('/orders')}
-          >
-            Track order
-          </button>
+          {!loadingOrder && (
+            <button
+              className="track-btn"
+              onClick={() => navigate(order ? '/orders' : '/orders/new')}
+            >
+              {order ? 'Track order' : 'Place an order'}
+            </button>
+          )}
         </div>
 
         <div className="home-new-order-card">
@@ -171,7 +171,11 @@ export default function Home() {
             <h2>Need water?</h2>
             <p>Order refills in under a minute.</p>
           </div>
-          <button className="home-new-order-btn" onClick={() => navigate('/orders/new')}>
+
+          <button
+            className="home-new-order-btn"
+            onClick={() => navigate('/orders/new')}
+          >
             New order
           </button>
         </div>

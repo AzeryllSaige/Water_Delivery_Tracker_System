@@ -778,7 +778,6 @@ export async function getCurrentOrder() {
   return active[0] || null
 }
 
-
 // ===============================
 // RIDER ORDERS - REAL BACKEND
 // ===============================
