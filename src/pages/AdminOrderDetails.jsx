@@ -183,6 +183,16 @@ function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
           description: 'Order is ready for customer pickup.',
           icon: 'check',
         },
+        {
+          status: 'Picked Up',
+          description: 'Customer has collected the order at the store.',
+          icon: 'package',
+        },
+        {
+          status: 'Cancelled',
+          description: 'Cancel this order. The customer will be notified.',
+          icon: 'info',
+        },
       ]
     : [
         {
@@ -199,6 +209,11 @@ function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
           status: 'Delivered',
           description: 'Order has been successfully delivered.',
           icon: 'check',
+        },
+        {
+          status: 'Cancelled',
+          description: 'Cancel this order. The customer and rider will be notified.',
+          icon: 'info',
         },
       ]
 
@@ -524,6 +539,18 @@ export default function AdminOrderDetails() {
       blockedReasons['Out for Delivery'] || reason
     blockedReasons.Delivered = blockedReasons.Delivered || reason
     blockedReasons['Ready for Pickup'] = reason
+    blockedReasons['Picked Up'] = reason
+  }
+
+  // An order can only be finished from the step right before it.
+  if (!isPickup && order.status !== 'Out for Delivery') {
+    blockedReasons.Delivered =
+      blockedReasons.Delivered || 'Set Out for Delivery first.'
+  }
+
+  if (isPickup && order.status !== 'Ready for Pickup') {
+    blockedReasons['Picked Up'] =
+      blockedReasons['Picked Up'] || 'Set Ready for Pickup first.'
   }
 
   const hasDeliveryPin =

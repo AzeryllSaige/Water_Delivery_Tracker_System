@@ -17,6 +17,8 @@ const allowedStatuses = [
   'Ready for Pickup',
   'Out for Delivery',
   'Delivered',
+  'Picked Up',
+  'Cancelled',
 ]
 
 const allowedPaymentStatuses = [

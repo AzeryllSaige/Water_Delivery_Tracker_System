@@ -54,6 +54,19 @@ async function apiRequest(endpoint, options = {}) {
   return data
 }
 
+// Read an error message from a failed response. The backend answers with JSON
+// like {"message": "..."}; showing the raw text would put braces on screen.
+async function readErrorMessage(response, fallback) {
+  const text = await response.text().catch(() => '')
+
+  try {
+    const data = JSON.parse(text)
+    return data?.message || data?.title || fallback
+  } catch {
+    return text || fallback
+  }
+}
+
 // ===============================
 // USER FORMAT
 // ===============================
@@ -360,8 +373,9 @@ export async function updateRiderProfile(userId, profile) {
   })
 
   if (!response.ok) {
-    const error = await response.text()
-    throw new Error(error || 'Failed to update Rider profile.')
+    throw new Error(
+      await readErrorMessage(response, 'Failed to update Rider profile.')
+    )
   }
 
   const updatedProfile = await response.json()
@@ -601,8 +615,9 @@ export async function updateProfile(email, updates) {
   })
 
   if (!response.ok) {
-    const error = await response.text()
-    throw new Error(error || 'Failed to update profile.')
+    throw new Error(
+      await readErrorMessage(response, 'Failed to update profile.')
+    )
   }
 
   return {
@@ -1011,17 +1026,6 @@ export async function updatePaymentSettings({
 
     throw error
   }
-
-
-
-
-
-
-
-
-
-
-  
 }
 
 // ===============================
