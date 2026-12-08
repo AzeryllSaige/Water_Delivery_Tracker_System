@@ -40,6 +40,7 @@ function OrderProgress({ status, isDelivery }) {
 
   const statusIndex = {
     pending: 0,
+    processing: 1,
     preparing: 1,
     'ready for pickup': 2,
     'out for delivery': 2,
@@ -184,7 +185,8 @@ function OrderProgress({ status, isDelivery }) {
         {normalizedStatus === 'pending' &&
           'Your order has been received and is waiting to be prepared.'}
 
-        {normalizedStatus === 'preparing' &&
+        {(normalizedStatus === 'preparing' ||
+          normalizedStatus === 'processing') &&
           'Your water order is currently being prepared.'}
 
         {normalizedStatus === 'ready for pickup' &&
@@ -222,9 +224,9 @@ export default function DeliveryStatus() {
   // LOAD ORDERS
   // ===============================
 
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async (silent = false) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       setError('')
 
       const response = await api.getMyOrders()
@@ -241,12 +243,18 @@ export default function DeliveryStatus() {
       console.error('Failed to load orders:', err)
       setError(err.message || 'Failed to load your orders.')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     loadOrders()
+
+    const interval = window.setInterval(() => {
+      loadOrders(true)
+    }, 15000)
+
+    return () => window.clearInterval(interval)
   }, [loadOrders])
 
   // ===============================
@@ -471,12 +479,6 @@ export default function DeliveryStatus() {
           </div>
         )}
 
-        <h3>No current orders</h3>
-
-<p style={{ color: '#777', fontSize: '14px' }}>
-  You have no active orders. Completed and cancelled orders
-  can be viewed in your Order History.
-</p>
         {!loading && !error && activeOrders.length === 0 && (
           <div
             style={{
@@ -490,10 +492,10 @@ export default function DeliveryStatus() {
               💧
             </div>
 
-            <h3>No orders yet</h3>
+            <h3>No current orders</h3>
 
             <p style={{ color: '#777', fontSize: '14px' }}>
-              Your orders will appear here after you place an order.
+              Completed and cancelled orders can be viewed in your Order History.
             </p>
 
             <button

@@ -1,4 +1,12 @@
 
+import {
+  findDemoAccount,
+  getDemoToken,
+  getDemoUserFromToken,
+  isDemoToken,
+  requestDemoApi,
+} from './demoApi.js'
+
 /**
  * API layer.
  * Real backend authentication, registration, email verification,
@@ -7,21 +15,62 @@
  * and customer notifications.
  */
 
-const API_BASE_URL = 'http://localhost:5181/api'
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  'http://localhost:5181/api'
+).replace(/\/+$/, '')
 
-const USERS_KEY = 'aquatrack_mock_users'
 const TOKEN_KEY = 'aquatrack_token'
-const MOCK_CODE = '123456'
-const MOCK_TOKEN_PREFIX = 'aquatrack-mock-token'
+const DEMO_AUTH_ENABLED =
+  import.meta.env.DEV && import.meta.env.VITE_DEMO_AUTH !== 'false'
 
-const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms))
+class ApiRequestError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'ApiRequestError'
+    this.status = status
+  }
+}
+
+function isBackendUnavailable(error) {
+  return error instanceof TypeError || error.status >= 500
+}
+
+export function getBackendAssetUrl(path) {
+  if (!path) return ''
+
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/i, '')
+  return `${backendBaseUrl}${path.startsWith('/') ? path : `/${path}`}`
+}
 
 // ===============================
 // API HELPER
 // ===============================
 
 async function apiRequest(endpoint, options = {}) {
-  const token = sessionStorage.getItem(TOKEN_KEY)
+  const isLoginRequest =
+    endpoint === '/Auth/login' &&
+    (options.method || 'GET').toUpperCase() === 'POST'
+  const token = isLoginRequest ? null : sessionStorage.getItem(TOKEN_KEY)
+
+  if (!isLoginRequest && isDemoToken(token)) {
+    if (!DEMO_AUTH_ENABLED) {
+      throw new Error('Demo authentication is disabled.')
+    }
+
+    const user = getDemoUserFromToken(token)
+    if (!user) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      throw new Error('Demo session is invalid. Please log in again.')
+    }
+
+    return await requestDemoApi(endpoint, options, user)
+  }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
@@ -35,11 +84,22 @@ async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new Error(
+    throw new ApiRequestError(
       data?.message ||
       data?.title ||
-      `Request failed (${response.status})`
+      `Request failed (${response.status})`,
+      response.status
     )
+  }
+
+  return data
+}
+
+async function apiArrayRequest(endpoint, options = {}) {
+  const data = await apiRequest(endpoint, options)
+
+  if (!Array.isArray(data)) {
+    throw new Error(`Unexpected response from ${endpoint}.`)
   }
 
   return data
@@ -71,25 +131,7 @@ function formatUser(profile) {
 // ===============================
 
 export async function getProfile() {
-  const token = sessionStorage.getItem(TOKEN_KEY)
-
-  if (!token) {
-    throw new Error('You are not logged in.')
-  }
-
-  const response = await fetch(`${API_BASE_URL}/Profile/me`, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to load profile.')
-  }
-
-  return await response.json()
+  return await apiRequest('/Profile/me', { method: 'GET' })
 }
 
 // ===============================
@@ -97,6 +139,7 @@ export async function getProfile() {
 // ===============================
 
 export async function login(email, password) {
+  const demoUser = findDemoAccount(email, password)
   try {
     const response = await apiRequest('/Auth/login', {
       method: 'POST',
@@ -121,35 +164,15 @@ export async function login(email, password) {
   } catch (error) {
     sessionStorage.removeItem(TOKEN_KEY)
 
-    const backendUnavailable =
-      error instanceof TypeError ||
-      /failed to fetch|networkerror|load failed/i.test(error.message || '')
+    const canUseDemoFallback =
+      isBackendUnavailable(error) || error.status === 401
 
-    if (backendUnavailable) {
-      const mockUser = readUsers().find(
-        (user) =>
-          user.email.toLowerCase() === email.trim().toLowerCase() &&
-          user.password === password
-      )
-
-      if (mockUser) {
-        const token = `${MOCK_TOKEN_PREFIX}:${mockUser.id}`
-        sessionStorage.setItem(TOKEN_KEY, token)
-
-        return {
-          token,
-          user: {
-            id: mockUser.id,
-            name: mockUser.name,
-            fullName: mockUser.name,
-            email: mockUser.email,
-            phoneNumber: mockUser.phoneNumber || '',
-            address: mockUser.address || '',
-            licenseNumber: mockUser.licenseNumber || '',
-            isActive: true,
-            role: mockUser.role,
-          },
-        }
+    if (DEMO_AUTH_ENABLED && demoUser && canUseDemoFallback) {
+      const token = getDemoToken(demoUser)
+      sessionStorage.setItem(TOKEN_KEY, token)
+      return {
+        token,
+        user: formatUser(demoUser),
       }
     }
 
@@ -166,28 +189,6 @@ export async function restoreSession() {
 
   if (!token) {
     return null
-  }
-
-  if (token.startsWith(MOCK_TOKEN_PREFIX)) {
-    const mockUserId = token.slice(`${MOCK_TOKEN_PREFIX}:`.length)
-    const mockUser = readUsers().find((user) => String(user.id) === String(mockUserId))
-
-    if (!mockUser) {
-      sessionStorage.removeItem(TOKEN_KEY)
-      return null
-    }
-
-    return {
-      id: mockUser.id,
-      name: mockUser.name,
-      fullName: mockUser.name,
-      email: mockUser.email,
-      phoneNumber: mockUser.phoneNumber || '',
-      address: mockUser.address || '',
-      licenseNumber: mockUser.licenseNumber || '',
-      isActive: true,
-      role: mockUser.role,
-    }
   }
 
   try {
@@ -208,134 +209,18 @@ export async function logout() {
 }
 
 // ===============================
-// MOCK DATA (TEMPORARY)
-// ===============================
-
-const seedUsers = [
-  {
-    id: 1,
-    name: 'Ivan Santos',
-    email: 'ivan@example.com',
-    password: 'Password123',
-    role: 'customer',
-  },
-  {
-    id: 2,
-    name: 'Mccoy Rider',
-    email: 'mccoy@example.com',
-    password: 'Password123',
-    role: 'rider',
-    phoneNumber: '09123456789',
-    licenseNumber: 'N02-12-345678',
-    address: '',
-  },
-  {
-    id: 3,
-    name: 'Admin',
-    email: 'admin@aquatrack.ph',
-    password: 'Admin123',
-    role: 'admin',
-  },
-]
-
-function readUsers() {
-  try {
-    const raw = localStorage.getItem(USERS_KEY)
-
-    if (raw) {
-      const users = JSON.parse(raw)
-
-      const seededEmails = new Set(
-        seedUsers.map((user) => user.email.toLowerCase())
-      )
-
-      const seededAccounts = seedUsers.map(
-        (seed) =>
-          users.find(
-            (user) =>
-              user.email.toLowerCase() === seed.email.toLowerCase()
-          ) || seed
-      )
-
-      const additionalUsers = users.filter(
-        (user) => !seededEmails.has(user.email.toLowerCase())
-      )
-
-      const mergedUsers = [...seededAccounts, ...additionalUsers]
-
-      if (mergedUsers.length !== users.length) {
-        writeUsers(mergedUsers)
-      }
-
-      return mergedUsers
-    }
-  } catch (error) {
-    console.error('Could not restore saved demo accounts.', error)
-  }
-
-  localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-  return seedUsers
-}
-
-const writeUsers = (users) =>
-  localStorage.setItem(USERS_KEY, JSON.stringify(users))
-
-const publicUser = ({ password, ...rest }) => rest
-
-export const MOCK_VERIFICATION_CODE = MOCK_CODE
-
-
-// ===============================
 // UPDATE RIDER PROFILE - REAL BACKEND
 // ===============================
 
-export async function updateRiderProfile(userId, profile) {
+export async function updateRiderProfile(profile) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
   if (!token) {
     throw new Error('You are not logged in. Please login again.')
   }
 
-  if (token.startsWith(MOCK_TOKEN_PREFIX)) {
-    await delay(300)
-
-    const users = readUsers()
-    const index = users.findIndex((user) => String(user.id) === String(userId))
-
-    if (index === -1) {
-      throw new Error('Unable to find the rider account.')
-    }
-
-    users[index] = {
-      ...users[index],
-      name: profile.fullName,
-      phoneNumber: profile.phoneNumber,
-      address: profile.address || '',
-      licenseNumber: profile.licenseNumber,
-    }
-
-    writeUsers(users)
-
-    const updatedUser = users[index]
-    return {
-      id: updatedUser.id,
-      name: updatedUser.name,
-      fullName: updatedUser.name,
-      email: updatedUser.email,
-      phoneNumber: updatedUser.phoneNumber || '',
-      address: updatedUser.address || '',
-      licenseNumber: updatedUser.licenseNumber || '',
-      isActive: true,
-      role: updatedUser.role,
-    }
-  }
-
-  const response = await fetch(`${API_BASE_URL}/Profile/me`, {
+  const response = await apiRequest('/Profile/me', {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
     body: JSON.stringify({
       fullName: profile.fullName,
       phoneNumber: profile.phoneNumber,
@@ -344,14 +229,7 @@ export async function updateRiderProfile(userId, profile) {
     }),
   })
 
-  if (!response.ok) {
-    const error = await response.text()
-    throw new Error(error || 'Failed to update Rider profile.')
-  }
-
-  const updatedProfile = await response.json()
-
-  return formatUser(updatedProfile)
+  return formatUser(response)
 }
 
 // ===============================
@@ -572,12 +450,8 @@ export async function updateProfile(email, updates) {
     .filter(Boolean)
     .join(', ')
 
-  const response = await fetch(`${API_BASE_URL}/Profile/me`, {
+  const result = await apiRequest('/Profile/me', {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
     body: JSON.stringify({
       fullName: updates.fullName,
       phoneNumber: updates.mobileNumber,
@@ -585,14 +459,9 @@ export async function updateProfile(email, updates) {
     }),
   })
 
-  if (!response.ok) {
-    const error = await response.text()
-    throw new Error(error || 'Failed to update profile.')
-  }
-
   return {
     updated: true,
-    data: await response.json(),
+    data: result,
   }
 }
 
@@ -623,7 +492,7 @@ export async function createOrder(orderData) {
 // ===============================
 
 export async function getMyOrders() {
-  return await apiRequest('/Orders/my-orders', {
+  return await apiArrayRequest('/Orders/my-orders', {
     method: 'GET',
   })
 }
@@ -634,7 +503,7 @@ export async function getMyOrders() {
 // ===============================
 
 export async function getAllOrders() {
-  return await apiRequest('/Orders/all', {
+  return await apiArrayRequest('/Orders/all', {
     method: 'GET',
   })
 }
@@ -693,7 +562,7 @@ export async function cancelOrder(orderId) {
 // ===============================
 
 export async function getNotifications() {
-  return await apiRequest('/Notifications', {
+  return await apiArrayRequest('/Notifications', {
     method: 'GET',
   })
 }
@@ -715,37 +584,109 @@ export async function confirmPickup(orderId) {
 }
 
 // ===============================
-// VERIFY RESET CODE (MOCK)
-// ===============================
-
-export async function verifyResetCode(email, code) {
-  await delay()
-
-  const exists = readUsers().some(
-    (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-  )
-
-  if (!exists || code !== MOCK_CODE) {
-    throw new Error('The verification code is incorrect or expired.')
-  }
-
-  return { verified: true }
-}
-
-// ===============================
-// CUSTOMER ORDER (MOCK)
+// CUSTOMER ORDER - CURRENT ACTIVE ORDER
 // ===============================
 
 export async function getCurrentOrder() {
-  await delay(400)
+  const orders = await getMyOrders()
+  const activeStatuses = new Set([
+    'pending',
+    'processing',
+    'preparing',
+    'ready for pickup',
+    'out for delivery',
+  ])
+  const order = orders.find((item) =>
+    activeStatuses.has(
+      String(item.status ?? item.Status ?? '').toLowerCase()
+    )
+  )
+
+  if (!order) return null
+
+  const gallons = order.gallons ?? order.Gallons ?? 0
+  const orderType = order.orderType ?? order.OrderType ?? 'Delivery'
 
   return {
-    id: 1024,
-    status: 'Processing',
-    items: '2 × 10 Gallon refills',
-    expected: 'Today, 3:00 PM',
-    step: 2,
+    id: order.orderId ?? order.OrderId,
+    status: order.status ?? order.Status ?? 'Pending',
+    orderType,
+    items: `${gallons} gallon${Number(gallons) === 1 ? '' : 's'} · ${orderType}`,
+    orderDate: order.orderDate ?? order.OrderDate ?? null,
   }
+}
+
+export function mapOrderToReceipt(order) {
+  const orderId =
+    order.orderId ?? order.OrderId ?? order.id ?? order.Id
+  const gallons = Number(
+    order.gallons ?? order.Gallons ?? order.quantity ?? order.Quantity ?? 0
+  )
+  const totalAmount = Number(
+    order.totalAmount ?? order.TotalAmount ?? order.amount ?? order.Amount ?? 0
+  )
+  const subtotal = Number(
+    order.subtotal ?? order.Subtotal ?? gallons * 25
+  )
+  const deliveryFee = Number(
+    order.deliveryFee ??
+    order.DeliveryFee ??
+    Math.max(totalAmount - subtotal, 0)
+  )
+  const sourceItems = order.items ?? order.Items
+  const items = Array.isArray(sourceItems) && sourceItems.length
+    ? sourceItems.map((item) => ({
+        productName:
+          item.productName ?? item.ProductName ?? 'Drinking water refill',
+        quantity: Number(item.quantity ?? item.Quantity ?? gallons),
+        unit: item.unit ?? item.Unit ?? 'gallon',
+        unitPrice: Number(item.unitPrice ?? item.UnitPrice ?? 25),
+        lineTotal: Number(
+          item.lineTotal ??
+          item.LineTotal ??
+          Number(item.quantity ?? item.Quantity ?? gallons) *
+            Number(item.unitPrice ?? item.UnitPrice ?? 25)
+        ),
+      }))
+    : [
+        {
+          productName: 'Drinking water refill',
+          quantity: gallons,
+          unit: 'gallon',
+          unitPrice: 25,
+          lineTotal: subtotal,
+        },
+      ]
+
+  return {
+    id: String(orderId ?? ''),
+    receiptNumber: String(
+      order.receiptNumber ??
+      order.ReceiptNumber ??
+      `Order #${orderId ?? ''}`
+    ),
+    orderDate: String(
+      order.orderDate ??
+      order.OrderDate ??
+      order.date ??
+      order.Date ??
+      ''
+    ),
+    items,
+    subtotal,
+    deliveryFee,
+    totalAmount,
+    paymentStatus:
+      order.paymentStatus ??
+      order.PaymentStatus ??
+      'Not Required',
+  }
+}
+
+// Receipt history is derived from the authenticated customer's orders.
+export async function getMyReceipts() {
+  const orders = await getMyOrders()
+  return orders.map(mapOrderToReceipt)
 }
 
 
@@ -762,6 +703,11 @@ function formatRiderOrder(order) {
       status: 'pending',
       statusClass: 'pending',
       statusLabel: 'Pending',
+    },
+    processing: {
+      status: 'preparing',
+      statusClass: 'preparing',
+      statusLabel: 'Preparing',
     },
     preparing: {
       status: 'preparing',
@@ -821,11 +767,11 @@ function formatRiderOrder(order) {
 
 // GET all orders assigned to the logged-in Rider.
 export async function getRiderAllOrders() {
-  const orders = await apiRequest('/Orders/rider/my-orders', {
+  const orders = await apiArrayRequest('/Orders/rider/my-orders', {
     method: 'GET',
   })
 
-  return (Array.isArray(orders) ? orders : []).map(formatRiderOrder)
+  return orders.map(formatRiderOrder)
 }
 
 // GET one assigned order.
@@ -884,6 +830,10 @@ export async function markRiderOrderDelivered(orderId) {
 // ===============================
 
 export async function getPaymentSettings() {
+  if (isDemoToken(sessionStorage.getItem(TOKEN_KEY))) {
+    return null
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/PaymentSettings`, {
       method: 'GET',
@@ -933,6 +883,9 @@ export async function updatePaymentSettings({
 
   if (!token) {
     throw new Error('You are not logged in. Please login again.')
+  }
+  if (isDemoToken(token)) {
+    throw new Error('Payment settings cannot be changed in demo mode.')
   }
 
   if (!gCashAccountName?.trim()) {
@@ -1098,8 +1051,8 @@ export async function getAdminCustomerOrders(customerId) {
 export async function uploadProfilePicture(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token || token.startsWith(MOCK_TOKEN_PREFIX)) {
-    throw new Error('Please log in using your real administrator account.')
+  if (!token || isDemoToken(token)) {
+    throw new Error('Please log in using your administrator account.')
   }
 
   if (!file) {
@@ -1133,13 +1086,7 @@ export async function uploadProfilePicture(file) {
 
 // Convert the backend image path into a browser-accessible URL.
 export function getProfilePictureUrl(path) {
-  if (!path) return ''
-
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-
-  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
+  return getBackendAssetUrl(path)
 }
 
 
@@ -1150,9 +1097,25 @@ export function getProfilePictureUrl(path) {
 // ===============================
 
 export async function getStoreSettings() {
-  return await apiRequest('/StoreSettings', {
-    method: 'GET',
-  })
+  try {
+    return await apiRequest('/StoreSettings', {
+      method: 'GET',
+    })
+  } catch (error) {
+    if (DEMO_AUTH_ENABLED && isBackendUnavailable(error)) {
+      return {
+        storeName: 'Kaya Mart',
+        address: '',
+        contactNumber: '',
+        email: '',
+        operatingHours: [],
+        logoPath: '',
+        updatedAt: null,
+      }
+    }
+
+    throw error
+  }
 }
 
 // ===============================
@@ -1192,8 +1155,8 @@ export async function updateStoreOperatingHours(operatingHours) {
 export async function uploadStoreLogo(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token || token.startsWith(MOCK_TOKEN_PREFIX)) {
-    throw new Error('Please log in using your real administrator account.')
+  if (!token || isDemoToken(token)) {
+    throw new Error('Please log in using your administrator account.')
   }
 
   if (!file) {
@@ -1230,11 +1193,5 @@ export async function uploadStoreLogo(file) {
 // ===============================
 
 export function getStoreLogoUrl(path) {
-  if (!path) return ''
-
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-
-  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
+  return getBackendAssetUrl(path)
 }

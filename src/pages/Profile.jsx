@@ -2,13 +2,17 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import ReceiptHistoryCard from '../components/ReceiptHistoryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { getProfile } from '../services/api.js'
+import { getMyReceipts, getProfile } from '../services/api.js'
 
 export default function Profile() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [profile, setProfile] = useState(null)
+  const [receipts, setReceipts] = useState([])
+  const [receiptLoading, setReceiptLoading] = useState(true)
+  const [receiptError, setReceiptError] = useState('')
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -21,6 +25,23 @@ export default function Profile() {
     }
 
     loadProfile()
+  }, [])
+
+  const loadReceipts = async () => {
+    try {
+      setReceiptLoading(true)
+      setReceiptError('')
+      setReceipts(await getMyReceipts())
+    } catch (error) {
+      console.error('Failed to load receipt history:', error)
+      setReceiptError(error.message || 'Unable to load receipt history.')
+    } finally {
+      setReceiptLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadReceipts()
   }, [])
 
   const handleLogout = async () => {
@@ -163,6 +184,13 @@ export default function Profile() {
 
                 <Icon name="chevron-right" size={18} color="#cbd5e1" />
               </button>
+
+              <ReceiptHistoryCard
+                receipts={receipts}
+                loading={receiptLoading}
+                error={receiptError}
+                onRetry={loadReceipts}
+              />
             </section>
 
           </div>

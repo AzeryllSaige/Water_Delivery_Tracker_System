@@ -5,12 +5,11 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import * as api from '../services/api.js'
 
-const BACKEND_URL = 'http://localhost:5181'
-
 export default function NewOrder() {
   const navigate = useNavigate()
 
   const [gallons, setGallons] = useState(14)
+  const [gallonsInput, setGallonsInput] = useState('14')
   const [coordinates, setCoordinates] = useState(null)
   const [orderType, setOrderType] = useState('Delivery')
   const [address, setAddress] = useState('')
@@ -25,6 +24,40 @@ export default function NewOrder() {
   const [gcashSettings, setGcashSettings] = useState(null)
   const [loadingGcashSettings, setLoadingGcashSettings] = useState(true)
   const [gcashSettingsError, setGcashSettingsError] = useState('')
+
+  const updateGallons = (value) => {
+    const parsedGallons = Number(value)
+    if (!Number.isInteger(parsedGallons)) return
+
+    const nextGallons = Math.min(100, Math.max(2, parsedGallons))
+    setGallons(nextGallons)
+    setGallonsInput(String(nextGallons))
+  }
+
+  const handleGallonsInputChange = (event) => {
+    const value = event.target.value
+    setGallonsInput(value)
+
+    const parsedGallons = Number(value)
+    if (
+      value !== '' &&
+      Number.isInteger(parsedGallons) &&
+      parsedGallons >= 2 &&
+      parsedGallons <= 100
+    ) {
+      setGallons(parsedGallons)
+    }
+  }
+
+  const commitGallonsInput = () => {
+    const parsedGallons = Number(gallonsInput)
+    const nextGallons =
+      gallonsInput !== '' && Number.isInteger(parsedGallons)
+        ? Math.min(100, Math.max(2, parsedGallons))
+        : gallons
+
+    updateGallons(nextGallons)
+  }
 
   const pricePerGallon = 25
   const deliveryFee = orderType === 'Delivery' ? 30 : 0
@@ -62,13 +95,9 @@ export default function NewOrder() {
   }, [])
 
   // GCASH QR IMAGE URL
-  const gcashQrUrl = gcashSettings?.qrCodeImagePath
-    ? `${BACKEND_URL}${
-        gcashSettings.qrCodeImagePath.startsWith('/')
-          ? ''
-          : '/'
-      }${gcashSettings.qrCodeImagePath}`
-    : ''
+  const gcashQrUrl = api.getBackendAssetUrl(
+    gcashSettings?.qrCodeImagePath
+  )
 
   const gcashAccountName =
     gcashSettings?.gCashAccountName || ''
@@ -185,14 +214,15 @@ export default function NewOrder() {
       const newOrder = {
         id: savedOrder.orderId,
         orderId: savedOrder.orderId,
-        quantity: savedOrder.gallons,
-        gallons: savedOrder.gallons,
-        totalGallons: savedOrder.gallons,
-        totalVolume: `${savedOrder.gallons} Gallons`,
+        quantity: savedOrder.gallons ?? gallons,
+        gallons: savedOrder.gallons ?? gallons,
+        totalGallons: savedOrder.gallons ?? gallons,
+        totalVolume: `${savedOrder.gallons ?? gallons} Gallons`,
         totalAmount: savedOrder.totalAmount,
         paymentMethod: savedOrder.paymentMethod,
         orderType: savedOrder.orderType,
         address: savedOrder.address,
+        paymentStatus: savedOrder.paymentStatus,
 
         gcashRef:
           paymentMethod === 'GCash'
@@ -257,9 +287,7 @@ export default function NewOrder() {
                 <button
                   type="button"
                   className="qty-btn qty-btn-minus"
-                  onClick={() =>
-                    setGallons((value) => Math.max(2, value - 1))
-                  }
+                  onClick={() => updateGallons(gallons - 1)}
                   disabled={gallons === 2 || submitting}
                   aria-label="Decrease refill quantity"
                 >
@@ -267,16 +295,24 @@ export default function NewOrder() {
                 </button>
 
                 <div className="qty-display">
-                  <strong>{gallons}</strong>
+                  <input
+                    type="number"
+                    min="2"
+                    max="100"
+                    step="1"
+                    value={gallonsInput}
+                    onChange={handleGallonsInputChange}
+                    onBlur={commitGallonsInput}
+                    aria-label="Refill quantity in gallons"
+                    disabled={submitting}
+                  />
                   <span>gallons</span>
                 </div>
 
                 <button
                   type="button"
                   className="qty-btn qty-btn-plus"
-                  onClick={() =>
-                    setGallons((value) => Math.min(100, value + 1))
-                  }
+                  onClick={() => updateGallons(gallons + 1)}
                   disabled={gallons === 100 || submitting}
                   aria-label="Increase refill quantity"
                 >
@@ -290,8 +326,8 @@ export default function NewOrder() {
                 max="100"
                 step="1"
                 value={gallons}
-                aria-label="Refill quantity in gallons"
-                onChange={(e) => setGallons(Number(e.target.value))}
+                aria-label="Refill quantity slider"
+                onChange={(e) => updateGallons(e.target.value)}
                 className="qty-slider"
                 disabled={submitting}
               />

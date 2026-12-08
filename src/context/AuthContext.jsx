@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
       throw new Error('Sign in before updating your profile.')
     }
 
-    const updatedUser = await api.updateRiderProfile(user.id, profile)
+    const updatedUser = await api.updateRiderProfile(profile)
     setUser(updatedUser)
     return updatedUser
   }, [user])

@@ -10,12 +10,14 @@ import {
 } from 'react'
 
 import { getAdminCustomers } from '../services/api.js'
+import { useAuth } from './AuthContext.jsx'
 
 const AdminCustomersContext = createContext(null)
 
 const REFRESH_INTERVAL = 1000
 
 export function AdminCustomersProvider({ children }) {
+  const { user, loading: authLoading } = useAuth()
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -105,17 +107,27 @@ export function AdminCustomersProvider({ children }) {
 
   // Initial customer load
   useEffect(() => {
+    if (authLoading) return
+    if (user?.role !== 'admin') {
+      setCustomers([])
+      setError('')
+      setLoading(false)
+      return
+    }
+
     fetchCustomers()
-  }, [fetchCustomers])
+  }, [authLoading, user?.role, fetchCustomers])
 
   // Automatically refresh customers every 1 second
   useEffect(() => {
+    if (authLoading || user?.role !== 'admin') return
+
     const interval = setInterval(() => {
       fetchCustomers(false)
     }, REFRESH_INTERVAL)
 
     return () => clearInterval(interval)
-  }, [fetchCustomers])
+  }, [authLoading, user?.role, fetchCustomers])
 
   const value = useMemo(
     () => ({

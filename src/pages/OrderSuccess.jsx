@@ -1,12 +1,19 @@
 
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import ReceiptView from '../components/ReceiptView.jsx';
+import { mapOrderToReceipt } from '../services/api.js';
 
 export default function OrderSuccess() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   const order = location.state?.order || {};
   const rawOrderId = order.id || order.orderId || location.state?.orderId;
+  const receipt = rawOrderId
+    ? mapOrderToReceipt({ ...order, orderId: rawOrderId })
+    : null;
 
   const orderId = rawOrderId
     ? String(rawOrderId).startsWith('#AQ-')
@@ -124,6 +131,7 @@ export default function OrderSuccess() {
 
           <button
             className="btn-track"
+            type="button"
             onClick={() =>
               navigate('/orders', {
                 state: {
@@ -136,8 +144,19 @@ export default function OrderSuccess() {
             Track Your Order
           </button>
 
+          {receipt && (
+            <button
+              className="btn-track"
+              type="button"
+              onClick={() => setReceiptOpen(true)}
+            >
+              View Receipt
+            </button>
+          )}
+
           <button
             className="btn-another"
+            type="button"
             onClick={() => navigate('/orders/new')}
           >
             Make Another Order
@@ -145,6 +164,12 @@ export default function OrderSuccess() {
 
         </div>
       </div>
+      {receiptOpen && receipt && (
+        <ReceiptView
+          receipt={receipt}
+          onClose={() => setReceiptOpen(false)}
+        />
+      )}
     </div>
   );
 }

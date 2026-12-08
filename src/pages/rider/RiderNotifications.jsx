@@ -1,123 +1,176 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useState } from 'react'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
+import * as api from '../../services/api.js'
+
+function formatTime(date) {
+  const parsedDate = new Date(date)
+  return Number.isNaN(parsedDate.getTime())
+    ? 'Date unavailable'
+    : parsedDate.toLocaleString()
+}
 
 export default function RiderNotifications() {
-  // Mock notifications data
-  const mockNotifications = [
-    {
-      id: 1,
-      type: 'order',
-      title: 'New Order Assigned',
-      message: 'Order #WD-2024-0156 assigned to you. Pickup at AquaPure Station.',
-      time: '2 min ago',
-      read: false
-    },
-    {
-      id: 2,
-      type: 'delivery',
-      title: 'Delivery Completed',
-      message: 'Order #WD-2024-0142 delivered successfully. +₱150 earned.',
-      time: '15 min ago',
-      read: true
-    },
-    {
-      id: 3,
-      type: 'warning',
-      title: 'Low Balance Alert',
-      message: 'Your wallet balance is below ₱500. Top up to continue receiving orders.',
-      time: '1 hour ago',
-      read: false
-    },
-    {
-      id: 4,
-      type: 'system',
-      title: 'App Update Available',
-      message: 'Version 2.4.1 is now available with bug fixes and performance improvements.',
-      time: '3 hours ago',
-      read: true
-    },
-    {
-      id: 5,
-      type: 'order',
-      title: 'Order Cancelled',
-      message: 'Order #WD-2024-0138 was cancelled by customer. No penalty applied.',
-      time: '5 hours ago',
-      read: true
+  const [notifications, setNotifications] = useState([])
+  const [activeDelivery, setActiveDelivery] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  async function loadNotifications() {
+    try {
+      setLoading(true)
+      setError('')
+
+      const [notificationData, delivery] = await Promise.all([
+        api.getNotifications(),
+        api.getRiderActiveDelivery(),
+      ])
+
+      setNotifications(
+        (Array.isArray(notificationData) ? notificationData : []).map(
+          (item) => ({
+            id: item.notificationId ?? item.NotificationId,
+            type: item.type ?? item.Type ?? '',
+            title: item.title ?? item.Title ?? 'Notification',
+            message: item.message ?? item.Message ?? '',
+            time: formatTime(item.createdAt ?? item.CreatedAt),
+            read: item.isRead ?? item.IsRead ?? false,
+          })
+        )
+      )
+      setActiveDelivery(delivery)
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load rider notifications.')
+    } finally {
+      setLoading(false)
     }
-  ]
-
-  const [notifications, setNotifications] = useState(mockNotifications)
-
-  const handleClearAll = () => {
-    setNotifications([])
   }
+
+  useEffect(() => {
+    loadNotifications()
+  }, [])
+
+  async function handleMarkRead(notification) {
+    if (notification.read) return
+
+    try {
+      await api.markNotificationAsRead(notification.id)
+      setNotifications((previous) =>
+        previous.map((item) =>
+          item.id === notification.id ? { ...item, read: true } : item
+        )
+      )
+    } catch (readError) {
+      setError(readError.message || 'Unable to update notification.')
+    }
+  }
+
+  async function handleMarkAllRead() {
+    const unread = notifications.filter((notification) => !notification.read)
+
+    try {
+      await Promise.all(
+        unread.map((notification) =>
+          api.markNotificationAsRead(notification.id)
+        )
+      )
+      await loadNotifications()
+    } catch (readError) {
+      setError(readError.message || 'Unable to update notifications.')
+      await loadNotifications()
+    }
+  }
+
+  const unreadCount = notifications.filter(
+    (notification) => !notification.read
+  ).length
 
   return (
     <div className="screen with-nav">
       <StatusBar />
 
-      {/* Header with gradient background */}
       <header className="rider-notifications-header">
         <Link to="/rider" className="back-btn">
           <Icon name="chevron-left" size={20} color="#fff" />
         </Link>
         <h1 className="profile-title">Notifications</h1>
-        {notifications.some(n => !n.read) && (
-          <button className="clear-all-btn" onClick={handleClearAll}>
-            Clear All
+        {unreadCount > 0 && (
+          <button className="clear-all-btn" onClick={handleMarkAllRead}>
+            Mark all read
           </button>
         )}
       </header>
 
-      {/* Content */}
       <main className="notifications-content">
-        {/* Track Banner */}
         <div className="track-banner">
           <div className="track-banner-text">
             <span className="track-banner-title">Track your active delivery</span>
-            <span className="track-banner-sub">Order #WD-2024-0156 · Out for delivery</span>
+            <span className="track-banner-sub">
+              {activeDelivery
+                ? `Order #${activeDelivery.id} · ${activeDelivery.statusLabel}`
+                : 'No active deliveries assigned'}
+            </span>
           </div>
-          <Link to="/rider/orders" className="track-banner-btn">View orders</Link>
+          <Link to="/rider/orders" className="track-banner-btn">
+            View orders
+          </Link>
         </div>
 
-        {/* Notifications List */}
         <div className="notifications-list">
-          {notifications.length === 0 ? (
+          {loading ? (
+            <div className="empty-state">
+              <p className="empty-text">Loading notifications...</p>
+            </div>
+          ) : error ? (
+            <div className="empty-state" role="alert">
+              <p className="empty-text">{error}</p>
+              <button onClick={loadNotifications}>Try again</button>
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="empty-state">
               <Icon name="bell" size={48} color="#cbd5e1" />
               <p className="empty-text">No notifications</p>
               <p className="empty-sub">You're all caught up!</p>
             </div>
           ) : (
-            notifications.map((notification) => (
-              <div key={notification.id} className={`notification-card ${!notification.read ? 'unread' : ''}`}>
-                <div className={`notification-icon ${notification.type === 'warning' ? 'warning' : ''}`}>
-                  <Icon
-                    name={
-                      notification.type === 'order' ? 'cart' :
-                      notification.type === 'delivery' ? 'check' :
-                      notification.type === 'warning' ? 'info' :
-                      'bell'
+            notifications.map((notification) => {
+              const type = notification.type.toLowerCase()
+              const icon =
+                type === 'order'
+                  ? 'cart'
+                  : type === 'delivery'
+                    ? 'check'
+                    : type === 'payment'
+                      ? 'wallet'
+                      : 'bell'
+
+              return (
+                <div
+                  key={notification.id}
+                  className={`notification-card ${notification.read ? '' : 'unread'}`}
+                  onClick={() => handleMarkRead(notification)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      handleMarkRead(notification)
                     }
-                    size={20}
-                    color={
-                      notification.type === 'order' ? '#0b7aad' :
-                      notification.type === 'delivery' ? '#00a896' :
-                      notification.type === 'warning' ? '#f59e0b' :
-                      '#0b7aad'
-                    }
-                  />
+                  }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="notification-icon">
+                    <Icon name={icon} size={20} color="#0b7aad" />
+                  </div>
+                  <span className="notification-text">
+                    <span className="notification-title">{notification.title}</span>
+                    <span className="notification-message">{notification.message}</span>
+                    <span className="notification-time">{notification.time}</span>
+                  </span>
                 </div>
-                <div className="notification-text">
-                  <span className="notification-title">{notification.title}</span>
-                  <span className="notification-message">{notification.message}</span>
-                  <span className="notification-time">{notification.time}</span>
-                </div>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       </main>

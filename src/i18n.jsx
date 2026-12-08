@@ -23,6 +23,29 @@ export const translations = {
     'Order History': 'Kasaysayan ng Order',
     'View All Orders': 'Tingnan Lahat ng Order',
     'View your previous and completed orders': 'Tingnan ang iyong nakaraang at natapos na mga order',
+    'Receipt History': 'Kasaysayan ng Resibo',
+    'Receipt': 'Resibo',
+    'Receipt number': 'Numero ng Resibo',
+    'Order date': 'Petsa ng Order',
+    'Paid': 'Bayad na',
+    'Search and view your order receipts': 'Hanapin at tingnan ang iyong mga resibo ng order',
+    'Search receipts by date': 'Maghanap ng mga resibo ayon sa petsa',
+    'Clear date': 'I-clear ang petsa',
+    'No receipts found for this date.': 'Walang nahanap na resibo sa petsang ito.',
+    'No receipts available.': 'Walang available na mga resibo.',
+    'Open receipt': 'Buksan ang resibo',
+    'items': 'mga item',
+    'Close': 'Isara',
+    'Subtotal': 'Subtotal',
+    'Delivery fee': 'Bayad sa paghahatid',
+    'Total': 'Kabuuan',
+    'Payment status': 'Status ng bayad',
+    'Print receipt': 'I-print ang resibo',
+    'Download receipt': 'I-download ang resibo',
+    'Item': 'Item',
+    'Qty': 'Dami',
+    'Unit price': 'Presyo bawat yunit',
+    'Line total': 'Kabuuan ng item',
     'Application settings': 'Mga Setting ng Aplikasyon',
     'Edit account': 'I-edit ang Account',
     'Name, Location, Contact Number': 'Pangalan, Lokasyon, Numero ng Kontak',
@@ -100,6 +123,29 @@ export const translations = {
     'Order History': 'Kasaysayan sa Order',
     'View All Orders': 'Tan-Awa Ang Tanang Order',
     'View your previous and completed orders': 'Tan-awa ang imong kanhi ug nahuman nga mga order',
+    'Receipt History': 'Kasaysayan sa Resibo',
+    'Receipt': 'Resibo',
+    'Receipt number': 'Numero sa Resibo',
+    'Order date': 'Petsa sa Order',
+    'Paid': 'Nabayran',
+    'Search and view your order receipts': 'Pangitaa ug tan-awa ang imong mga resibo sa order',
+    'Search receipts by date': 'Pangitaa ang mga resibo pinaagi sa petsa',
+    'Clear date': 'Hawani ang petsa',
+    'No receipts found for this date.': 'Walay nakitang resibo niining petsaha.',
+    'No receipts available.': 'Walay mga resibo nga anaa.',
+    'Open receipt': 'Ablihi ang resibo',
+    'items': 'ka item',
+    'Close': 'Sirad-i',
+    'Subtotal': 'Subtotal',
+    'Delivery fee': 'Bayad sa paghatud',
+    'Total': 'Kinatibuk-an',
+    'Payment status': 'Kahimtang sa bayad',
+    'Print receipt': 'I-print ang resibo',
+    'Download receipt': 'I-download ang resibo',
+    'Item': 'Item',
+    'Qty': 'Kadaghan',
+    'Unit price': 'Presyo matag yunit',
+    'Line total': 'Kinatibuk-ang kantidad sa item',
     'Application settings': 'Mga Setting sa Aplikasyon',
     'Edit account': 'Usba ang Account',
     'Name, Location, Contact Number': 'Pangalan, Lokasyon, Numero sa Kontak',
@@ -184,26 +230,59 @@ function applyTranslation(language) {
   while (walker.nextNode()) nodes.push(walker.currentNode)
 
   nodes.forEach((node) => {
-    if (!originalText.has(node)) originalText.set(node, node.textContent)
-    const original = originalText.get(node)
+    const currentText = node.textContent ?? ''
+    let textState = originalText.get(node)
+
+    if (!textState) {
+      textState = {
+        original: currentText,
+        translated: currentText,
+      }
+      originalText.set(node, textState)
+    } else if (currentText !== textState.translated) {
+      textState.original = currentText
+    }
+
+    const original = textState.original
     const value = translateText(original, normalized)
     if (node.textContent !== value) node.textContent = value
+    textState.translated = value
   })
 
   root.querySelectorAll('[placeholder], [aria-label], [title]').forEach((element) => {
-    if (!originalAttributes.has(element)) {
-      originalAttributes.set(element, {
-        placeholder: element.getAttribute('placeholder'),
-        'aria-label': element.getAttribute('aria-label'),
-        title: element.getAttribute('title'),
-      })
+    let attributeStates = originalAttributes.get(element)
+    if (!attributeStates) {
+      attributeStates = {}
+      originalAttributes.set(element, attributeStates)
     }
-    const originals = originalAttributes.get(element)
+
     ;['placeholder', 'aria-label', 'title'].forEach((attribute) => {
-      if (originals[attribute] != null) {
-        const value = translateText(originals[attribute], normalized)
-        if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value)
+      const currentValue = element.getAttribute(attribute)
+      let state = attributeStates[attribute]
+
+      if (!state) {
+        state = {
+          original: currentValue,
+          translated: currentValue,
+        }
+        attributeStates[attribute] = state
+      } else if (currentValue !== state.translated) {
+        state.original = currentValue
       }
+
+      const value =
+        state.original === null
+          ? null
+          : translateText(state.original, normalized)
+
+      if (currentValue !== value) {
+        if (value === null) {
+          element.removeAttribute(attribute)
+        } else {
+          element.setAttribute(attribute, value)
+        }
+      }
+      state.translated = value
     })
   })
 }

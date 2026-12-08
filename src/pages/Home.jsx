@@ -6,16 +6,12 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/api.js'
 
-const steps = [
-  { label: 'Received', state: 'done' },
-  { label: 'Preparing', state: 'current', n: 2 },
-  { label: 'Delivery', state: 'todo', n: 3 },
-]
-
 export default function Home() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [order, setOrder] = useState(null)
+  const [loadingOrder, setLoadingOrder] = useState(true)
+  const [orderError, setOrderError] = useState('')
 
   const firstName = user?.name?.split(' ')[0] || 'there'
   const hour = new Date().getHours()
@@ -27,9 +23,54 @@ export default function Home() {
         ? 'Good afternoon'
         : 'Good evening'
 
+  async function loadCurrentOrder(silent = false) {
+    if (!silent) setLoadingOrder(true)
+    setOrderError('')
+
+    try {
+      setOrder(await api.getCurrentOrder())
+    } catch (error) {
+      setOrderError(error.message || 'Unable to load your current order.')
+    } finally {
+      if (!silent) setLoadingOrder(false)
+    }
+  }
+
   useEffect(() => {
-    api.getCurrentOrder().then(setOrder).catch(() => setOrder(null))
+    loadCurrentOrder()
+
+    const interval = window.setInterval(() => {
+      loadCurrentOrder(true)
+    }, 15000)
+
+    return () => window.clearInterval(interval)
   }, [])
+
+  const normalizedStatus = String(order?.status || '').toLowerCase()
+  const currentStep = {
+    pending: 0,
+    processing: 1,
+    preparing: 1,
+    'ready for pickup': 2,
+    'out for delivery': 2,
+    delivered: 2,
+    'picked up': 2,
+    completed: 2,
+  }[normalizedStatus] ?? 0
+  const thirdStepLabel =
+    order?.orderType?.toLowerCase() === 'pickup' ? 'Pickup' : 'Delivery'
+  const steps = ['Received', 'Preparing', thirdStepLabel].map(
+    (label, index) => ({
+      label,
+      state:
+        index < currentStep
+          ? 'done'
+          : index === currentStep
+            ? 'current'
+            : 'todo',
+      n: index + 1,
+    })
+  )
 
   return (
     <div className="screen with-nav home-screen">
@@ -49,9 +90,21 @@ export default function Home() {
       </header>
 
       <main className="home-content">
-        {!order ? (
+        {loadingOrder ? (
           <div className="order-card">
             <span className="spinner dark" />
+          </div>
+        ) : orderError ? (
+          <div className="order-card">
+            <p>{orderError}</p>
+            <button type="button" onClick={loadCurrentOrder}>
+              Try again
+            </button>
+          </div>
+        ) : !order ? (
+          <div className="order-card">
+            <div className="order-card-title">No active orders</div>
+            <p>Your current delivery status will appear here.</p>
           </div>
         ) : (
           <button
@@ -67,9 +120,11 @@ export default function Home() {
             <div className="order-card-body">
               <div className="order-no">Order #{order.id}</div>
               <div className="order-meta">{order.items}</div>
-              <div className="order-meta">
-                Expected {order.expected}
-              </div>
+              {order.orderDate && (
+                <div className="order-meta">
+                  Placed {new Date(order.orderDate).toLocaleString()}
+                </div>
+              )}
             </div>
 
             <div className="mini-steps">

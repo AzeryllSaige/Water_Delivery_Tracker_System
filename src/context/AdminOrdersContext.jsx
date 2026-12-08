@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import * as api from '../services/api.js'
+import { useAuth } from './AuthContext.jsx'
 
 const allowedStatuses = [
   'Preparing',
@@ -128,6 +129,7 @@ function formatOrder(order) {
 const AdminOrdersContext = createContext(null)
 
 export function AdminOrdersProvider({ children }) {
+  const { user, loading: authLoading } = useAuth()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -218,19 +220,27 @@ export function AdminOrdersProvider({ children }) {
   }, [orderSound])
 
   useEffect(() => {
+    if (authLoading) return
+    if (user?.role !== 'admin') {
+      setOrders([])
+      setError('')
+      setLoading(false)
+      return
+    }
+
     refreshOrders()
-  }, [refreshOrders])
+  }, [authLoading, user?.role, refreshOrders])
 
   // AUTO-REFRESH EVERY 1 SECOND
   useEffect(() => {
-    if (!autoRefresh) return
+    if (authLoading || user?.role !== 'admin' || !autoRefresh) return
 
     const interval = setInterval(() => {
       refreshOrders()
     }, REFRESH_INTERVAL)
 
     return () => clearInterval(interval)
-  }, [autoRefresh, refreshOrders])
+  }, [authLoading, autoRefresh, user?.role, refreshOrders])
 
   const updateOrderStatus = useCallback(
     async (orderId, status) => {
