@@ -1,0 +1,114 @@
+
+/* AQUATRACK CONFIRMATION MODAL */
+
+.ds-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.ds-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: dsDialogAppear 0.2s ease-out;
+}
+
+.ds-dialog-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.ds-dialog-icon.success {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ds-dialog-icon.error,
+.ds-dialog-icon.cancel {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.ds-dialog h2 {
+  margin: 0 0 10px;
+  color: #1f2937;
+  font-size: 21px;
+}
+
+.ds-dialog p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ds-dialog-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.ds-dialog-actions button {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ds-dialog-secondary {
+  border: 1px solid #dbe3ec;
+  background: #fff;
+  color: #475569;
+}
+
+.ds-dialog-primary {
+  border: 1px solid #0284c7;
+  background: #0284c7;
+  color: #fff;
+}
+
+.ds-dialog-primary.danger {
+  border-color: #dc2626;
+  background: #dc2626;
+}
+
+@keyframes dsDialogAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .ds-dialog {
+    padding: 24px 20px;
+  }
+
+  .ds-dialog-actions {
+    flex-direction: column-reverse;
+  }
+}

@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
-import mapPreview from '../../assets/rider-map/map-preview.png'
 import ActiveOrdersPanel from './ActiveOrdersPanel.jsx'
 import CompletedOrdersPanel from './CompletedOrdersPanel.jsx'
 import AllOrdersPanel from './AllOrdersPanel.jsx'
@@ -93,13 +92,6 @@ export default function RiderOrdersView() {
             <p className="preview-meta">
               {selectedOrder.location} · {selectedOrder.items} · <strong>{selectedOrder.time || selectedOrder.date}</strong>
             </p>
-            <div className="preview-map">
-              <img src={mapPreview} alt="" />
-              <div className="preview-eta">
-                <span><strong>ETA {selectedOrder.status === 'preparing' ? '10' : '12'} min</strong><small>2.4 km away</small></span>
-                <span className="preview-live"><i /> LIVE</span>
-              </div>
-            </div>
             <div className={`preview-actions ${selectedOrder.status === 'preparing' ? 'single' : ''}`}>
               <button
                 type="button"

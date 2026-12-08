@@ -20,6 +20,17 @@ export function AuthProvider({ children }) {
       })
   }, [])
 
+  // If any request comes back 401 (expired/revoked token), sign the user out.
+  useEffect(() => {
+    const handleExpired = () => setUser(null)
+
+    window.addEventListener(api.AUTH_EXPIRED_EVENT, handleExpired)
+
+    return () => {
+      window.removeEventListener(api.AUTH_EXPIRED_EVENT, handleExpired)
+    }
+  }, [])
+
   const login = useCallback(async (email, password) => {
     const { user } = await api.login(email, password)
     setUser(user)

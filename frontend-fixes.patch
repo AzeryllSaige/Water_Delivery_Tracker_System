@@ -1,0 +1,131 @@
+diff --git a/src/context/AdminOrdersContext.jsx b/src/context/AdminOrdersContext.jsx
+index cf35005..ddba98f 100644
+--- a/src/context/AdminOrdersContext.jsx
++++ b/src/context/AdminOrdersContext.jsx
+@@ -17,6 +17,8 @@ const allowedStatuses = [
+   'Ready for Pickup',
+   'Out for Delivery',
+   'Delivered',
++  'Picked Up',
++  'Cancelled',
+ ]
+ 
+ const allowedPaymentStatuses = [
+diff --git a/src/pages/AdminOrderDetails.jsx b/src/pages/AdminOrderDetails.jsx
+index 7a2238c..5894d4a 100644
+--- a/src/pages/AdminOrderDetails.jsx
++++ b/src/pages/AdminOrderDetails.jsx
+@@ -183,6 +183,16 @@ function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
+           description: 'Order is ready for customer pickup.',
+           icon: 'check',
+         },
++        {
++          status: 'Picked Up',
++          description: 'Customer has collected the order at the store.',
++          icon: 'package',
++        },
++        {
++          status: 'Cancelled',
++          description: 'Cancel this order. The customer will be notified.',
++          icon: 'info',
++        },
+       ]
+     : [
+         {
+@@ -200,6 +210,11 @@ function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
+           description: 'Order has been successfully delivered.',
+           icon: 'check',
+         },
++        {
++          status: 'Cancelled',
++          description: 'Cancel this order. The customer and rider will be notified.',
++          icon: 'info',
++        },
+       ]
+ 
+   const currentStatus = statusOptions.some(
+@@ -524,6 +539,18 @@ export default function AdminOrderDetails() {
+       blockedReasons['Out for Delivery'] || reason
+     blockedReasons.Delivered = blockedReasons.Delivered || reason
+     blockedReasons['Ready for Pickup'] = reason
++    blockedReasons['Picked Up'] = reason
++  }
++
++  // An order can only be finished from the step right before it.
++  if (!isPickup && order.status !== 'Out for Delivery') {
++    blockedReasons.Delivered =
++      blockedReasons.Delivered || 'Set Out for Delivery first.'
++  }
++
++  if (isPickup && order.status !== 'Ready for Pickup') {
++    blockedReasons['Picked Up'] =
++      blockedReasons['Picked Up'] || 'Set Ready for Pickup first.'
+   }
+ 
+   const hasDeliveryPin =
+diff --git a/src/services/api.js b/src/services/api.js
+index 988df9b..dadba93 100644
+--- a/src/services/api.js
++++ b/src/services/api.js
+@@ -54,6 +54,19 @@ async function apiRequest(endpoint, options = {}) {
+   return data
+ }
+ 
++// Read an error message from a failed response. The backend answers with JSON
++// like {"message": "..."}; showing the raw text would put braces on screen.
++async function readErrorMessage(response, fallback) {
++  const text = await response.text().catch(() => '')
++
++  try {
++    const data = JSON.parse(text)
++    return data?.message || data?.title || fallback
++  } catch {
++    return text || fallback
++  }
++}
++
+ // ===============================
+ // USER FORMAT
+ // ===============================
+@@ -360,8 +373,9 @@ export async function updateRiderProfile(userId, profile) {
+   })
+ 
+   if (!response.ok) {
+-    const error = await response.text()
+-    throw new Error(error || 'Failed to update Rider profile.')
++    throw new Error(
++      await readErrorMessage(response, 'Failed to update Rider profile.')
++    )
+   }
+ 
+   const updatedProfile = await response.json()
+@@ -601,8 +615,9 @@ export async function updateProfile(email, updates) {
+   })
+ 
+   if (!response.ok) {
+-    const error = await response.text()
+-    throw new Error(error || 'Failed to update profile.')
++    throw new Error(
++      await readErrorMessage(response, 'Failed to update profile.')
++    )
+   }
+ 
+   return {
+@@ -1011,17 +1026,6 @@ export async function updatePaymentSettings({
+ 
+     throw error
+   }
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-  
+ }
+ 
+ // ===============================

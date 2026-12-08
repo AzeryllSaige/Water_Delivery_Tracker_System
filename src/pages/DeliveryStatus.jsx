@@ -1,4 +1,4 @@
-
+import './DeliveryStatus.css'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
@@ -110,7 +110,6 @@ function OrderProgress({ status, isDelivery }) {
                 minWidth: 0,
               }}
             >
-              {/* CONNECTING LINE */}
               {index !== steps.length - 1 && (
                 <div
                   style={{
@@ -125,7 +124,6 @@ function OrderProgress({ status, isDelivery }) {
                 />
               )}
 
-              {/* STEP CIRCLE */}
               <div
                 style={{
                   width: '28px',
@@ -154,7 +152,6 @@ function OrderProgress({ status, isDelivery }) {
                 )}
               </div>
 
-              {/* STEP LABEL */}
               <span
                 style={{
                   display: 'block',
@@ -173,7 +170,6 @@ function OrderProgress({ status, isDelivery }) {
         })}
       </div>
 
-      {/* CURRENT STATUS MESSAGE */}
       <div
         style={{
           marginTop: '14px',
@@ -211,6 +207,10 @@ function OrderProgress({ status, isDelivery }) {
   )
 }
 
+// ===============================
+// MAIN COMPONENT
+// ===============================
+
 export default function DeliveryStatus() {
   const navigate = useNavigate()
 
@@ -219,6 +219,7 @@ export default function DeliveryStatus() {
   const [error, setError] = useState('')
   const [cancelingId, setCancelingId] = useState(null)
   const [confirmingId, setConfirmingId] = useState(null)
+  const [dialog, setDialog] = useState(null)
 
   // ===============================
   // LOAD ORDERS
@@ -250,65 +251,88 @@ export default function DeliveryStatus() {
   useEffect(() => {
     loadOrders()
 
-    const interval = window.setInterval(() => {
-      loadOrders(true)
-    }, 15000)
+    // Refresh quietly so the customer sees status changes without reloading.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadOrders(true)
+      }
+    }, 10000)
 
-    return () => window.clearInterval(interval)
+    return () => clearInterval(interval)
   }, [loadOrders])
 
   // ===============================
-  // CANCEL ORDER
+  // SHOW CONFIRMATION DIALOGS
   // ===============================
 
-  const handleCancelOrder = async (orderId) => {
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel this order?'
-    )
+  const handleCancelOrder = (orderId) => {
+    setDialog({
+      action: 'cancel',
+      orderId,
+      title: 'Cancel Order?',
+      message: 'Are you sure you want to cancel this order?',
+      confirmLabel: 'Yes, Cancel Order',
+    })
+  }
 
-    if (!confirmed) return
-
-    try {
-      setCancelingId(orderId)
-      setError('')
-
-      await api.cancelOrder(orderId)
-
-      alert('Order cancelled successfully!')
-
-      await loadOrders()
-    } catch (err) {
-      console.error('Failed to cancel order:', err)
-      setError(err.message || 'Unable to cancel this order.')
-    } finally {
-      setCancelingId(null)
-    }
+  const handleConfirmPickup = (orderId) => {
+    setDialog({
+      action: 'pickup',
+      orderId,
+      title: 'Confirm Pickup?',
+      message: 'Have you already picked up and received your water order?',
+      confirmLabel: 'Yes, Confirm Pickup',
+    })
   }
 
   // ===============================
-  // CONFIRM PICKUP
+  // PROCESS CONFIRMATION
   // ===============================
 
-  const handleConfirmPickup = async (orderId) => {
-    const confirmed = window.confirm(
-      'Have you already picked up and received your water order?'
-    )
+  const handleDialogConfirm = async () => {
+    if (!dialog?.action || !dialog.orderId) return
 
-    if (!confirmed) return
+    const { action, orderId } = dialog
 
     try {
-      setConfirmingId(orderId)
+      if (action === 'pickup') {
+        setConfirmingId(orderId)
+      } else {
+        setCancelingId(orderId)
+      }
+
       setError('')
+      setDialog(null)
 
-      await api.confirmPickup(orderId)
+      if (action === 'pickup') {
+        await api.confirmPickup(orderId)
 
-      alert('Pickup confirmed successfully! Thank you.')
+        setDialog({
+          type: 'success',
+          title: 'Pickup Confirmed!',
+          message: 'Your pickup has been confirmed successfully. Thank you!',
+        })
+      } else {
+        await api.cancelOrder(orderId)
+
+        setDialog({
+          type: 'success',
+          title: 'Order Cancelled',
+          message: 'Your order has been cancelled successfully.',
+        })
+      }
 
       await loadOrders()
     } catch (err) {
-      console.error('Failed to confirm pickup:', err)
-      setError(err.message || 'Unable to confirm pickup.')
+      console.error('Order action failed:', err)
+
+      setDialog({
+        type: 'error',
+        title: 'Action Failed',
+        message: err.message || 'Something went wrong. Please try again.',
+      })
     } finally {
+      setCancelingId(null)
       setConfirmingId(null)
     }
   }
@@ -324,16 +348,16 @@ export default function DeliveryStatus() {
     order.status ?? order.Status ?? 'Pending'
 
   const activeOrders = orders.filter((order) => {
-  const status = String(getStatus(order)).toLowerCase().trim()
+    const status = String(getStatus(order)).toLowerCase().trim()
 
-  return [
-    'pending',
-    'processing',
-    'preparing',
-    'ready for pickup',
-    'out for delivery',
-  ].includes(status)
-})
+    return [
+      'pending',
+      'processing',
+      'preparing',
+      'ready for pickup',
+      'out for delivery',
+    ].includes(status)
+  })
 
   const getStatusClass = (status) => {
     const normalized = String(status).toLowerCase()
@@ -394,7 +418,6 @@ export default function DeliveryStatus() {
     <div className="screen with-nav">
       <StatusBar />
 
-      {/* HEADER */}
       <div className="ds-header">
         <div className="ds-header-left">
           <button
@@ -424,7 +447,6 @@ export default function DeliveryStatus() {
 
       <div className="ds-body">
 
-        {/* NEW ORDER BUTTON */}
         <button
           onClick={() => navigate('/orders/new')}
           style={{
@@ -442,14 +464,12 @@ export default function DeliveryStatus() {
           + Place New Order
         </button>
 
-        {/* LOADING */}
         {loading && (
           <div style={{ textAlign: 'center', padding: '35px 15px' }}>
             <p>Loading your orders...</p>
           </div>
         )}
 
-        {/* ERROR */}
         {!loading && error && (
           <div
             style={{
@@ -495,7 +515,8 @@ export default function DeliveryStatus() {
             <h3>No current orders</h3>
 
             <p style={{ color: '#777', fontSize: '14px' }}>
-              Completed and cancelled orders can be viewed in your Order History.
+              You have no active orders. Completed and cancelled orders
+              can be viewed in your Order History.
             </p>
 
             <button
@@ -515,18 +536,16 @@ export default function DeliveryStatus() {
           </div>
         )}
 
-        {/* ORDER LIST */}
-      {!loading && !error && activeOrders.length > 0 && (
+        {!loading && !error && activeOrders.length > 0 && (
           <>
             <h2 className="section-title">
-  Current Orders ({activeOrders.length})
-</h2>
+              Current Orders ({activeOrders.length})
+            </h2>
 
-           {activeOrders.map((order) => {
+            {activeOrders.map((order) => {
               const orderId = getOrderId(order)
               const status = getStatus(order)
               const statusClass = getStatusClass(status)
-
               const normalizedStatus = String(status).toLowerCase()
 
               const gallons =
@@ -587,7 +606,6 @@ export default function DeliveryStatus() {
                     border: '1px solid #edf0f2',
                   }}
                 >
-                  {/* ORDER HEADER */}
                   <div
                     style={{
                       display: 'flex',
@@ -622,13 +640,11 @@ export default function DeliveryStatus() {
                     </span>
                   </div>
 
-                  {/* ORDER PROGRESS */}
                   <OrderProgress
                     status={status}
                     isDelivery={isDelivery}
                   />
 
-                  {/* ORDER DETAILS */}
                   <div
                     style={{
                       display: 'grid',
@@ -643,10 +659,7 @@ export default function DeliveryStatus() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ color: '#777' }}>
-                        Gallons
-                      </span>
-
+                      <span style={{ color: '#777' }}>Gallons</span>
                       <strong>{gallons} gallons</strong>
                     </div>
 
@@ -656,10 +669,7 @@ export default function DeliveryStatus() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ color: '#777' }}>
-                        Order type
-                      </span>
-
+                      <span style={{ color: '#777' }}>Order type</span>
                       <span>{orderType}</span>
                     </div>
 
@@ -669,10 +679,7 @@ export default function DeliveryStatus() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ color: '#777' }}>
-                        Payment
-                      </span>
-
+                      <span style={{ color: '#777' }}>Payment</span>
                       <span>
                         {paymentMethod === 'Cash'
                           ? 'Cash on Delivery'
@@ -686,10 +693,7 @@ export default function DeliveryStatus() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span style={{ color: '#777' }}>
-                        Order date
-                      </span>
-
+                      <span style={{ color: '#777' }}>Order date</span>
                       <span style={{ textAlign: 'right' }}>
                         {formatDate(orderDate)}
                       </span>
@@ -711,7 +715,6 @@ export default function DeliveryStatus() {
                     )}
                   </div>
 
-                  {/* DELIVERY MAP */}
                   {isDelivery && address && (
                     <div style={{ marginTop: '16px' }}>
                       <h4
@@ -731,7 +734,6 @@ export default function DeliveryStatus() {
                     </div>
                   )}
 
-                  {/* TOTAL */}
                   <div
                     style={{
                       display: 'flex',
@@ -756,7 +758,6 @@ export default function DeliveryStatus() {
                     </strong>
                   </div>
 
-                  {/* CONFIRM PICKUP BUTTON */}
                   {canConfirmPickup && (
                     <button
                       onClick={() => handleConfirmPickup(orderId)}
@@ -775,9 +776,7 @@ export default function DeliveryStatus() {
                             ? 'not-allowed'
                             : 'pointer',
                         opacity:
-                          confirmingId === orderId
-                            ? 0.7
-                            : 1,
+                          confirmingId === orderId ? 0.7 : 1,
                       }}
                     >
                       {confirmingId === orderId
@@ -786,7 +785,6 @@ export default function DeliveryStatus() {
                     </button>
                   )}
 
-                  {/* CANCEL BUTTON */}
                   {canCancel && (
                     <button
                       onClick={() => handleCancelOrder(orderId)}
@@ -805,9 +803,7 @@ export default function DeliveryStatus() {
                             ? 'not-allowed'
                             : 'pointer',
                         opacity:
-                          cancelingId === orderId
-                            ? 0.6
-                            : 1,
+                          cancelingId === orderId ? 0.6 : 1,
                       }}
                     >
                       {cancelingId === orderId
@@ -821,6 +817,70 @@ export default function DeliveryStatus() {
           </>
         )}
       </div>
+
+      {/* AQUATRACK CONFIRMATION MODAL */}
+      {dialog && (
+        <div
+          className="ds-dialog-overlay"
+          onClick={() => {
+            if (!dialog.action) setDialog(null)
+          }}
+        >
+          <div
+            className="ds-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ds-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={`ds-dialog-icon ${dialog.type || dialog.action}`}>
+              <Icon
+                name={
+                  dialog.type === 'error'
+                    ? 'alert-circle'
+                    : dialog.action === 'cancel'
+                      ? 'alert-circle'
+                      : 'check-circle'
+                }
+                size={30}
+              />
+            </div>
+
+            <h2 id="ds-dialog-title">{dialog.title}</h2>
+
+            <p>{dialog.message}</p>
+
+            <div className="ds-dialog-actions">
+              {dialog.action ? (
+                <>
+                  <button
+                    className="ds-dialog-secondary"
+                    onClick={() => setDialog(null)}
+                  >
+                    No, Go Back
+                  </button>
+
+                  <button
+                    className={`ds-dialog-primary ${
+                      dialog.action === 'cancel' ? 'danger' : ''
+                    }`}
+                    onClick={handleDialogConfirm}
+                  >
+                    {dialog.confirmLabel}
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="ds-dialog-primary"
+                  onClick={() => setDialog(null)}
+                >
+                  Okay
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

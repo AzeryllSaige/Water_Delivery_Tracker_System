@@ -12445,3 +12445,12 @@ body.dark-mode .feedback-categories-list .feedback-category-card.selected {
   border-color: #7DD3FC;
   background: #16384A;
 }
+
+/* Rider navigation: real Leaflet map + directions buttons.
+   Scrolls under the floating "current delivery" card. */
+.rider-real-map {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px 12px 320px;
+  box-sizing: border-box;
+}

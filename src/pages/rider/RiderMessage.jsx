@@ -1,26 +1,41 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
+import * as api from '../../services/api.js'
 
+const QUICK_MESSAGES = [
+  "Hi, I'm on my way with your water delivery.",
+  "I've arrived at your location.",
+  "I can't find your address. Can you guide me?",
+]
+
+/**
+ * Opens the phone's SMS app addressed to the real customer.
+ * (The previous version was a local-only chat that never sent anything.)
+ */
 export default function RiderMessage() {
   const { orderId } = useParams()
-  const [messages, setMessages] = useState([])
+  const [order, setOrder] = useState(null)
   const [draft, setDraft] = useState('')
 
-  const sendMessage = (event) => {
-    event.preventDefault()
-    const text = draft.trim()
-    if (!text) return
+  useEffect(() => {
+    let active = true
 
-    setMessages((current) => [...current, {
-      id: Date.now(),
-      type: 'rider',
-      text,
-      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-    }])
-    setDraft('')
-  }
+    api
+      .getRiderOrderById(orderId)
+      .then((data) => active && setOrder(data))
+      .catch(() => active && setOrder(null))
+
+    return () => {
+      active = false
+    }
+  }, [orderId])
+
+  const phone = order?.phone || ''
+  const smsHref = phone
+    ? `sms:${phone}?body=${encodeURIComponent(draft)}`
+    : undefined
 
   return (
     <div className="screen message-screen">
@@ -30,8 +45,8 @@ export default function RiderMessage() {
           <Icon name="chevron-left" size={20} color="#ffffff" />
         </Link>
         <div className="header-content">
-          <span className="header-title">Ivan L.</span>
-          <span className="header-subtitle">Customer</span>
+          <span className="header-title">{order?.customer || 'Customer'}</span>
+          <span className="header-subtitle">{phone || 'No phone number on file'}</span>
         </div>
         <Link to={`/rider/call/${orderId}`} className="message-call" aria-label="Call customer">
           <Icon name="phone" size={18} color="#ffffff" />
@@ -39,26 +54,23 @@ export default function RiderMessage() {
       </header>
 
       <div className="chat-messages">
-        {messages.length === 0 ? (
+        <p style={{ padding: '0 16px', color: '#64748b', fontSize: 14 }}>
+          Pick a quick message or type your own, then tap send to open your SMS app.
+        </p>
+
+        {QUICK_MESSAGES.map((text) => (
           <button
+            key={text}
             type="button"
             className="start-conversation"
-            onClick={() => document.querySelector('.message-input')?.focus()}
+            onClick={() => setDraft(text)}
           >
-            Start conversation
+            {text}
           </button>
-        ) : messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`message-bubble ${msg.type === 'rider' ? 'rider-bubble' : 'customer-bubble'}`}
-          >
-            <span className="message-text">{msg.text}</span>
-            <span className="message-time">{msg.time}</span>
-          </div>
         ))}
       </div>
 
-      <form className="message-input-area" onSubmit={sendMessage}>
+      <div className="message-input-area">
         <div className="input-container">
           <input
             type="text"
@@ -68,11 +80,19 @@ export default function RiderMessage() {
             onChange={(event) => setDraft(event.target.value)}
             aria-label="Type a message"
           />
-          <button type="submit" className="send-btn" aria-label="Send message" disabled={!draft.trim()}>
+          <a
+            href={smsHref}
+            className="send-btn"
+            aria-label="Send via SMS"
+            aria-disabled={!phone || !draft.trim()}
+            onClick={(event) => {
+              if (!phone || !draft.trim()) event.preventDefault()
+            }}
+          >
             <Icon name="send" size={16} color="#0b7aad" />
-          </button>
+          </a>
         </div>
-      </form>
+      </div>
     </div>
   )
 }

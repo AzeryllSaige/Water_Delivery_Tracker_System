@@ -7,8 +7,7 @@ import {
   getPaymentSettings,
   updatePaymentSettings,
 } from '../services/api.js'
-
-const BACKEND_URL = 'http://localhost:5181'
+import { backendFileUrl } from '../config.js'
 
 export default function AdminPaymentSettings() {
   const navigate = useNavigate()
@@ -156,9 +155,7 @@ export default function AdminPaymentSettings() {
     }
   }
 
-  const savedQrUrl = savedQrPath
-    ? `${BACKEND_URL}${savedQrPath.startsWith('/') ? '' : '/'}${savedQrPath}`
-    : ''
+  const savedQrUrl = backendFileUrl(savedQrPath)
 
   const displayedQr = qrPreview || savedQrUrl
 

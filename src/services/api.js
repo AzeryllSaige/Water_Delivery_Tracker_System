@@ -6,6 +6,11 @@ import {
   isDemoToken,
   requestDemoApi,
 } from './demoApi.js'
+import {
+  API_BASE_URL,
+  ALLOW_DEMO_MODE,
+  backendFileUrl,
+} from '../config.js'
 
 /**
  * API layer.
@@ -15,15 +20,9 @@ import {
  * and customer notifications.
  */
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5181/api'
-).replace(/\/+$/, '')
-
 const TOKEN_KEY = 'aquatrack_token'
 const DEMO_AUTH_ENABLED =
-  import.meta.env.DEV && import.meta.env.VITE_DEMO_AUTH !== 'false'
+  ALLOW_DEMO_MODE && import.meta.env.VITE_DEMO_AUTH !== 'false'
 
 class ApiRequestError extends Error {
   constructor(message, status) {
@@ -38,15 +37,10 @@ function isBackendUnavailable(error) {
 }
 
 export function getBackendAssetUrl(path) {
-  if (!path) return ''
-
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-
-  const backendBaseUrl = API_BASE_URL.replace(/\/api$/i, '')
-  return `${backendBaseUrl}${path.startsWith('/') ? path : `/${path}`}`
+  return backendFileUrl(path)
 }
+
+export const AUTH_EXPIRED_EVENT = 'aquatrack-auth-expired'
 
 // ===============================
 // API HELPER
@@ -84,6 +78,12 @@ async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
+    // Drop revoked tokens so the auth context can return the user to login.
+    if (response.status === 401 && token) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+    }
+
     throw new ApiRequestError(
       data?.message ||
       data?.title ||
@@ -587,8 +587,12 @@ export async function confirmPickup(orderId) {
 // CUSTOMER ORDER - CURRENT ACTIVE ORDER
 // ===============================
 
+// Returns the customer's newest order that is still in progress, or null.
 export async function getCurrentOrder() {
-  const orders = await getMyOrders()
+  const response = await getMyOrders()
+  const orders = Array.isArray(response)
+    ? response
+    : response?.orders || response?.data || response?.$values || []
   const activeStatuses = new Set([
     'pending',
     'processing',
@@ -596,11 +600,17 @@ export async function getCurrentOrder() {
     'ready for pickup',
     'out for delivery',
   ])
-  const order = orders.find((item) =>
-    activeStatuses.has(
-      String(item.status ?? item.Status ?? '').toLowerCase()
+  const order = (Array.isArray(orders) ? orders : [])
+    .filter((item) =>
+      activeStatuses.has(
+        String(item.status ?? item.Status ?? '').toLowerCase()
+      )
     )
-  )
+    .sort(
+      (a, b) =>
+        new Date(b.orderDate || b.OrderDate || 0).getTime() -
+        new Date(a.orderDate || a.OrderDate || 0).getTime()
+    )[0]
 
   if (!order) return null
 
@@ -935,17 +945,6 @@ export async function updatePaymentSettings({
 
     throw error
   }
-
-
-
-
-
-
-
-
-
-
-  
 }
 
 // ===============================
@@ -1086,10 +1085,8 @@ export async function uploadProfilePicture(file) {
 
 // Convert the backend image path into a browser-accessible URL.
 export function getProfilePictureUrl(path) {
-  return getBackendAssetUrl(path)
+  return backendFileUrl(path)
 }
-
-
 
 // ===============================
 // STORE SETTINGS - GET
@@ -1193,5 +1190,5 @@ export async function uploadStoreLogo(file) {
 // ===============================
 
 export function getStoreLogoUrl(path) {
-  return getBackendAssetUrl(path)
+  return backendFileUrl(path)
 }
