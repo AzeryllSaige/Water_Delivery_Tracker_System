@@ -7,12 +7,14 @@
  * and customer notifications.
  */
 
-const API_BASE_URL = 'http://localhost:5181/api'
+import { API_BASE_URL, ALLOW_DEMO_MODE, backendFileUrl } from '../config.js'
 
 const USERS_KEY = 'aquatrack_mock_users'
 const TOKEN_KEY = 'aquatrack_token'
 const MOCK_CODE = '123456'
 const MOCK_TOKEN_PREFIX = 'aquatrack-mock-token'
+
+export const AUTH_EXPIRED_EVENT = 'aquatrack-auth-expired'
 
 const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms))
 
@@ -35,6 +37,13 @@ async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
+    // The token expired or was revoked: clear it and tell AuthContext so the
+    // user is sent back to the login page instead of seeing broken screens.
+    if (response.status === 401 && token) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+    }
+
     throw new Error(
       data?.message ||
       data?.title ||
@@ -125,7 +134,8 @@ export async function login(email, password) {
       error instanceof TypeError ||
       /failed to fetch|networkerror|load failed/i.test(error.message || '')
 
-    if (backendUnavailable) {
+    // Demo accounts only work in development (`npm run dev`), never in a build.
+    if (backendUnavailable && ALLOW_DEMO_MODE) {
       const mockUser = readUsers().find(
         (user) =>
           user.email.toLowerCase() === email.trim().toLowerCase() &&
@@ -169,6 +179,11 @@ export async function restoreSession() {
   }
 
   if (token.startsWith(MOCK_TOKEN_PREFIX)) {
+    if (!ALLOW_DEMO_MODE) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      return null
+    }
+
     const mockUserId = token.slice(`${MOCK_TOKEN_PREFIX}:`.length)
     const mockUser = readUsers().find((user) => String(user.id) === String(mockUserId))
 
@@ -296,7 +311,7 @@ export async function updateRiderProfile(userId, profile) {
     throw new Error('You are not logged in. Please login again.')
   }
 
-  if (token.startsWith(MOCK_TOKEN_PREFIX)) {
+  if (token.startsWith(MOCK_TOKEN_PREFIX) && ALLOW_DEMO_MODE) {
     await delay(300)
 
     const users = readUsers()
@@ -733,19 +748,34 @@ export async function verifyResetCode(email, code) {
 }
 
 // ===============================
-// CUSTOMER ORDER (MOCK)
+// CUSTOMER - CURRENT (LATEST ACTIVE) ORDER
+// REAL BACKEND
 // ===============================
 
-export async function getCurrentOrder() {
-  await delay(400)
+const FINISHED_ORDER_STATUSES = ['delivered', 'picked up', 'cancelled']
 
-  return {
-    id: 1024,
-    status: 'Processing',
-    items: '2 × 10 Gallon refills',
-    expected: 'Today, 3:00 PM',
-    step: 2,
-  }
+// Returns the customer's newest order that is still in progress, or null.
+export async function getCurrentOrder() {
+  const response = await getMyOrders()
+
+  const list = Array.isArray(response)
+    ? response
+    : response?.orders || response?.data || response?.$values || []
+
+  const active = (Array.isArray(list) ? list : [])
+    .filter(
+      (order) =>
+        !FINISHED_ORDER_STATUSES.includes(
+          String(order.status || '').toLowerCase()
+        )
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.orderDate || 0).getTime() -
+        new Date(a.orderDate || 0).getTime()
+    )
+
+  return active[0] || null
 }
 
 
@@ -1133,16 +1163,8 @@ export async function uploadProfilePicture(file) {
 
 // Convert the backend image path into a browser-accessible URL.
 export function getProfilePictureUrl(path) {
-  if (!path) return ''
-
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-
-  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
+  return backendFileUrl(path)
 }
-
-
 
 // ===============================
 // STORE SETTINGS - GET
@@ -1230,11 +1252,5 @@ export async function uploadStoreLogo(file) {
 // ===============================
 
 export function getStoreLogoUrl(path) {
-  if (!path) return ''
-
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-
-  return `http://localhost:5181${path.startsWith('/') ? path : `/${path}`}`
+  return backendFileUrl(path)
 }

@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import * as api from '../services/api.js'
-
-const BACKEND_URL = 'http://localhost:5181'
+import { backendFileUrl } from '../config.js'
 
 export default function NewOrder() {
   const navigate = useNavigate()
@@ -62,13 +61,7 @@ export default function NewOrder() {
   }, [])
 
   // GCASH QR IMAGE URL
-  const gcashQrUrl = gcashSettings?.qrCodeImagePath
-    ? `${BACKEND_URL}${
-        gcashSettings.qrCodeImagePath.startsWith('/')
-          ? ''
-          : '/'
-      }${gcashSettings.qrCodeImagePath}`
-    : ''
+  const gcashQrUrl = backendFileUrl(gcashSettings?.qrCodeImagePath)
 
   const gcashAccountName =
     gcashSettings?.gCashAccountName || ''

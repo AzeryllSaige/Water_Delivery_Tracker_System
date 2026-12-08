@@ -155,13 +155,15 @@ export default function Login() {
           </Link>
         </p>
 
-        <p className="demo-hint">
-          Customer demo: ivan@example.com / Password123
-          <br />
-          Rider demo: mccoy@example.com / Password123
-          <br />
-          Admin demo: admin@aquatrack.ph / Admin123
-        </p>
+        {import.meta.env.DEV && (
+          <p className="demo-hint">
+            Customer demo: ivan@example.com / Password123
+            <br />
+            Rider demo: mccoy@example.com / Password123
+            <br />
+            Admin demo: admin@aquatrack.ph / Admin123
+          </p>
+        )}
       </form>
     </div>
   )

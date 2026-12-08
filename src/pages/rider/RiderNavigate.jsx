@@ -4,16 +4,9 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
 import * as api from '../../services/api.js'
+import DeliveryMap from '../../components/DeliveryMap.jsx'
+import MapDirections from '../../components/MapDirections.jsx'
 
-import mapPreview from '../../assets/rider-map/map-preview.png'
-import riderPin from '../../assets/rider-map/rider-pin.svg'
-import destinationPin from '../../assets/rider-map/destination-pin.svg'
-import routeSegment1 from '../../assets/rider-map/route-segment1.svg'
-import routeSegment2 from '../../assets/rider-map/route-segment2.svg'
-import routeSegment3 from '../../assets/rider-map/route-segment3.svg'
-import routeGlow1 from '../../assets/rider-map/route-glow1.svg'
-import routeGlow2 from '../../assets/rider-map/route-glow2.svg'
-import routeGlow3 from '../../assets/rider-map/route-glow3.svg'
 import chevronLeftIcon from '../../assets/rider-map/chevron-left.svg'
 import messageIcon from '../../assets/rider-map/message-square.svg'
 import phoneIcon from '../../assets/rider-map/phone.svg'
@@ -109,9 +102,16 @@ export default function RiderNavigate() {
         <h1 className="navigate-title">Navigation</h1>
 
         <div className="header-actions">
-          <Link to={`/rider/message/${orderId}`} className="action-link">
+          <a
+            href={order.phone ? `sms:${order.phone}` : undefined}
+            className="action-link"
+            aria-label="Text customer"
+            onClick={(event) => {
+              if (!order.phone) event.preventDefault()
+            }}
+          >
             <img src={messageIcon} alt="Message" />
-          </Link>
+          </a>
 
           <a
             href={order.phone ? `tel:${order.phone}` : undefined}
@@ -127,24 +127,18 @@ export default function RiderNavigate() {
       </header>
 
       <main className="navigation-map">
-        <img
-          src={mapPreview}
-          alt="Illustrative route map"
-          className="route-map-image"
-        />
-
-        <div className="navigation-route" aria-hidden="true">
-          <img className="route-glow navigate-glow-1" src={routeGlow1} alt="" />
-          <img className="route-glow navigate-glow-2" src={routeGlow2} alt="" />
-          <img className="route-glow navigate-glow-3" src={routeGlow3} alt="" />
-
-          <img className="route-line-segment navigate-segment-1" src={routeSegment1} alt="" />
-          <img className="route-line-segment navigate-segment-2" src={routeSegment2} alt="" />
-          <img className="route-line-segment navigate-segment-3" src={routeSegment3} alt="" />
+        <div className="rider-real-map">
+          <DeliveryMap
+            address={order.location}
+            latitude={order.latitude}
+            longitude={order.longitude}
+          />
+          <MapDirections
+            address={order.location}
+            latitude={order.latitude}
+            longitude={order.longitude}
+          />
         </div>
-
-        <img className="map-rider-pin" src={riderPin} alt="Rider location marker" />
-        <img className="map-destination-pin" src={destinationPin} alt="Delivery destination marker" />
 
         <section className="navigation-card" aria-label="Current delivery">
           <div className="navigation-card-top">

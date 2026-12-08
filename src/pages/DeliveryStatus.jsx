@@ -222,9 +222,9 @@ export default function DeliveryStatus() {
   // LOAD ORDERS
   // ===============================
 
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       setError('')
 
       const response = await api.getMyOrders()
@@ -247,6 +247,15 @@ export default function DeliveryStatus() {
 
   useEffect(() => {
     loadOrders()
+
+    // Refresh quietly so the customer sees status changes without reloading.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadOrders({ silent: true })
+      }
+    }, 10000)
+
+    return () => clearInterval(interval)
   }, [loadOrders])
 
   // ===============================

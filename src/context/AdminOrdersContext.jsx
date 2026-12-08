@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import * as api from '../services/api.js'
+import { useAuth } from './AuthContext.jsx'
 
 const allowedStatuses = [
   'Preparing',
@@ -24,7 +25,7 @@ const allowedPaymentStatuses = [
 ]
 
 const SETTINGS_EVENT = 'aquatrack-settings-changed'
-const REFRESH_INTERVAL = 1000
+const REFRESH_INTERVAL = 5000
 
 function readSetting(key, fallback) {
   const value = localStorage.getItem(key)
@@ -128,6 +129,9 @@ function formatOrder(order) {
 const AdminOrdersContext = createContext(null)
 
 export function AdminOrdersProvider({ children }) {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
+
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -165,6 +169,9 @@ export function AdminOrdersProvider({ children }) {
   }, [])
 
   const refreshOrders = useCallback(async () => {
+    // Only admins may load every order. Customers/riders/guests skip this.
+    if (!isAdmin) return []
+
     if (requestInProgress.current) {
       refreshQueued.current = true
       return []
@@ -215,22 +222,34 @@ export function AdminOrdersProvider({ children }) {
         refreshOrders()
       }
     }
-  }, [orderSound])
+  }, [orderSound, isAdmin])
 
   useEffect(() => {
+    if (!isAdmin) {
+      // Forget the previous admin's data when someone signs out.
+      setOrders([])
+      knownOrderIds.current = null
+      setLoading(false)
+      return
+    }
+
+    // Show the spinner only for the first load, not on every settings change.
+    if (knownOrderIds.current === null) setLoading(true)
     refreshOrders()
-  }, [refreshOrders])
+  }, [isAdmin, refreshOrders])
 
-  // AUTO-REFRESH EVERY 1 SECOND
+  // AUTO-REFRESH (admins only, paused while the tab is hidden)
   useEffect(() => {
-    if (!autoRefresh) return
+    if (!isAdmin || !autoRefresh) return
 
     const interval = setInterval(() => {
-      refreshOrders()
+      if (document.visibilityState === 'visible') {
+        refreshOrders()
+      }
     }, REFRESH_INTERVAL)
 
     return () => clearInterval(interval)
-  }, [autoRefresh, refreshOrders])
+  }, [isAdmin, autoRefresh, refreshOrders])
 
   const updateOrderStatus = useCallback(
     async (orderId, status) => {
