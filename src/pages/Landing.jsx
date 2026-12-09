@@ -53,7 +53,7 @@ export default function Landing() {
           </p>
 
           <div className="landing-actions">
-            <Link className="landing-primary-action" to="/register">
+            <Link className="landing-primary-action" to="/login">
               Get started
               <Icon name="chevron-right" size={18} color="#FFFFFF" />
             </Link>
