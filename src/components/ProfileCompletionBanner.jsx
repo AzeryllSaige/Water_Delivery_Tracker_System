@@ -120,8 +120,15 @@ export default function ProfileCompletionBanner() {
         className="profile-completion-banner-action"
         onClick={() => navigate('/profile/edit')}
       >
-        {t('Add Details')}
-        <Icon name="arrow-right" size={16} />
+        <span className="profile-completion-banner-action-label">
+          {t('Add Details')}
+        </span>
+        <span
+          className="profile-completion-banner-action-icon"
+          aria-hidden="true"
+        >
+          <Icon name="arrow-right" size={16} />
+        </span>
       </button>
     </aside>
   )

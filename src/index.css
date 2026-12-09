@@ -4360,10 +4360,10 @@ body.dark-mode .progress-card { background: var(--card-dark); box-shadow: 0 2px 
 
 .profile-completion-banner-action {
   flex: 0 0 auto;
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
+  justify-items: stretch;
   min-height: 40px;
   padding: 0 14px;
   border-radius: 11px;
@@ -4372,6 +4372,21 @@ body.dark-mode .progress-card { background: var(--card-dark); box-shadow: 0 2px 
   font-size: 12.5px;
   font-weight: 750;
   white-space: nowrap;
+  text-align: center;
+}
+
+.profile-completion-banner-action-label {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  text-align: center;
+}
+
+.profile-completion-banner-action-icon {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-self: end;
 }
 
 .profile-completion-banner-action:hover {
