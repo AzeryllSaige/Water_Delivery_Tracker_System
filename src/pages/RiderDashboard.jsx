@@ -18,7 +18,14 @@ export default function RiderDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const firstName = user?.name?.split(' ')[0] || 'Rider'
+  const riderName = user?.fullName || user?.name || 'Rider'
+  const firstName = riderName.trim().split(/\s+/)[0] || 'Rider'
+  const riderPhoto =
+    user?.profilePhoto ||
+    user?.profilePicturePath ||
+    user?.avatar ||
+    user?.photoUrl
+  const isActiveRider = user?.isActive ?? true
 
   useEffect(() => {
     let isMounted = true
@@ -100,15 +107,34 @@ export default function RiderDashboard() {
         <div className="rider-profile-summary">
           <div className="rider-info">
             <div className="avatar-frame">
-              <Icon name="user" size={22} color="#fff" />
+              {riderPhoto
+                ? (
+                  <img
+                    src={riderPhoto}
+                    alt={riderName}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: 'inherit',
+                      objectFit: 'cover',
+                    }}
+                  />
+                )
+                : <Icon name="user" size={22} color="#fff" />}
             </div>
 
             <div className="identity-block">
               <h1 className="rider-title">Rider Dashboard</h1>
               <p className="rider-greeting">Welcome back, {firstName}</p>
               <div className="online-status">
-                <div className="status-dot" />
-                <span className="status-text">RIDER ACCOUNT</span>
+                <div className={`status-dot ${isActiveRider ? 'active' : 'inactive'}`} />
+                <span
+                  className="status-text"
+                  style={{ color: isActiveRider ? '#00a896' : '#64748b' }}
+                >
+                  {isActiveRider ? 'ACTIVE' : 'INACTIVE'}
+                  {user?.vehicleType ? ` · ${user.vehicleType}` : ' RIDER ACCOUNT'}
+                </span>
               </div>
             </div>
           </div>

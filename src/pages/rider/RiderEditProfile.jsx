@@ -1,11 +1,24 @@
 
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
+import { isEmail } from '../../utils/validators.js'
+
+const summaryFields = [
+  ['fullName', 'Full Name'],
+  ['email', 'Email Address'],
+  ['phoneNumber', 'Phone Number'],
+  ['licenseNumber', 'License Number'],
+  ['licensePlate', 'License Plate Number'],
+  ['vehicleType', 'Vehicle Type'],
+  ['isActive', 'Account Status'],
+  ['profilePhoto', 'Profile Photo'],
+  ['address', 'Address'],
+]
 
 export default function RiderEditProfile() {
   const { user, updateRiderProfile } = useAuth()
@@ -13,26 +26,43 @@ export default function RiderEditProfile() {
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [photoError, setPhotoError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [savedSummary, setSavedSummary] = useState(null)
+  const photoInput = useRef(null)
+  const originalData = useRef(null)
+  const originalPhoto = useRef('')
+  const [profilePhoto, setProfilePhoto] = useState('')
 
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phoneNumber: '',
     licenseNumber: '',
+    licensePlate: '',
+    vehicleType: '',
+    isActive: true,
     address: '',
   })
 
   // Load real user information from the backend profile.
   useEffect(() => {
     if (user) {
-      setFormData({
+      const loadedFormData = {
         fullName: user.fullName || user.name || '',
         email: user.email || '',
         phoneNumber: user.phoneNumber || '',
         licenseNumber: user.licenseNumber || '',
+        licensePlate: user.licensePlate || '',
+        vehicleType: user.vehicleType || '',
+        isActive: user.isActive ?? true,
         address: user.address || '',
-      })
+      }
+      const loadedPhoto = user.profilePhoto || user.profilePicturePath || ''
+      setFormData(loadedFormData)
+      setProfilePhoto(loadedPhoto)
+      originalData.current = loadedFormData
+      originalPhoto.current = loadedPhoto
     }
   }, [user])
 
@@ -43,13 +73,59 @@ export default function RiderEditProfile() {
     }))
   }
 
+  const handlePhotoChange = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please choose an image file.')
+      return
+    }
+
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setProfilePhoto(reader.result)
+        setPhotoError('')
+      } else {
+        setPhotoError('Unable to load the selected photo. Please try another image.')
+      }
+    }
+
+    reader.onerror = () => {
+      setPhotoError('Unable to load the selected photo. Please try another image.')
+    }
+
+    reader.readAsDataURL(file)
+  }
+
   const handleSave = async () => {
+    const profileToSave = {
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim(),
+      phoneNumber: formData.phoneNumber.trim(),
+      licenseNumber: formData.licenseNumber.trim(),
+      licensePlate: formData.licensePlate.trim(),
+      vehicleType: formData.vehicleType.trim(),
+      isActive: formData.isActive,
+      address: formData.address.trim(),
+      profilePhoto,
+    }
+
     if (
-      !formData.fullName.trim() ||
-      !formData.phoneNumber.trim() ||
-      !formData.licenseNumber.trim()
+      !profileToSave.fullName ||
+      !profileToSave.phoneNumber ||
+      !profileToSave.licenseNumber
     ) {
       setError('Please complete your full name, phone number, and license number.')
+      return
+    }
+
+    if (!isEmail(profileToSave.email)) {
+      setError('Please enter a valid email address.')
       return
     }
 
@@ -57,12 +133,16 @@ export default function RiderEditProfile() {
     setError('')
 
     try {
-      await updateRiderProfile({
-        fullName: formData.fullName.trim(),
-        phoneNumber: formData.phoneNumber.trim(),
-        licenseNumber: formData.licenseNumber.trim(),
-        address: formData.address.trim(),
-      })
+      const changedFields = [
+        ...Object.keys(profileToSave).filter((field) => {
+          if (field === 'profilePhoto') return false
+          return profileToSave[field] !== originalData.current?.[field]
+        }),
+        ...(profilePhoto !== originalPhoto.current ? ['profilePhoto'] : []),
+      ]
+
+      await updateRiderProfile(profileToSave)
+      setSavedSummary({ profile: profileToSave, changedFields })
 
       setSaved(true)
     } catch (saveError) {
@@ -76,8 +156,21 @@ export default function RiderEditProfile() {
     navigate('/rider/profile')
   }
 
+  const savedProfileRows = savedSummary
+    ? summaryFields.map(([key, label]) => ({
+      key,
+      label,
+      value: key === 'isActive'
+        ? savedSummary.profile.isActive ? 'Active' : 'Inactive'
+        : key === 'profilePhoto'
+          ? savedSummary.changedFields.includes(key) ? 'Updated' : 'No change'
+          : savedSummary.profile[key] || 'Not provided',
+      changed: savedSummary.changedFields.includes(key),
+    }))
+    : []
+
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav edit-rider-screen">
       <StatusBar />
 
       {/* Header */}
@@ -95,16 +188,52 @@ export default function RiderEditProfile() {
           <div className="photo-card">
             <h2 className="section-title">Profile Photo</h2>
             <div className="photo-preview">
-              <div className="avatar-placeholder">
-                <Icon name="user" size={40} color="#6b758c" />
-              </div>
-              <div className="camera-badge">
-                <Icon name="camera" size={16} color="#fff" />
-              </div>
+              <button
+                type="button"
+                className="avatar-placeholder"
+                onClick={() => photoInput.current?.click()}
+                aria-label={profilePhoto ? 'Change profile photo' : 'Add profile photo'}
+                style={{
+                  border: 0,
+                  padding: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                {profilePhoto
+                  ? (
+                    <img
+                      src={profilePhoto}
+                      alt=""
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                      }}
+                    />
+                  )
+                  : <Icon name="user" size={40} color="#6b758c" />}
+                <span className="camera-badge" aria-hidden="true">
+                  <Icon name="camera" size={16} color="#fff" />
+                </span>
+              </button>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Choose profile photo"
+                onChange={handlePhotoChange}
+              />
             </div>
             <p className="photo-hint">
-              Profile photo upload is not available yet.
+              Tap the camera icon to update your photo.
             </p>
+            {photoError && (
+              <p className="form-error" role="alert">
+                {photoError}
+              </p>
+            )}
           </div>
         </section>
 
@@ -131,7 +260,7 @@ export default function RiderEditProfile() {
               </div>
             </div>
 
-            {/* Email - Read Only */}
+            {/* Email Address */}
             <div className="input-field">
               <div className="input-icon">
                 <Icon name="mail" size={21} color="#6b758c" />
@@ -142,14 +271,10 @@ export default function RiderEditProfile() {
                 <input
                   type="email"
                   value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
                   className="input-value"
                   placeholder="Email Address"
-                  readOnly
                 />
-              </div>
-
-              <div className="lock-icon">
-                <Icon name="lock" size={22} color="#cbd5e1" />
               </div>
             </div>
 
@@ -189,6 +314,42 @@ export default function RiderEditProfile() {
               </div>
             </div>
 
+            {/* License Plate Number */}
+            <div className="input-field">
+              <div className="input-icon">
+                <Icon name="id-card" size={21} color="#0b7aad" />
+              </div>
+
+              <div className="input-content">
+                <label className="input-label">License Plate Number</label>
+                <input
+                  type="text"
+                  value={formData.licensePlate}
+                  onChange={(e) => handleInputChange('licensePlate', e.target.value)}
+                  className="input-value"
+                  placeholder="License Plate Number"
+                />
+              </div>
+            </div>
+
+            {/* Vehicle Type */}
+            <div className="input-field">
+              <div className="input-icon">
+                <Icon name="bike" size={21} color="#6b758c" />
+              </div>
+
+              <div className="input-content">
+                <label className="input-label">Vehicle Type</label>
+                <input
+                  type="text"
+                  value={formData.vehicleType}
+                  onChange={(e) => handleInputChange('vehicleType', e.target.value)}
+                  className="input-value"
+                  placeholder="Vehicle Type"
+                />
+              </div>
+            </div>
+
             {/* Address */}
             <div className="input-field">
               <div className="input-icon">
@@ -207,6 +368,26 @@ export default function RiderEditProfile() {
               </div>
             </div>
           </div>
+
+          <section className="account-status-section">
+            <h2 className="section-title">Account Status</h2>
+            <div className="status-card">
+              <div className="status-options" role="group" aria-label="Account status">
+                {[true, false].map((isActive) => (
+                  <button
+                    key={String(isActive)}
+                    type="button"
+                    className={`status-btn${formData.isActive === isActive ? ' active' : ''}`}
+                    aria-pressed={formData.isActive === isActive}
+                    onClick={() => handleInputChange('isActive', isActive)}
+                  >
+                    <span className={`status-dot ${isActive ? 'active' : 'inactive'}`} />
+                    <span className="status-label">{isActive ? 'Active' : 'Inactive'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
 
           {error && (
             <p className="form-error" role="alert">
@@ -244,8 +425,26 @@ export default function RiderEditProfile() {
           title="Saved Changes"
           buttonLabel="Done"
           onClose={() => navigate('/rider/profile')}
+          overlayClassName="rider-save-modal-overlay"
+          cardClassName="rider-save-modal-card"
         >
-          Your rider profile has been updated successfully.
+          <p className="rider-save-modal-subtitle">
+            Your rider profile details have been updated.
+          </p>
+          <div className="rider-save-modal-summary">
+            {savedProfileRows.map((row) => (
+              <div
+                className={`rider-save-modal-row${row.changed ? ' is-updated' : ''}`}
+                key={row.key}
+              >
+                <span className="rider-save-modal-label">{row.label}</span>
+                <strong className="rider-save-modal-value">{row.value}</strong>
+                {row.changed && (
+                  <span className="rider-save-modal-updated">Updated</span>
+                )}
+              </div>
+            ))}
+          </div>
         </Modal>
       )}
     </div>

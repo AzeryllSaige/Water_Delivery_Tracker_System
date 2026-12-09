@@ -3,6 +3,45 @@ import * as api from '../services/api.js'
 
 const AuthContext = createContext(null)
 
+const riderProfilePhotoKey = (userId) => `aquatrack_rider_profile_photo_${userId}`
+const riderProfileDetailsKey = (userId) => `aquatrack_rider_profile_details_${userId}`
+
+const readStoredRiderProfileDetails = (userId) => {
+  const savedDetails = localStorage.getItem(riderProfileDetailsKey(userId))
+  if (!savedDetails) return {}
+
+  try {
+    const details = JSON.parse(savedDetails)
+    return details && typeof details === 'object' && !Array.isArray(details)
+      ? details
+      : {}
+  } catch (error) {
+    console.error('Could not restore saved rider profile details.', error)
+    return {}
+  }
+}
+
+const withStoredRiderProfile = (user) => {
+  if (!user || user.role !== 'rider') {
+    return user
+  }
+
+  const profileDetails = readStoredRiderProfileDetails(user.id)
+  const profilePhoto = localStorage.getItem(riderProfilePhotoKey(user.id))
+  const restoredUser = { ...user, ...profileDetails }
+  return {
+    ...restoredUser,
+    name: profileDetails.fullName || user.name,
+    profilePhoto:
+      profilePhoto ||
+      user.profilePhoto ||
+      user.profilePicturePath ||
+      user.avatar ||
+      user.photoUrl ||
+      '',
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -10,7 +49,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     api.restoreSession()
       .then((u) => {
-        setUser(u)
+        setUser(withStoredRiderProfile(u))
       })
       .catch(() => {
         setUser(null)
@@ -21,9 +60,10 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback(async (email, password) => {
-    const { user } = await api.login(email, password)
-    setUser(user)
-    return user
+    const result = await api.login(email, password)
+    const signedInUser = withStoredRiderProfile(result.user)
+    setUser(signedInUser)
+    return signedInUser
   }, [])
 
   const logout = useCallback(async () => {
@@ -36,9 +76,34 @@ export function AuthProvider({ children }) {
       throw new Error('Sign in before updating your profile.')
     }
 
-    const updatedUser = await api.updateRiderProfile(user.id, profile)
-    setUser(updatedUser)
-    return updatedUser
+    const { profilePhoto, ...profileFields } = profile
+    const updatedUser = await api.updateRiderProfile(user.id, {
+      fullName: profileFields.fullName,
+      phoneNumber: profileFields.phoneNumber,
+      licenseNumber: profileFields.licenseNumber,
+      address: profileFields.address,
+    })
+    const userWithPhoto = {
+      ...updatedUser,
+      ...profileFields,
+      name: profileFields.fullName,
+      profilePhoto,
+    }
+    const storageKey = riderProfilePhotoKey(user.id)
+
+    localStorage.setItem(
+      riderProfileDetailsKey(user.id),
+      JSON.stringify(profileFields)
+    )
+
+    if (profilePhoto) {
+      localStorage.setItem(storageKey, profilePhoto)
+    } else {
+      localStorage.removeItem(storageKey)
+    }
+
+    setUser(userWithPhoto)
+    return userWithPhoto
   }, [user])
 
   return (

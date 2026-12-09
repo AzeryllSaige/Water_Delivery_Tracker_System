@@ -31,7 +31,20 @@ export default function RiderProfile() {
       {/* Profile Summary */}
       <section className="profile-summary">
         <div className="avatar-stack">
-          <Icon name="droplet" size={48} color="#0b7aad" />
+          {user?.profilePhoto || user?.profilePicturePath
+            ? (
+              <img
+                src={user.profilePhoto || user.profilePicturePath}
+                alt="Rider profile"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                }}
+              />
+            )
+            : <Icon name="droplet" size={48} color="#0b7aad" />}
         </div>
 
         <div className="name-info">
@@ -84,6 +97,33 @@ export default function RiderProfile() {
             <span className="detail-label">License Number</span>
             <span className="detail-value">
               {displayValue(user?.licenseNumber)}
+            </span>
+          </div>
+
+          <div className="detail-divider" />
+
+          <div className="detail-row">
+            <span className="detail-label">License Plate Number</span>
+            <span className="detail-value">
+              {displayValue(user?.licensePlate)}
+            </span>
+          </div>
+
+          <div className="detail-divider" />
+
+          <div className="detail-row">
+            <span className="detail-label">Vehicle Type</span>
+            <span className="detail-value">
+              {displayValue(user?.vehicleType)}
+            </span>
+          </div>
+
+          <div className="detail-divider" />
+
+          <div className="detail-row">
+            <span className="detail-label">Account Status</span>
+            <span className="detail-value">
+              {isActive ? 'Active' : 'Inactive'}
             </span>
           </div>
 
