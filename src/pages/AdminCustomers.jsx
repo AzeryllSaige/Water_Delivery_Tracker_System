@@ -110,24 +110,9 @@ export default function AdminCustomers() {
 
                 <span className="admin-customer-main">
                   <strong>{customer.name}</strong>
-                  <span>
-                    <Icon name="phone" size={11} /> {customer.phone}
-                  </span>
-                  <span>
-                    <Icon name="mail" size={11} /> {customer.email}
-                  </span>
                   <span className="admin-customer-active">
                     {customer.status}
                   </span>
-                </span>
-
-                <span className="admin-customer-order-summary">
-                  <strong>
-                    {customer.listOrderCount} orders{' '}
-                    <Icon name="chevron-right" size={12} />
-                  </strong>
-                  <span>Last order</span>
-                  <span>{customer.lastOrder}</span>
                 </span>
               </button>
             ))}

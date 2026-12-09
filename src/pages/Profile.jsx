@@ -86,278 +86,202 @@ export default function Profile() {
     <div className="screen with-nav profile-screen">
       <div className="profile-scroll-content">
 
-        {/* Profile Header */}
-        <div className="profile-main-header">
-          <div className="profile-avatar-circle">
-            {profileAvatar ? (
-              <img
-                src={profileAvatar}
-                alt={`${fullName} profile`}
-                className="profile-avatar-img"
-              />
-            ) : (
-              <Icon name="user" size={48} color="#0b6e99" />
-            )}
+        <div className="profile-main-card">
+          <div className="profile-main-header">
+            <div className="profile-avatar-circle">
+              {profileAvatar ? (
+                <img
+                  src={profileAvatar}
+                  alt={`${fullName} profile`}
+                  className="profile-avatar-img"
+                />
+              ) : (
+                <Icon name="user" size={48} color="#0b6e99" />
+              )}
+            </div>
+
+            <div className="profile-heading-copy">
+              <h1 className="profile-user-name">
+                {profile?.fullName || user?.name || 'Customer'}
+              </h1>
+              <p className="profile-user-since">
+                ID: AT-8B421 · Customer since Jan 2025
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="profile-header-edit"
+              onClick={() => navigate('/profile/edit')}
+            >
+              Edit profile
+            </button>
           </div>
 
-          <div className="profile-heading-copy">
-            <h1 className="profile-user-name">
-              {profile?.fullName || user?.name || 'Customer'}
-            </h1>
-
-            <p className="profile-user-since">
-              Customer since Jan 2025
-            </p>
-          </div>
-        </div>
-
-        <div className="profile-layout">
-
-          {/* Primary Column */}
-          <div className="profile-column profile-primary-column">
-
-            {/* Personal Information */}
-            <section className="profile-section profile-personal-section">
-              <h2 className="profile-section-title">
-                Personal information
-              </h2>
-
-              <div className="profile-info-card">
-
-                {/* Customer ID */}
-                <div className="profile-info-row">
-                  <div className="profile-info-icon">
-                    <Icon name="user" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-info-text">
-                    <span className="profile-info-label">
-                      Customer ID
-                    </span>
-
-                    <span className="profile-info-value">
-                      AT-8B421
-                    </span>
-                  </div>
-                </div>
-
-                {/* Full Name */}
-                <div className="profile-info-row">
-                  <div className="profile-info-icon">
-                    <Icon name="user" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-info-text">
-                    <span className="profile-info-label">
-                      Full name
-                    </span>
-
-                    <span className="profile-info-value">
-                      {fullName}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Mobile Number */}
+          <section className="profile-section profile-personal-section">
+            <h2 className="profile-group-title">Contact details</h2>
+            <div className="profile-contact-list">
+              <div className="profile-info-card profile-contact-card">
                 <div className="profile-info-row">
                   <div className="profile-info-icon">
                     <Icon name="phone" size={18} color="#0b6e99" />
                   </div>
-
                   <div className="profile-info-text">
-                    <span className="profile-info-label">
-                      Mobile number
-                    </span>
-
+                    <span className="profile-info-label">Mobile number</span>
                     <span className="profile-info-value">
                       {profile?.phoneNumber || 'No mobile number provided'}
                     </span>
                   </div>
                 </div>
+              </div>
 
-                {/* Location */}
+              <div className="profile-info-card profile-contact-card">
                 <div className="profile-info-row">
                   <div className="profile-info-icon">
                     <Icon name="map-pin" size={18} color="#0b6e99" />
                   </div>
-
                   <div className="profile-info-text">
-                    <span className="profile-info-label">
-                      Location
-                    </span>
-
+                    <span className="profile-info-label">Location</span>
                     <span className="profile-info-value">
                       {profile?.address || 'No address provided'}
                     </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </section>
+        </div>
 
+        <div className="profile-layout">
+          <div className="profile-column profile-primary-column">
+            <section className="profile-section profile-history-section">
+              <div className="profile-settings-group">
+                <h2 className="profile-group-title">Orders</h2>
+                <div className="profile-settings-list">
+                  <button
+                    className="profile-settings-item profile-view-orders-card"
+                    onClick={() => navigate('/order-history')}
+                  >
+                    <div className="profile-settings-icon blue-bg">
+                      <Icon name="cart" size={18} color="#0b6e99" />
+                    </div>
+                    <div className="profile-settings-text">
+                      <span className="profile-settings-label">
+                        View All Orders
+                      </span>
+                      <span className="profile-settings-sub">
+                        View your previous and completed orders
+                      </span>
+                    </div>
+                    <Icon name="chevron-right" size={18} color="#cbd5e1" />
+                  </button>
+
+                  <ReceiptHistoryCard
+                    receipts={receipts}
+                    loading={receiptLoading}
+                    error={receiptError}
+                    onRetry={loadReceipts}
+                  />
+                </div>
               </div>
             </section>
-
-            {/* Order History */}
-            <section className="profile-section profile-history-section">
-              <h2 className="profile-section-title">
-                Order History
-              </h2>
-
-              <button
-                className="profile-settings-item profile-view-orders-card"
-                onClick={() => navigate('/order-history')}
-              >
-                <div className="profile-settings-icon blue-bg">
-                  <Icon name="cart" size={18} color="#0b6e99" />
-                </div>
-
-                <div className="profile-settings-text">
-                  <span className="profile-settings-label">
-                    View All Orders
-                  </span>
-
-                  <span className="profile-settings-sub">
-                    View your previous and completed orders
-                  </span>
-                </div>
-
-                <Icon name="chevron-right" size={18} color="#cbd5e1" />
-              </button>
-
-              <ReceiptHistoryCard
-                receipts={receipts}
-                loading={receiptLoading}
-                error={receiptError}
-                onRetry={loadReceipts}
-              />
-            </section>
-
           </div>
 
-          {/* Secondary Column */}
           <div className="profile-column profile-secondary-column">
-
-            {/* Application Settings */}
             <section className="profile-section profile-settings-section">
-              <h2 className="profile-section-title">
-                Application settings
-              </h2>
-
-              <div className="profile-settings-list">
-
-                {/* Edit Account */}
-                <button
-                  className="profile-settings-item"
-                  onClick={() => navigate('/profile/edit')}
-                >
-                  <div className="profile-settings-icon blue-bg">
-                    <Icon name="user" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-settings-text">
-                    <span className="profile-settings-label">
-                      Edit account
-                    </span>
-
-                    <span className="profile-settings-sub">
-                      Name, Location, Contact Number
-                    </span>
-                  </div>
-
-                  <Icon name="chevron-right" size={18} color="#cbd5e1" />
-                </button>
-
-                {/* Change Password */}
-                <button
-                  className="profile-settings-item"
-                  onClick={() => navigate('/profile/password')}
-                >
-                  <div className="profile-settings-icon blue-bg">
-                    <Icon name="lock" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-settings-text">
-                    <span className="profile-settings-label">
-                      Change password
-                    </span>
-
-                    <span className="profile-settings-sub">
-                      Update your password
-                    </span>
-                  </div>
-
-                  <Icon name="chevron-right" size={18} color="#cbd5e1" />
-                </button>
-
-                {/* Language */}
-                <button
-                  className="profile-settings-item"
-                  onClick={() => navigate('/profile/language')}
-                >
-                  <div className="profile-settings-icon blue-bg">
-                    <Icon name="globe" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-settings-text">
-                    <span className="profile-settings-label">
-                      Language
-                    </span>
-
-                    <span className="profile-settings-sub">
-                      {user?.language || 'English'}
-                    </span>
-                  </div>
-
-                  <Icon name="chevron-right" size={18} color="#cbd5e1" />
-                </button>
-
-                {/* Dark Mode */}
-                <button
-                  className="profile-settings-item"
-                  onClick={() => navigate('/profile/settings')}
-                >
-                  <div className="profile-settings-icon blue-bg">
-                    <Icon name="moon" size={18} color="#0b6e99" />
-                  </div>
-
-                  <div className="profile-settings-text">
-                    <span className="profile-settings-label">
-                      Dark mode
-                    </span>
-
-                    <span className="profile-settings-sub">
-                      Switch the app appearance
-                    </span>
-                  </div>
-
-                  <Icon name="chevron-right" size={18} color="#cbd5e1" />
-                </button>
-
+              <div className="profile-settings-group">
+                <h2 className="profile-group-title">Account</h2>
+                <div className="profile-settings-list">
+                  <button
+                    className="profile-settings-item"
+                    onClick={() => navigate('/profile/password')}
+                  >
+                    <div className="profile-settings-icon blue-bg">
+                      <Icon name="lock" size={18} color="#0b6e99" />
+                    </div>
+                    <div className="profile-settings-text">
+                      <span className="profile-settings-label">
+                        Change password
+                      </span>
+                      <span className="profile-settings-sub">
+                        Update your password
+                      </span>
+                    </div>
+                    <Icon name="chevron-right" size={18} color="#cbd5e1" />
+                  </button>
+                </div>
               </div>
             </section>
 
-            {/* Profile Actions */}
-            <div className="profile-actions">
+            <section className="profile-section profile-preferences-section">
+              <div className="profile-settings-group">
+                <h2 className="profile-group-title">Preferences</h2>
+                <div className="profile-settings-list">
+                  <button
+                    className="profile-settings-item profile-language-item"
+                    onClick={() => navigate('/profile/language')}
+                  >
+                    <div className="profile-settings-icon blue-bg">
+                      <Icon name="globe" size={18} color="#0b6e99" />
+                    </div>
+                    <div className="profile-settings-text">
+                      <span className="profile-settings-label">Language</span>
+                      <span className="profile-settings-sub">
+                        {user?.language || 'English'}
+                      </span>
+                    </div>
+                    <Icon name="chevron-right" size={18} color="#cbd5e1" />
+                  </button>
 
-              {/* Feedback */}
-              <button
-                className="profile-feedback-btn"
-                onClick={() => navigate('/profile/feedback')}
-              >
-                <Icon name="mail" size={18} color="#0b6e99" />
-                <span>Send feedback</span>
-              </button>
+                  <button
+                    className="profile-settings-item"
+                    onClick={() => navigate('/profile/settings')}
+                  >
+                    <div className="profile-settings-icon blue-bg">
+                      <Icon name="moon" size={18} color="#0b6e99" />
+                    </div>
+                    <div className="profile-settings-text">
+                      <span className="profile-settings-label">Dark mode</span>
+                      <span className="profile-settings-sub">
+                        Switch the app appearance
+                      </span>
+                    </div>
+                    <Icon name="chevron-right" size={18} color="#cbd5e1" />
+                  </button>
+                </div>
+              </div>
+            </section>
 
-              {/* Logout */}
-              <button
-                className="profile-logout-btn"
-                onClick={handleLogout}
-              >
-                Log out
-              </button>
-
-            </div>
-
+            <section className="profile-section profile-support-section">
+              <div className="profile-settings-group">
+                <h2 className="profile-group-title">Support</h2>
+                <div className="profile-settings-list">
+                  <button
+                    className="profile-settings-item"
+                    onClick={() => navigate('/profile/feedback')}
+                  >
+                    <div className="profile-settings-icon blue-bg">
+                      <Icon name="mail" size={18} color="#0b6e99" />
+                    </div>
+                    <div className="profile-settings-text">
+                      <span className="profile-settings-label">
+                        Send feedback
+                      </span>
+                    </div>
+                    <Icon name="chevron-right" size={18} color="#cbd5e1" />
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
+
+        <button
+          className="profile-logout-btn"
+          onClick={handleLogout}
+        >
+          Log out
+        </button>
       </div>
     </div>
   )

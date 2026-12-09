@@ -903,23 +903,24 @@ export default function AdminOrderDetails() {
 
       {/* ACTION BUTTON */}
       {isFinalized ? (
-        <div className="admin-detail-card">
-          <div className="admin-delivery-row">
-            <Icon name="lock" size={17} />
-            <strong>Order Status Locked</strong>
+        <>
+          <div className="admin-detail-card">
+            <div className="admin-delivery-row">
+              <Icon name="lock" size={17} />
+              <strong>Order Status Locked</strong>
+            </div>
+
+            <p>
+              This order is finalized. Its status can no longer be changed.
+            </p>
           </div>
-
-          <p>
-            This order is finalized. Its status can no longer be changed.
-          </p>
-
           <button
-            className="admin-outline-btn"
+            className="admin-outline-btn admin-locked-back-button"
             onClick={() => navigate(returnTo)}
           >
             Back to Orders
           </button>
-        </div>
+        </>
       ) : (
         <button
           className="admin-outline-btn admin-open-status"
