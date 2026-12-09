@@ -137,35 +137,6 @@ export default function Home() {
           </div>
         )}
 
-        <div className="track-banner">
-          <div>
-            <div className="track-title">
-              {loadingOrder
-                ? 'Checking your order...'
-                : order
-                  ? 'Track your delivery'
-                  : 'No current order'}
-            </div>
-
-            <div className="track-sub">
-              {loadingOrder
-                ? 'Please wait while we check your orders.'
-                : order
-                  ? 'See See your order status and delivery map'
-                  : 'You currently have no active delivery to track.'}
-            </div>
-          </div>
-
-          {!loadingOrder && (
-            <button
-              className="track-btn"
-              onClick={() => navigate(order ? '/orders' : '/orders/new')}
-            >
-              {order ? 'Track order' : 'Place an order'}
-            </button>
-          )}
-        </div>
-
         <div className="home-new-order-card">
           <div className="home-new-order-copy">
             <h2>Need water?</h2>

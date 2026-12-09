@@ -250,9 +250,10 @@ export default function NewOrder() {
                 <button
                   type="button"
                   className="qty-btn qty-btn-minus"
-                  onClick={() =>
-                    setGallons((value) => Math.max(2, value - 1))
-                  }
+                 onClick={() => {
+  console.log('PLUS BUTTON CLICKED')
+  setGallons((value) => Math.min(100, value + 1))
+}}
                   disabled={gallons === 2 || submitting}
                   aria-label="Decrease refill quantity"
                 >
