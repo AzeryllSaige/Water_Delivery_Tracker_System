@@ -87,9 +87,9 @@ export function AuthProvider({ children }) {
       throw new Error('Sign in before updating your profile.')
     }
 
-<<<<<<< HEAD
+ 
     const { profilePhoto, ...profileFields } = profile
-    const updatedUser = await api.updateRiderProfile(user.id, {
+    const updatedUser = await api.updateRiderProfile({
       fullName: profileFields.fullName,
       phoneNumber: profileFields.phoneNumber,
       licenseNumber: profileFields.licenseNumber,
@@ -116,11 +116,6 @@ export function AuthProvider({ children }) {
 
     setUser(userWithPhoto)
     return userWithPhoto
-=======
-    const updatedUser = await api.updateRiderProfile(profile)
-    setUser(updatedUser)
-    return updatedUser
->>>>>>> 4d17ffdb6ede154fbbe3a1d96ebb5b92354cb7cc
   }, [user])
 
   const updateCustomerAvatar = useCallback((avatarUrl) => {
