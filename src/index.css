@@ -13838,3 +13838,132 @@ body.dark-mode .profile-screen .profile-main-card .profile-personal-section {
 body.dark-mode .profile-main-card .profile-contact-card + .profile-contact-card {
   border-color: var(--line-dark);
 }
+
+/* Rider-only surface polish */
+:root:not([data-theme="dark"]) body:not(.dark-mode) :is(
+  .screen.rider-dashboard-screen,
+  .screen.navigate-screen,
+  .screen.call-screen,
+  .screen.message-screen,
+  .screen.mark-delivered-screen,
+  .screen.edit-rider-screen,
+  .screen.with-nav:has(> .rider-orders-header),
+  .screen.with-nav:has(> .rider-profile-header),
+  .screen.with-nav:has(> .rider-notifications-header),
+  .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch),
+  .screen.with-nav:has(> .job-details-header),
+  .screen.with-nav:has(> .history-header),
+  .screen.with-nav.profile-screen:has(input[name="rider-language"])
+) {
+  background-color: #EFF4F8;
+}
+
+.rider-dashboard-screen .rider-header,
+.screen.with-nav:has(> .rider-notifications-header) > .rider-notifications-header,
+.navigate-screen .navigate-header {
+  background-image: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+}
+
+:root:not([data-theme="dark"]) body:not(.dark-mode) .rider-dashboard-screen .active-delivery-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .rider-dashboard-screen .up-next-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .rider-orders-header) .job-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .rider-orders-header) .order-preview-sheet,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .rider-profile-header) .details-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .rider-profile-header) .edit-account-row,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .rider-notifications-header) .notification-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .navigate-screen .navigation-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .job-details-header) .job-info-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .history-header) :is(.history-summary, .delivery-card),
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) .settings-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .edit-rider-screen :is(.photo-card, .info-card, .status-card),
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.mark-delivered-screen .delivery-summary-card,
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav.profile-screen:has(input[name="rider-language"]) .profile-card {
+  border: 1px solid rgba(11, 110, 153, 0.12);
+  box-shadow: 0 4px 12px rgba(11, 110, 153, 0.05);
+}
+
+.rider-dashboard-screen .online-status .status-dot.active {
+  animation: rider-status-opacity 2.5s ease-in-out infinite;
+}
+
+@keyframes rider-status-opacity {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+.rider-dashboard-screen :is(.dashboard-navigate, .dashboard-delivered),
+.screen.with-nav:has(> .rider-orders-header) :is(.filter-tab, .job-card, .btn-primary, .btn-outline, .preview-navigate, .preview-delivered),
+.screen.with-nav:has(> .rider-profile-header) :is(.edit-account-row, .btn-logout, .delivery-history-btn),
+.screen.with-nav:has(> .rider-notifications-header) :is(.clear-all-btn, .track-banner-btn, .notification-card),
+.navigate-screen :is(.action-link, .btn-navigate),
+.screen.with-nav:has(> .job-details-header) :is(.btn-view-details, .btn-mark-delivered, .quick-btn),
+.screen.with-nav:has(> .history-header) .delivery-card,
+.screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) :is(.settings-row, .rider-toggle-switch, .rider-language-option),
+.edit-rider-screen :is(.footer-btn, .status-btn),
+.screen.with-nav.profile-screen:has(input[name="rider-language"]) .edit-actions button,
+.screen.mark-delivered-screen .btn-back-to-orders,
+.message-screen :is(.message-back, .message-call, .start-conversation, .send-btn),
+.call-screen :is(.end-call-button, button.end-call-label),
+.phone-frame .bottom-nav .nav-item[href^="/rider"] {
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.screen.with-nav:has(> .rider-orders-header) .filter-tab:not(.active):hover,
+.screen.with-nav:has(> .rider-orders-header) .filter-tab:not(.active):focus-visible {
+  border-color: rgba(11, 110, 153, 0.45);
+  color: #0B6E99;
+}
+
+:root:not([data-theme="dark"]) body:not(.dark-mode) .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) .settings-row:hover {
+  background-color: rgba(224, 240, 248, 0.58);
+}
+
+:root[data-theme="dark"] body.dark-mode .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) .settings-row:hover {
+  background-color: rgba(125, 211, 252, 0.08);
+}
+
+.screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) .rider-toggle-switch:not(.active):hover {
+  background-color: #E0F0F8;
+}
+
+:root[data-theme="dark"] body.dark-mode .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) .rider-toggle-switch:not(.active):hover {
+  background-color: rgba(125, 211, 252, 0.14);
+}
+
+.edit-rider-screen .input-value,
+.message-screen .message-input {
+  transition: color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.edit-rider-screen .input-value:focus,
+.message-screen .message-input:focus {
+  border-color: #0B6E99;
+  box-shadow: 0 0 0 2px rgba(11, 110, 153, 0.15);
+}
+
+.screen.with-nav.profile-screen:has(input[name="rider-language"]) input[name="rider-language"]:focus-visible {
+  box-shadow: 0 0 0 2px rgba(11, 110, 153, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-dashboard-screen :is(.dashboard-navigate, .dashboard-delivered),
+  .screen.with-nav:has(> .rider-orders-header) :is(.filter-tab, .job-card, .btn-primary, .btn-outline, .preview-navigate, .preview-delivered),
+  .screen.with-nav:has(> .rider-profile-header) :is(.edit-account-row, .btn-logout, .delivery-history-btn),
+  .screen.with-nav:has(> .rider-notifications-header) :is(.clear-all-btn, .track-banner-btn, .notification-card),
+  .navigate-screen :is(.action-link, .btn-navigate),
+  .screen.with-nav:has(> .job-details-header) :is(.btn-view-details, .btn-mark-delivered, .quick-btn),
+  .screen.with-nav:has(> .history-header) .delivery-card,
+  .screen.with-nav:has(> .settings-header):has(.rider-toggle-switch) :is(.settings-row, .rider-toggle-switch, .rider-language-option),
+  .edit-rider-screen :is(.footer-btn, .status-btn),
+  .screen.with-nav.profile-screen:has(input[name="rider-language"]) .edit-actions button,
+  .screen.mark-delivered-screen .btn-back-to-orders,
+  .message-screen :is(.message-back, .message-call, .start-conversation, .send-btn),
+  .call-screen :is(.end-call-button, button.end-call-label),
+  .phone-frame .bottom-nav .nav-item[href^="/rider"] {
+    transition: none;
+  }
+
+  .rider-dashboard-screen .online-status .status-dot.active {
+    animation: none;
+  }
+}
