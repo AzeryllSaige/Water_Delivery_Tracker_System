@@ -13086,3 +13086,64 @@ body.dark-mode .feedback-categories-list .feedback-category-card.selected {
     margin-top: 2px;
   }
 }
+
+/* Match the Current Order card height to the former blue tracking card */
+.phone-frame > .screen.home-screen .home-content > .order-card {
+  min-height: 120px;
+  box-sizing: border-box;
+}
+
+.phone-frame > .screen.home-screen .home-content > .order-card {
+  width: 100%;
+  max-width: none;
+  min-height: 120px;
+  margin-left: 0;
+  margin-right: 0;
+  box-sizing: border-box;
+}
+
+/* Make Current Order span the full Home content width */
+.phone-frame > .screen.home-screen .home-content > .order-card {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* FIX: New Order quantity controls and live summary */
+.phone-frame > .screen.new-order-screen .new-order-layout {
+  position: relative;
+  isolation: isolate;
+}
+
+.phone-frame > .screen.new-order-screen .quantity-card {
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.phone-frame > .screen.new-order-screen .qty-control,
+.phone-frame > .screen.new-order-screen .qty-display,
+.phone-frame > .screen.new-order-screen .qty-btn,
+.phone-frame > .screen.new-order-screen .qty-slider,
+.phone-frame > .screen.new-order-screen .qty-ticks {
+  position: relative;
+  pointer-events: auto;
+}
+
+.phone-frame > .screen.new-order-screen .qty-btn {
+  z-index: 11;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.phone-frame > .screen.new-order-screen .qty-slider {
+  z-index: 11;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.phone-frame > .screen.new-order-screen .new-order-summary {
+  min-width: 0;
+}
