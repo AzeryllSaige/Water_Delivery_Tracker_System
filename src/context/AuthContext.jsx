@@ -59,6 +59,17 @@ export function AuthProvider({ children }) {
       })
   }, [])
 
+  // If any request comes back 401 (expired/revoked token), sign the user out.
+  useEffect(() => {
+    const handleExpired = () => setUser(null)
+
+    window.addEventListener(api.AUTH_EXPIRED_EVENT, handleExpired)
+
+    return () => {
+      window.removeEventListener(api.AUTH_EXPIRED_EVENT, handleExpired)
+    }
+  }, [])
+
   const login = useCallback(async (email, password) => {
     const result = await api.login(email, password)
     const signedInUser = withStoredRiderProfile(result.user)
@@ -76,6 +87,7 @@ export function AuthProvider({ children }) {
       throw new Error('Sign in before updating your profile.')
     }
 
+<<<<<<< HEAD
     const { profilePhoto, ...profileFields } = profile
     const updatedUser = await api.updateRiderProfile(user.id, {
       fullName: profileFields.fullName,
@@ -104,7 +116,44 @@ export function AuthProvider({ children }) {
 
     setUser(userWithPhoto)
     return userWithPhoto
+=======
+    const updatedUser = await api.updateRiderProfile(profile)
+    setUser(updatedUser)
+    return updatedUser
+>>>>>>> 4d17ffdb6ede154fbbe3a1d96ebb5b92354cb7cc
   }, [user])
+
+  const updateCustomerAvatar = useCallback((avatarUrl) => {
+    setUser((currentUser) =>
+      currentUser
+        ? {
+            ...currentUser,
+            avatarUrl,
+            profilePicture: avatarUrl,
+            photoUrl: avatarUrl,
+          }
+        : currentUser
+    )
+  }, [])
+
+  const updateCustomerProfile = useCallback((updates) => {
+    setUser((currentUser) =>
+      currentUser
+        ? {
+            ...currentUser,
+            ...updates,
+            name: updates.fullName || currentUser.name,
+            fullName: updates.fullName || currentUser.fullName,
+            phoneNumber:
+              updates.phoneNumber ||
+              updates.mobileNumber ||
+              currentUser.phoneNumber ||
+              '',
+            address: updates.address || currentUser.address || '',
+          }
+        : currentUser
+    )
+  }, [])
 
   return (
     <AuthContext.Provider
@@ -114,6 +163,8 @@ export function AuthProvider({ children }) {
         login,
         logout,
         updateRiderProfile,
+        updateCustomerAvatar,
+        updateCustomerProfile,
       }}
     >
       {children}

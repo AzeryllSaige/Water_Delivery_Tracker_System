@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
-import mapPreview from '../../assets/rider-map/map-preview.png'
-import ellipse from '../../assets/rider-map/ellipse.svg'
 import * as api from '../../services/api.js'
+import DeliveryMap from '../../components/DeliveryMap.jsx'
+import MapDirections from '../../components/MapDirections.jsx'
 
 export default function RiderJobDetails() {
   const { orderId } = useParams()
@@ -158,45 +158,17 @@ export default function RiderJobDetails() {
         </div>
       </div>
 
-      {/* Map Preview */}
-      <div className="detail-map-container">
-        <img
-          src={mapPreview}
-          alt="Route map preview"
-          className="detail-map-image"
-        />
-        <div className="eta-banner">
-          <div className="eta-left">
-            <span className="eta-main">Delivery Location</span>
-            <span className="eta-distance">Assigned order destination</span>
-          </div>
-          <div className="live-indicator">
-            <img src={ellipse} alt="" className="live-dot" />
-            <span className="live-text">ORDER</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Route */}
-      <div className="detail-route">
-        <div className="route-point current">
-          <div className="route-dot current" />
-          <div className="route-text">
-            <span className="route-label">Your Location</span>
-            <span className="route-address">Current GPS Position</span>
-          </div>
-        </div>
-
-        <div className="route-line" />
-
-        <div className="route-point destination">
-          <div className="route-dot destination" />
-          <div className="route-text">
-            <span className="route-label">Delivery Address</span>
-            <span className="route-address">{job.location}</span>
-          </div>
-        </div>
-      </div>
+      {/* Delivery map */}
+      <DeliveryMap
+        address={job.location}
+        latitude={job.latitude}
+        longitude={job.longitude}
+      />
+      <MapDirections
+        address={job.location}
+        latitude={job.latitude}
+        longitude={job.longitude}
+      />
 
       {/* Action Buttons */}
       <div className="job-action-buttons">

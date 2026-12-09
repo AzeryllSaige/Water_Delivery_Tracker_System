@@ -23,11 +23,55 @@ export const translations = {
     'Order History': 'Kasaysayan ng Order',
     'View All Orders': 'Tingnan Lahat ng Order',
     'View your previous and completed orders': 'Tingnan ang iyong nakaraang at natapos na mga order',
+    'Receipt History': 'Kasaysayan ng Resibo',
+    'Receipt': 'Resibo',
+    'Receipt number': 'Numero ng Resibo',
+    'Order date': 'Petsa ng Order',
+    'Paid': 'Bayad na',
+    'Search and view your order receipts': 'Hanapin at tingnan ang iyong mga resibo ng order',
+    'Search receipts by date': 'Maghanap ng mga resibo ayon sa petsa',
+    'Clear date': 'I-clear ang petsa',
+    'No receipts found for this date.': 'Walang nahanap na resibo sa petsang ito.',
+    'No receipts available.': 'Walang available na mga resibo.',
+    'Open receipt': 'Buksan ang resibo',
+    'items': 'mga item',
+    'Close': 'Isara',
+    'Subtotal': 'Subtotal',
+    'Delivery fee': 'Bayad sa paghahatid',
+    'Total': 'Kabuuan',
+    'Payment status': 'Status ng bayad',
+    'Payment method': 'Paraan ng pagbabayad',
+    'Order status': 'Status ng order',
+    'Cash on Delivery': 'Bayad pagdating',
+    'GCash': 'GCash',
+    'Not Required': 'Hindi kailangan',
+    'Not required': 'Hindi kailangan',
+    'Not specified': 'Hindi tinukoy',
+    'Current': 'Kasalukuyan',
+    'Processing': 'Pinoproseso',
+    'Preparing': 'Inihahanda',
+    'Ready for Pickup': 'Handa nang kunin',
+    'Out for Delivery': 'Ipinapahatid na',
+    'Verified': 'Beripikado',
+    'Rejected': 'Tinanggihan',
+    'Filter receipts by status': 'Salain ang mga resibo ayon sa status',
+    'Cancel Order': 'Kanselahin ang Order',
+    'Cancelling...': 'Kinakansela...',
+    'Print receipt': 'I-print ang resibo',
+    'Download receipt': 'I-download ang resibo',
+    'Item': 'Item',
+    'Qty': 'Dami',
+    'Unit price': 'Presyo bawat yunit',
+    'Line total': 'Kabuuan ng item',
     'Application settings': 'Mga Setting ng Aplikasyon',
     'Edit account': 'I-edit ang Account',
     'Name, Location, Contact Number': 'Pangalan, Lokasyon, Numero ng Kontak',
     'Change password': 'Palitan ang Password',
     'Update your password': 'I-update ang iyong password',
+    'Change photo': 'Palitan ang larawan',
+    'Estimated delivery': 'Tinatayang paghahatid',
+    'mins': 'minuto',
+    'Pickup': 'Kukunin',
     'Language': 'Wika',
     'Dark mode': 'Dark Mode',
     'Back': 'Bumalik',
@@ -80,6 +124,23 @@ export const translations = {
     'Switch app appearance': 'Baguhin ang itsura ng app',
     'Order updates and promos': 'Mga update at promo sa order',
     'Daily summary at 8:00 PM': 'Pang-araw-araw na buod sa 8:00 PM',
+    'Complete your profile': 'Kumpletuhin ang iyong profile',
+    'Add your details so deliveries and checkout can be faster.': 'Idagdag ang iyong detalye para mas mabilis ang paghahatid at checkout.',
+    'Complete your profile by adding your delivery and contact details for faster ordering.': 'Kumpletuhin ang iyong profile sa pagdagdag ng detalye ng paghahatid at kontak para mas mabilis ang pag-order.',
+    'Add Details': 'Magdagdag ng Detalye',
+    'Please complete all required profile fields.': 'Pakikumpletong lahat ng kinakailangang field sa profile.',
+    'Save details': 'I-save ang mga Detalye',
+    'Saving...': 'Sine-save...',
+    'Finish later': 'Tapusin Mamaya',
+    'Delivery address': 'Address ng Paghahatid',
+    'Delivery details autofilled from your profile': 'Awtomatikong inilagay ang detalye ng paghahatid mula sa iyong profile',
+    'AquaTrack Assistant': 'AquaTrack Assistant',
+    'Water delivery support': 'Tulong sa paghahatid ng tubig',
+    'Type your message...': 'I-type ang mensahe...',
+    'Send': 'Ipadala',
+    'Close chat': 'Isara ang chat',
+    'Open AquaTrack chat': 'Buksan ang AquaTrack chat',
+    'Assistant is typing': 'Nagsusulat ang assistant',
   },
   Cebuano: {
     'Home': 'Panahon',
@@ -100,11 +161,55 @@ export const translations = {
     'Order History': 'Kasaysayan sa Order',
     'View All Orders': 'Tan-Awa Ang Tanang Order',
     'View your previous and completed orders': 'Tan-awa ang imong kanhi ug nahuman nga mga order',
+    'Receipt History': 'Kasaysayan sa Resibo',
+    'Receipt': 'Resibo',
+    'Receipt number': 'Numero sa Resibo',
+    'Order date': 'Petsa sa Order',
+    'Paid': 'Nabayran',
+    'Search and view your order receipts': 'Pangitaa ug tan-awa ang imong mga resibo sa order',
+    'Search receipts by date': 'Pangitaa ang mga resibo pinaagi sa petsa',
+    'Clear date': 'Hawani ang petsa',
+    'No receipts found for this date.': 'Walay nakitang resibo niining petsaha.',
+    'No receipts available.': 'Walay mga resibo nga anaa.',
+    'Open receipt': 'Ablihi ang resibo',
+    'items': 'ka item',
+    'Close': 'Sirad-i',
+    'Subtotal': 'Subtotal',
+    'Delivery fee': 'Bayad sa paghatud',
+    'Total': 'Kinatibuk-an',
+    'Payment status': 'Kahimtang sa bayad',
+    'Payment method': 'Paagi sa pagbayad',
+    'Order status': 'Kahimtang sa order',
+    'Cash on Delivery': 'Bayad sa pag-abot',
+    'GCash': 'GCash',
+    'Not Required': 'Dili kinahanglan',
+    'Not required': 'Dili kinahanglan',
+    'Not specified': 'Wala matino',
+    'Current': 'Karon',
+    'Processing': 'Giproseso',
+    'Preparing': 'Giandam',
+    'Ready for Pickup': 'Andam na kuhaon',
+    'Out for Delivery': 'Gipadulong na',
+    'Verified': 'Napamatud-an',
+    'Rejected': 'Gibalibaran',
+    'Filter receipts by status': 'Pilia ang mga resibo sumala sa kahimtang',
+    'Cancel Order': 'Ikansela ang Order',
+    'Cancelling...': 'Nagkansela...',
+    'Print receipt': 'I-print ang resibo',
+    'Download receipt': 'I-download ang resibo',
+    'Item': 'Item',
+    'Qty': 'Kadaghan',
+    'Unit price': 'Presyo matag yunit',
+    'Line total': 'Kinatibuk-ang kantidad sa item',
     'Application settings': 'Mga Setting sa Aplikasyon',
     'Edit account': 'Usba ang Account',
     'Name, Location, Contact Number': 'Pangalan, Lokasyon, Numero sa Kontak',
     'Change password': 'Usba ang Password',
     'Update your password': 'I-update ang imong password',
+    'Change photo': 'Usba ang hulagway',
+    'Estimated delivery': 'Gibanabana nga paghatud',
+    'mins': 'minuto',
+    'Pickup': 'Kuhaon',
     'Language': 'Pinulongan',
     'Dark mode': 'Dark Mode',
     'Back': 'Balik',
@@ -157,6 +262,23 @@ export const translations = {
     'Switch app appearance': 'Usba ang panagway sa app',
     'Order updates and promos': 'Mga update ug promo sa order',
     'Daily summary at 8:00 PM': 'Adlaw-adlaw nga summary sa 8:00 PM',
+    'Complete your profile': 'Kompletoha ang imong profile',
+    'Add your details so deliveries and checkout can be faster.': 'Idugang ang imong detalye aron mas paspas ang paghatud ug checkout.',
+    'Complete your profile by adding your delivery and contact details for faster ordering.': 'Kompletoha ang imong profile pinaagi sa pagdugang sa detalye sa paghatud ug kontak aron mas paspas ang pag-order.',
+    'Add Details': 'Idugang ang mga Detalye',
+    'Please complete all required profile fields.': 'Palihug kompletoha ang tanan nga gikinahanglang field sa profile.',
+    'Save details': 'I-save ang mga Detalye',
+    'Saving...': 'Ginasave...',
+    'Finish later': 'Humanon sa Ulahi',
+    'Delivery address': 'Address sa Paghatud',
+    'Delivery details autofilled from your profile': 'Awtomatikong gibutang ang detalye sa paghatud gikan sa imong profile',
+    'AquaTrack Assistant': 'AquaTrack Assistant',
+    'Water delivery support': 'Tabang sa paghatud sa tubig',
+    'Type your message...': 'Isulat imong mensahe...',
+    'Send': 'Ipadala',
+    'Close chat': 'Sirad-i ang chat',
+    'Open AquaTrack chat': 'Ablihi ang AquaTrack chat',
+    'Assistant is typing': 'Nagsulat ang assistant',
   },
 }
 
@@ -184,26 +306,59 @@ function applyTranslation(language) {
   while (walker.nextNode()) nodes.push(walker.currentNode)
 
   nodes.forEach((node) => {
-    if (!originalText.has(node)) originalText.set(node, node.textContent)
-    const original = originalText.get(node)
+    const currentText = node.textContent ?? ''
+    let textState = originalText.get(node)
+
+    if (!textState) {
+      textState = {
+        original: currentText,
+        translated: currentText,
+      }
+      originalText.set(node, textState)
+    } else if (currentText !== textState.translated) {
+      textState.original = currentText
+    }
+
+    const original = textState.original
     const value = translateText(original, normalized)
     if (node.textContent !== value) node.textContent = value
+    textState.translated = value
   })
 
   root.querySelectorAll('[placeholder], [aria-label], [title]').forEach((element) => {
-    if (!originalAttributes.has(element)) {
-      originalAttributes.set(element, {
-        placeholder: element.getAttribute('placeholder'),
-        'aria-label': element.getAttribute('aria-label'),
-        title: element.getAttribute('title'),
-      })
+    let attributeStates = originalAttributes.get(element)
+    if (!attributeStates) {
+      attributeStates = {}
+      originalAttributes.set(element, attributeStates)
     }
-    const originals = originalAttributes.get(element)
+
     ;['placeholder', 'aria-label', 'title'].forEach((attribute) => {
-      if (originals[attribute] != null) {
-        const value = translateText(originals[attribute], normalized)
-        if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value)
+      const currentValue = element.getAttribute(attribute)
+      let state = attributeStates[attribute]
+
+      if (!state) {
+        state = {
+          original: currentValue,
+          translated: currentValue,
+        }
+        attributeStates[attribute] = state
+      } else if (currentValue !== state.translated) {
+        state.original = currentValue
       }
+
+      const value =
+        state.original === null
+          ? null
+          : translateText(state.original, normalized)
+
+      if (currentValue !== value) {
+        if (value === null) {
+          element.removeAttribute(attribute)
+        } else {
+          element.setAttribute(attribute, value)
+        }
+      }
+      state.translated = value
     })
   })
 }

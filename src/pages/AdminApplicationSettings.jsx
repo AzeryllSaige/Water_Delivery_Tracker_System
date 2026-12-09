@@ -3,6 +3,7 @@ import './AdminApplicationSettings.css'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import { applyTheme, getSavedTheme, persistTheme } from '../utils/theme.js'
 
 const readPreference = (key, fallback) => {
   const value = localStorage.getItem(key)
@@ -53,9 +54,7 @@ function PreferenceSection({ title, children }) {
 export default function AdminApplicationSettings() {
   const navigate = useNavigate()
 
-  const [darkMode, setDarkMode] = useState(
-    () => readPreference('aquatrack_dark_mode', false)
-  )
+  const [darkMode, setDarkMode] = useState(getSavedTheme)
 
   const [autoRefresh, setAutoRefresh] = useState(
     () => readPreference('aquatrack_admin_auto_refresh', true)
@@ -74,8 +73,7 @@ export default function AdminApplicationSettings() {
   )
 
   useEffect(() => {
-    document.body.classList.toggle('dark-mode', darkMode)
-    document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'
+    applyTheme(darkMode)
   }, [darkMode])
 
   const togglePreference = (key, enabled, setter) => {
@@ -117,13 +115,11 @@ export default function AdminApplicationSettings() {
           title="Dark mode"
           detail="Switch app appearance"
           enabled={darkMode}
-          onToggle={() =>
-            togglePreference(
-              'aquatrack_dark_mode',
-              darkMode,
-              setDarkMode
-            )
-          }
+          onToggle={() => {
+            const nextDarkMode = !darkMode
+            setDarkMode(nextDarkMode)
+            persistTheme(nextDarkMode)
+          }}
         />
       </PreferenceSection>
 

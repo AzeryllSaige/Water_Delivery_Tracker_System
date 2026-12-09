@@ -9,8 +9,12 @@ const fields = ['fullName', 'mobileNumber', 'email', 'barangay', 'municipality',
 
 export default function EditAccount() {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const [photoUrl, setPhotoUrl] = useState(user?.photoUrl || null);
+  const { user, updateCustomerAvatar, updateCustomerProfile } = useAuth();
+  const identityId = user?.id ?? user?.userId ?? user?.customerId ?? 'current';
+  const profileStorageKey = `aquatrack_profile_${identityId}`;
+  const [photoUrl, setPhotoUrl] = useState(
+    user?.avatarUrl || user?.profilePicture || user?.photoUrl || null
+  );
   const [form, setForm] = useState({
     customerId: user?.customerId || 'AT-8B421',
     fullName: user?.fullName || '',
@@ -25,7 +29,7 @@ export default function EditAccount() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('aquatrack_profile');
+    const saved = localStorage.getItem(profileStorageKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -33,7 +37,7 @@ export default function EditAccount() {
         if (parsed.photoUrl) setPhotoUrl(parsed.photoUrl);
       } catch { /* ignore */ }
     }
-  }, []);
+  }, [profileStorageKey]);
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
@@ -48,10 +52,22 @@ export default function EditAccount() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const res = await updateProfile(user?.email || '', { ...form, photoUrl });
-      if (res.updated) {
-        localStorage.setItem('aquatrack_profile', JSON.stringify({ ...form, photoUrl }));
-      }
+      await updateProfile(user?.email || '', { ...form, photoUrl });
+      updateCustomerAvatar?.(photoUrl);
+      updateCustomerProfile?.({
+        fullName: form.fullName,
+        phoneNumber: form.mobileNumber,
+        address: [
+          form.barangay,
+          form.municipality,
+          form.province,
+          form.additionalNotes,
+        ].filter(Boolean).join(', '),
+      });
+      localStorage.setItem(
+        profileStorageKey,
+        JSON.stringify({ ...form, photoUrl, avatarUrl: photoUrl, profilePicture: photoUrl })
+      );
       setShowModal(true);
     } finally {
       setSaving(false);

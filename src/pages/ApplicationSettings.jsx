@@ -1,33 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { getSavedTheme, persistTheme } from '../utils/theme.js';
 
 export default function ApplicationSettings() {
   const navigate = useNavigate();
-  const { user, login } = useAuth();
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(getSavedTheme);
   const [pushNotifications, setPushNotifications] = useState(true);
   const [emailDigests, setEmailDigests] = useState(true);
 
   const toggleDarkMode = () => {
     const newDarkMode = !darkMode;
     setDarkMode(newDarkMode);
-    // Persist dark mode to localStorage
-    localStorage.setItem('aquatrack_dark_mode', newDarkMode.toString());
-    // Apply dark mode class to body
-    document.body.classList.toggle('dark-mode', newDarkMode);
+    persistTheme(newDarkMode);
   };
-
-  // Restore dark mode state on mount
-  useEffect(() => {
-    const saved = localStorage.getItem('aquatrack_dark_mode');
-    if (saved !== null) {
-      const isDark = JSON.parse(saved);
-      setDarkMode(isDark);
-      document.body.classList.toggle('dark-mode', isDark);
-    }
-  }, []);
 
   return (
     <div className="screen with-nav profile-screen">

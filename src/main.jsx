@@ -6,18 +6,10 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { I18nProvider } from './i18n.jsx'
+import { applyTheme, getSavedTheme } from './utils/theme.js'
 import './index.css'
 
-// Restore the saved AquaTrack or Rider theme before rendering React.
-const savedTheme =
-  localStorage.getItem('aquatrack_dark_mode') ??
-  localStorage.getItem('rider_dark_mode')
-
-const isDarkMode = savedTheme === 'true'
-
-// Apply theme globally.
-document.documentElement.dataset.theme = isDarkMode ? 'dark' : 'light'
-document.body.classList.toggle('dark-mode', isDarkMode)
+applyTheme(getSavedTheme())
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

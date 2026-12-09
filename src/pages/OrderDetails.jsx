@@ -44,11 +44,12 @@ export default function OrderDetails() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
+  const [dialog, setDialog] = useState(null)
 
-  // Always return directly to Order History
   function goBackToOrderHistory() {
-  navigate('/order-history')
-}
+    navigate('/order-history')
+  }
+
   const loadOrder = useCallback(async () => {
     try {
       setLoading(true)
@@ -69,41 +70,54 @@ export default function OrderDetails() {
     loadOrder()
   }, [loadOrder])
 
-  async function handleCancelOrder() {
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel this order?'
-    )
+  function openConfirmation(action) {
+    if (actionLoading) return
 
-    if (!confirmed) return
-
-    try {
-      setActionLoading(true)
-
-      await api.cancelOrder(orderId)
-
-      await loadOrder()
-    } catch (err) {
-      alert(err.message || 'Unable to cancel order.')
-    } finally {
-      setActionLoading(false)
+    if (action === 'pickup') {
+      setDialog({
+        type: 'confirm',
+        action: 'pickup',
+        title: 'Confirm Pickup',
+        message: 'Have you already picked up and received your water order?',
+        confirmLabel: 'Yes, Confirm Pickup',
+      })
+    } else {
+      setDialog({
+        type: 'confirm',
+        action: 'cancel',
+        title: 'Cancel Order',
+        message: 'Are you sure you want to cancel this order?',
+        confirmLabel: 'Yes, Cancel Order',
+      })
     }
   }
 
-  async function handleConfirmPickup() {
-    const confirmed = window.confirm(
-      'Confirm that you have picked up your water order?'
-    )
+  async function handleDialogConfirm() {
+    if (!dialog || dialog.type !== 'confirm' || actionLoading) return
 
-    if (!confirmed) return
+    const action = dialog.action
 
     try {
       setActionLoading(true)
 
-      await api.confirmPickup(orderId)
+      if (action === 'pickup') {
+        await api.confirmPickup(orderId)
+      } else {
+        await api.cancelOrder(orderId)
+      }
 
+      setDialog(null)
       await loadOrder()
     } catch (err) {
-      alert(err.message || 'Unable to confirm pickup.')
+      setDialog({
+        type: 'error',
+        title: 'Action Failed',
+        message:
+          err.message ||
+          (action === 'pickup'
+            ? 'Unable to confirm pickup. Please try again.'
+            : 'Unable to cancel order. Please try again.'),
+      })
     } finally {
       setActionLoading(false)
     }
@@ -135,9 +149,7 @@ export default function OrderDetails() {
 
         <div className="order-details-error">
           <Icon name="alert-circle" />
-
           <h2>Unable to Load Order</h2>
-
           <p>{error || 'Order not found.'}</p>
 
           <button onClick={loadOrder}>
@@ -185,10 +197,7 @@ export default function OrderDetails() {
       <div className="order-details-header">
         <div>
           <h1>Order Details</h1>
-
-          <p>
-            Order #{id}
-          </p>
+          <p>Order #{id}</p>
         </div>
 
         <span
@@ -200,7 +209,6 @@ export default function OrderDetails() {
 
       {/* ORDER INFORMATION */}
       <div className="order-details-card">
-
         <div className="order-details-section-title">
           <Icon name="clipboard-list" />
           <h2>Order Information</h2>
@@ -225,12 +233,10 @@ export default function OrderDetails() {
           <span>Order Status</span>
           <strong>{status}</strong>
         </div>
-
       </div>
 
       {/* WATER ORDER */}
       <div className="order-details-card">
-
         <div className="order-details-section-title">
           <Icon name="droplet" />
           <h2>Water Order</h2>
@@ -243,23 +249,16 @@ export default function OrderDetails() {
 
           <div className="order-details-product-info">
             <strong>Galloon of Drinking Water</strong>
-
-            <span>
-              {gallons} gallons × ₱25.00
-            </span>
+            <span>{gallons} gallons × ₱25.00</span>
           </div>
 
-          <strong>
-            {formatMoney(subtotal)}
-          </strong>
+          <strong>{formatMoney(subtotal)}</strong>
         </div>
-
       </div>
 
       {/* DELIVERY INFORMATION */}
       {isDelivery && (
         <div className="order-details-card">
-
           <div className="order-details-section-title">
             <Icon name="map-pin" />
             <h2>Delivery Information</h2>
@@ -267,19 +266,16 @@ export default function OrderDetails() {
 
           <div className="order-details-address">
             <span>Delivery Address</span>
-
             <strong>
               {address || 'No delivery address provided.'}
             </strong>
           </div>
-
         </div>
       )}
 
       {/* PICKUP INFORMATION */}
       {isPickup && (
         <div className="order-details-card">
-
           <div className="order-details-section-title">
             <Icon name="store" />
             <h2>Pickup Information</h2>
@@ -291,13 +287,11 @@ export default function OrderDetails() {
             <strong> Ready for Pickup </strong>
             before visiting.
           </p>
-
         </div>
       )}
 
       {/* PAYMENT */}
       <div className="order-details-card">
-
         <div className="order-details-section-title">
           <Icon name="wallet" />
           <h2>Payment Summary</h2>
@@ -324,7 +318,6 @@ export default function OrderDetails() {
           <span>Total Amount</span>
           <strong>{formatMoney(totalAmount)}</strong>
         </div>
-
       </div>
 
       {/* ACTIONS */}
@@ -334,24 +327,38 @@ export default function OrderDetails() {
           {canCancel && (
             <button
               className="order-details-cancel-button"
-              onClick={handleCancelOrder}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+              }}
+              onClick={() => openConfirmation('cancel')}
               disabled={actionLoading}
             >
-              {actionLoading
-                ? 'Processing...'
-                : 'Cancel Order'}
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+              Cancel Order
             </button>
           )}
 
           {canConfirmPickup && (
             <button
               className="order-details-confirm-button"
-              onClick={handleConfirmPickup}
+              onClick={() => openConfirmation('pickup')}
               disabled={actionLoading}
             >
-              {actionLoading
-                ? 'Processing...'
-                : 'Confirm Pickup'}
+              Confirm Pickup
             </button>
           )}
 
@@ -362,12 +369,96 @@ export default function OrderDetails() {
       {['Delivered', 'Picked Up', 'Cancelled'].includes(status) && (
         <div className="order-details-completed">
           <Icon name="check-circle" />
-
           <p>
             {status === 'Cancelled'
               ? 'This order has been cancelled.'
               : 'This order has been completed.'}
           </p>
+        </div>
+      )}
+
+      {/* CUSTOM CONFIRMATION MODAL */}
+      {dialog && (
+        <div
+          className="order-dialog-overlay"
+          onClick={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !actionLoading
+            ) {
+              setDialog(null)
+            }
+          }}
+        >
+          <div
+            className="order-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-dialog-title"
+            aria-describedby="order-dialog-message"
+          >
+            <div
+              className={`order-dialog-icon ${
+                dialog.type === 'error' ? 'error' : ''
+              }`}
+            >
+              <Icon
+                name={
+                  dialog.type === 'error'
+                    ? 'alert-circle'
+                    : dialog.action === 'cancel'
+                      ? 'alert-triangle'
+                      : 'check-circle'
+                }
+              />
+            </div>
+
+            <h2 id="order-dialog-title">
+              {dialog.title}
+            </h2>
+
+            <p id="order-dialog-message">
+              {dialog.message}
+            </p>
+
+            <div className="order-dialog-actions">
+              {dialog.type === 'confirm' ? (
+                <>
+                  <button
+                    type="button"
+                    className="order-dialog-secondary"
+                    onClick={() => setDialog(null)}
+                    disabled={actionLoading}
+                  >
+                    No, Go Back
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`order-dialog-primary ${
+                      dialog.action === 'cancel'
+                        ? 'danger'
+                        : ''
+                    }`}
+                    onClick={handleDialogConfirm}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading
+                      ? 'Processing...'
+                      : dialog.confirmLabel}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="order-dialog-primary"
+                  onClick={() => setDialog(null)}
+                >
+                  Okay
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

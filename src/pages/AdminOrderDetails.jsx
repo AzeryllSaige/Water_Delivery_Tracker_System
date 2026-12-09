@@ -8,6 +8,8 @@ import {
   useAdminOrders,
 } from '../context/AdminOrdersContext.jsx'
 import { getAdminRiders } from '../services/api.js'
+import DeliveryMap from '../components/DeliveryMap.jsx'
+import MapDirections from '../components/MapDirections.jsx'
 
 function formatDate(date) {
   if (!date) return 'Date unavailable'
@@ -166,7 +168,7 @@ function OrderTimeline({ status, dateLabel, isPickup }) {
 // UPDATE STATUS SHEET
 // ===============================
 
-function UpdateStatusSheet({ order, onClose, onUpdate }) {
+function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
   const isPickup = isPickupOrder(order.orderType)
 
   const statusOptions = isPickup
@@ -180,6 +182,16 @@ function UpdateStatusSheet({ order, onClose, onUpdate }) {
           status: 'Ready for Pickup',
           description: 'Order is ready for customer pickup.',
           icon: 'check',
+        },
+        {
+          status: 'Picked Up',
+          description: 'Customer has collected the order at the store.',
+          icon: 'package',
+        },
+        {
+          status: 'Cancelled',
+          description: 'Cancel this order. The customer will be notified.',
+          icon: 'info',
         },
       ]
     : [
@@ -197,6 +209,11 @@ function UpdateStatusSheet({ order, onClose, onUpdate }) {
           status: 'Delivered',
           description: 'Order has been successfully delivered.',
           icon: 'check',
+        },
+        {
+          status: 'Cancelled',
+          description: 'Cancel this order. The customer and rider will be notified.',
+          icon: 'info',
         },
       ]
 
@@ -261,7 +278,8 @@ function UpdateStatusSheet({ order, onClose, onUpdate }) {
               key={option.status}
               onClick={() => setSelectedStatus(option.status)}
               aria-pressed={selectedStatus === option.status}
-              disabled={saving}
+              disabled={saving || Boolean(blockedReasons[option.status])}
+              title={blockedReasons[option.status] || undefined}
             >
               <span className="admin-status-option-icon">
                 <Icon name={option.icon} size={16} />
@@ -269,7 +287,9 @@ function UpdateStatusSheet({ order, onClose, onUpdate }) {
 
               <span className="admin-status-option-copy">
                 <strong>{option.status}</strong>
-                <span>{option.description}</span>
+                <span>
+                  {blockedReasons[option.status] || option.description}
+                </span>
               </span>
 
               <span className={`admin-radio${selectedStatus === option.status ? ' checked' : ''}`} />
@@ -286,7 +306,7 @@ function UpdateStatusSheet({ order, onClose, onUpdate }) {
         <button
           className="admin-update-submit"
           onClick={handleSubmit}
-          disabled={saving}
+          disabled={saving || Boolean(blockedReasons[selectedStatus])}
         >
           {saving ? 'Saving...' : 'Update Status'}
         </button>
@@ -499,6 +519,46 @@ export default function AdminOrderDetails() {
     assignedRider?.FullName ||
     order.rider ||
     'Not Assigned'
+
+  // Guard rails: stop the admin from moving an order forward when it makes
+  // no sense (no rider yet, or a GCash payment that is not verified).
+  const blockedReasons = {}
+
+  if (!isPickup && !order.riderId) {
+    blockedReasons['Out for Delivery'] = 'Assign a rider first.'
+    blockedReasons.Delivered = 'Assign a rider first.'
+  }
+
+  if (isGCash && paymentStatus !== 'Verified') {
+    const reason =
+      paymentStatus === 'Rejected'
+        ? 'GCash payment was rejected.'
+        : 'Verify the GCash payment first.'
+
+    blockedReasons['Out for Delivery'] =
+      blockedReasons['Out for Delivery'] || reason
+    blockedReasons.Delivered = blockedReasons.Delivered || reason
+    blockedReasons['Ready for Pickup'] = reason
+    blockedReasons['Picked Up'] = reason
+  }
+
+  // An order can only be finished from the step right before it.
+  if (!isPickup && order.status !== 'Out for Delivery') {
+    blockedReasons.Delivered =
+      blockedReasons.Delivered || 'Set Out for Delivery first.'
+  }
+
+  if (isPickup && order.status !== 'Ready for Pickup') {
+    blockedReasons['Picked Up'] =
+      blockedReasons['Picked Up'] || 'Set Ready for Pickup first.'
+  }
+
+  const hasDeliveryPin =
+    !isPickup &&
+    order.latitude !== null &&
+    order.latitude !== undefined &&
+    order.longitude !== null &&
+    order.longitude !== undefined
 
   return (
     <div className="screen with-nav admin-screen admin-detail-screen">
@@ -814,6 +874,24 @@ export default function AdminOrderDetails() {
           <Icon name="map-pin" size={15} />
           <span>{customerAddress}</span>
         </div>
+
+        {!isPickup && (
+          <>
+            {hasDeliveryPin && (
+              <DeliveryMap
+                address={customerAddress}
+                latitude={order.latitude}
+                longitude={order.longitude}
+              />
+            )}
+
+            <MapDirections
+              address={customerAddress}
+              latitude={order.latitude}
+              longitude={order.longitude}
+            />
+          </>
+        )}
       </section>
 
       {/* ORDER TIMELINE */}
@@ -857,6 +935,7 @@ export default function AdminOrderDetails() {
           order={order}
           onClose={() => setStatusSheetOpen(false)}
           onUpdate={handleUpdateStatus}
+          blockedReasons={blockedReasons}
         />
       )}
     </div>

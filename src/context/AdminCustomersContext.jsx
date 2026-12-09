@@ -10,12 +10,15 @@ import {
 } from 'react'
 
 import { getAdminCustomers } from '../services/api.js'
+import { useAuth } from './AuthContext.jsx'
 
 const AdminCustomersContext = createContext(null)
 
-const REFRESH_INTERVAL = 1000
+const REFRESH_INTERVAL = 10000
 
 export function AdminCustomersProvider({ children }) {
+  const { user, loading: authLoading } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -24,6 +27,9 @@ export function AdminCustomersProvider({ children }) {
   const refreshQueued = useRef(false)
 
   const fetchCustomers = useCallback(async (showLoading = true) => {
+    // Only admins may load the customer list.
+    if (!isAdmin) return
+
     if (requestInProgress.current) {
       refreshQueued.current = true
       return
@@ -101,21 +107,33 @@ export function AdminCustomersProvider({ children }) {
         fetchCustomers(false)
       }
     }
-  }, [])
+  }, [isAdmin])
 
-  // Initial customer load
+  // Load customer data only after authentication is restored for admins.
   useEffect(() => {
+    if (authLoading) return
+    if (!isAdmin) {
+      setCustomers([])
+      setError('')
+      setLoading(false)
+      return
+    }
+
     fetchCustomers()
-  }, [fetchCustomers])
+  }, [authLoading, fetchCustomers, isAdmin])
 
-  // Automatically refresh customers every 1 second
+  // Refresh customers periodically (admins only, paused on hidden tab)
   useEffect(() => {
+    if (authLoading || !isAdmin) return
+
     const interval = setInterval(() => {
-      fetchCustomers(false)
+      if (document.visibilityState === 'visible') {
+        fetchCustomers(false)
+      }
     }, REFRESH_INTERVAL)
 
     return () => clearInterval(interval)
-  }, [fetchCustomers])
+  }, [authLoading, fetchCustomers, isAdmin])
 
   const value = useMemo(
     () => ({

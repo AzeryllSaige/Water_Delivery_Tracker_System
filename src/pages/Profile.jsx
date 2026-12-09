@@ -2,25 +2,53 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import ReceiptHistoryCard from '../components/ReceiptHistoryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { getProfile } from '../services/api.js'
+import { getMyReceipts, getProfile } from '../services/api.js'
 
 export default function Profile() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [profile, setProfile] = useState(null)
+  const [receipts, setReceipts] = useState([])
+  const [receiptLoading, setReceiptLoading] = useState(true)
+  const [receiptError, setReceiptError] = useState('')
 
   useEffect(() => {
     const loadProfile = async () => {
       try {
         const data = await getProfile()
         setProfile(data)
+        const backendAvatar =
+          data?.avatarUrl ||
+          data?.profilePicture ||
+          data?.photoUrl ||
+          data?.profilePicturePath ||
+          ''
+        if (backendAvatar) setProfileAvatar(backendAvatar)
       } catch (error) {
         console.error('Failed to load profile:', error)
       }
     }
 
     loadProfile()
+  }, [])
+
+  const loadReceipts = async () => {
+    try {
+      setReceiptLoading(true)
+      setReceiptError('')
+      setReceipts(await getMyReceipts())
+    } catch (error) {
+      console.error('Failed to load receipt history:', error)
+      setReceiptError(error.message || 'Unable to load receipt history.')
+    } finally {
+      setReceiptLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadReceipts()
   }, [])
 
   const handleLogout = async () => {
@@ -31,6 +59,28 @@ export default function Profile() {
   const fullName = profile
     ? profile.fullName
     : user?.name || 'Customer'
+  const [profileAvatar, setProfileAvatar] = useState(
+    user?.avatarUrl || user?.profilePicture || user?.photoUrl || ''
+  )
+
+  useEffect(() => {
+    const identityId =
+      user?.id ?? user?.userId ?? user?.customerId ?? 'current'
+    const saved = localStorage.getItem(`aquatrack_profile_${identityId}`)
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved)
+        setProfileAvatar(
+          parsed.photoUrl ||
+          parsed.avatarUrl ||
+          parsed.profilePicture ||
+          ''
+        )
+      } catch {
+        setProfileAvatar('')
+      }
+    }
+  }, [user])
 
   return (
     <div className="screen with-nav profile-screen">
@@ -39,7 +89,15 @@ export default function Profile() {
         {/* Profile Header */}
         <div className="profile-main-header">
           <div className="profile-avatar-circle">
-            <Icon name="user" size={48} color="#0b6e99" />
+            {profileAvatar ? (
+              <img
+                src={profileAvatar}
+                alt={`${fullName} profile`}
+                className="profile-avatar-img"
+              />
+            ) : (
+              <Icon name="user" size={48} color="#0b6e99" />
+            )}
           </div>
 
           <div className="profile-heading-copy">
@@ -163,6 +221,13 @@ export default function Profile() {
 
                 <Icon name="chevron-right" size={18} color="#cbd5e1" />
               </button>
+
+              <ReceiptHistoryCard
+                receipts={receipts}
+                loading={receiptLoading}
+                error={receiptError}
+                onRetry={loadReceipts}
+              />
             </section>
 
           </div>

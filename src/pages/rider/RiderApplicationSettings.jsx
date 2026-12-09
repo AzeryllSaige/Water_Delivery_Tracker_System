@@ -3,9 +3,10 @@ import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useI18n } from '../../i18n.jsx'
+import { applyTheme, getSavedTheme, persistTheme } from '../../utils/theme.js'
 
 export default function RiderApplicationSettings() {
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(getSavedTheme)
   const [pushNotifications, setPushNotifications] = useState(true)
   const [emailDigests, setEmailDigests] = useState(true)
   const [language, setLanguage] = useState('English')
@@ -14,9 +15,6 @@ export default function RiderApplicationSettings() {
 
   // Load settings from localStorage
   useEffect(() => {
-    const savedDarkMode =
-      localStorage.getItem('aquatrack_dark_mode') ??
-      localStorage.getItem('rider_dark_mode')
     const savedPush =
       localStorage.getItem('aquatrack_push_notifications') ??
       localStorage.getItem('rider_push_notifications')
@@ -25,12 +23,7 @@ export default function RiderApplicationSettings() {
       localStorage.getItem('rider_email_digests')
     const savedLanguage = localStorage.getItem('aquatrack_language')
 
-    if (savedDarkMode !== null) {
-      const enabled = savedDarkMode === 'true'
-      setDarkMode(enabled)
-      document.documentElement.dataset.theme = enabled ? 'dark' : 'light'
-      document.body.classList.toggle('dark-mode', enabled)
-    }
+    applyTheme(getSavedTheme())
     if (savedPush !== null) setPushNotifications(savedPush === 'true')
     if (savedEmail !== null) setEmailDigests(savedEmail === 'true')
     if (savedLanguage) setLanguage(savedLanguage)
@@ -39,10 +32,7 @@ export default function RiderApplicationSettings() {
   // Save settings to localStorage
   const handleDarkModeChange = (checked) => {
     setDarkMode(checked)
-    localStorage.setItem('aquatrack_dark_mode', checked.toString())
-    localStorage.setItem('rider_dark_mode', checked.toString())
-    document.documentElement.dataset.theme = checked ? 'dark' : 'light'
-    document.body.classList.toggle('dark-mode', checked)
+    persistTheme(checked)
   }
 
   const handlePushChange = (checked) => {
