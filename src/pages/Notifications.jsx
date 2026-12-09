@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import Modal from '../components/Modal.jsx'
 import * as api from '../services/api.js'
 
 function formatTime(date) {
@@ -53,6 +54,8 @@ export default function Notifications() {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selectedNotification, setSelectedNotification] = useState(null)
+  const [readError, setReadError] = useState('')
 
   const loadNotifications = async () => {
     try {
@@ -89,20 +92,24 @@ export default function Notifications() {
   }, [])
 
   const handleNotificationClick = async (item) => {
-    if (!item.unread) return
+    setSelectedNotification(item)
+    setReadError('')
 
-    try {
-      await api.markNotificationAsRead(item.id)
+    if (item.unread) {
+      try {
+        await api.markNotificationAsRead(item.id)
 
-      setNotifications((previous) =>
-        previous.map((notification) =>
-          notification.id === item.id
-            ? { ...notification, unread: false }
-            : notification
+        setNotifications((previous) =>
+          previous.map((notification) =>
+            notification.id === item.id
+              ? { ...notification, unread: false }
+              : notification
+          )
         )
-      )
-    } catch (err) {
-      setError(err.message || 'Failed to mark notification as read.')
+        setSelectedNotification({ ...item, unread: false })
+      } catch (err) {
+        setReadError(err.message || 'Failed to mark notification as read.')
+      }
     }
   }
 
@@ -149,18 +156,11 @@ export default function Notifications() {
               const style = getNotificationStyle(item.type)
 
               return (
-                <div
+                <button
+                  type="button"
                   key={item.id}
-                  className="notif-item-card"
+                  className={`notif-item-card${item.unread ? ' unread' : ''}`}
                   onClick={() => handleNotificationClick(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      handleNotificationClick(item)
-                    }
-                  }}
                 >
                   <div className="notif-icon-col">
                     <div
@@ -202,7 +202,7 @@ export default function Notifications() {
                       {item.time}
                     </div>
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>
@@ -228,6 +228,31 @@ export default function Notifications() {
           </div>
         )}
       </main>
+
+      {selectedNotification && (
+        <Modal
+          title={selectedNotification.title}
+          buttonLabel="OK"
+          icon={getNotificationStyle(selectedNotification.type).icon}
+          overlayClassName="notification-detail-overlay"
+          cardClassName="notification-detail-modal"
+          onClose={() => {
+            setSelectedNotification(null)
+            setReadError('')
+          }}
+        >
+          <div className="notification-detail-copy">
+            {selectedNotification.desc && (
+              <p>{selectedNotification.desc}</p>
+            )}
+            {selectedNotification.orderId && (
+              <p>Order #{selectedNotification.orderId}</p>
+            )}
+            <p>{selectedNotification.time}</p>
+            {readError && <p role="alert">{readError}</p>}
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

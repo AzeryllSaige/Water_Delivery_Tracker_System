@@ -151,10 +151,12 @@ export default function OrderHistory() {
       {/* HEADER */}
       <div className="order-history-header">
         <button
+          type="button"
           className="history-back-btn"
+          aria-label="Back to profile"
           onClick={goToProfile}
         >
-          <Icon name="arrow-left" />
+          <Icon name="arrow-left" size={20} />
         </button>
 
         <div>

@@ -19,6 +19,7 @@ const REFRESH_INTERVAL = 10000
 export function AdminCustomersProvider({ children }) {
   const { user, loading: authLoading } = useAuth()
   const isAdmin = user?.role === 'admin'
+
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -27,8 +28,11 @@ export function AdminCustomersProvider({ children }) {
   const refreshQueued = useRef(false)
 
   const fetchCustomers = useCallback(async (showLoading = true) => {
-    // Only admins may load the customer list.
-    if (!isAdmin) return
+    if (!isAdmin) {
+      setCustomers([])
+      setLoading(false)
+      return
+    }
 
     if (requestInProgress.current) {
       refreshQueued.current = true
@@ -109,9 +113,9 @@ export function AdminCustomersProvider({ children }) {
     }
   }, [isAdmin])
 
-  // Load customer data only after authentication is restored for admins.
   useEffect(() => {
     if (authLoading) return
+
     if (!isAdmin) {
       setCustomers([])
       setError('')
@@ -122,7 +126,6 @@ export function AdminCustomersProvider({ children }) {
     fetchCustomers()
   }, [authLoading, fetchCustomers, isAdmin])
 
-  // Refresh customers periodically (admins only, paused on hidden tab)
   useEffect(() => {
     if (authLoading || !isAdmin) return
 
