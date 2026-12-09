@@ -367,7 +367,7 @@ export default function DeliveryMap({
 
             <div>
               <strong>Estimated travel:</strong>{' '}
-              {Math.round(roadRoute.duration)} minutes
+              {20 + Math.max(0, Math.round(roadRoute.duration))} minutes
             </div>
           </div>
         )}

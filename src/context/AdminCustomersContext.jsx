@@ -17,6 +17,8 @@ const AdminCustomersContext = createContext(null)
 const REFRESH_INTERVAL = 10000
 
 export function AdminCustomersProvider({ children }) {
+  const { user, loading: authLoading } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -107,13 +109,23 @@ export function AdminCustomersProvider({ children }) {
     }
   }, [isAdmin])
 
-  // Initial customer load (admins only)
+  // Load customer data only after authentication is restored for admins.
   useEffect(() => {
+    if (authLoading) return
+    if (!isAdmin) {
+      setCustomers([])
+      setError('')
+      setLoading(false)
+      return
+    }
+
     fetchCustomers()
-  }, [fetchCustomers])
+  }, [authLoading, fetchCustomers, isAdmin])
 
   // Refresh customers periodically (admins only, paused on hidden tab)
   useEffect(() => {
+    if (authLoading || !isAdmin) return
+
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchCustomers(false)
@@ -121,7 +133,7 @@ export function AdminCustomersProvider({ children }) {
     }, REFRESH_INTERVAL)
 
     return () => clearInterval(interval)
-  }, [fetchCustomers])
+  }, [authLoading, fetchCustomers, isAdmin])
 
   const value = useMemo(
     () => ({

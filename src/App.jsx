@@ -4,6 +4,8 @@ import PhoneFrame from './components/PhoneFrame.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import SessionTimeout from './components/SessionTimeout.jsx'
 import BottomNav from './components/BottomNav.jsx'
+import ChatWidget from './chatbot/ChatWidget.jsx'
+import ProfileCompletionBanner from './components/ProfileCompletionBanner.jsx'
 
 import AdminLoginProtection from './pages/AdminLoginProtection.jsx'
 import AdminActivityLog from './pages/AdminActivityLog.jsx'
@@ -129,12 +131,17 @@ export default function App() {
       ? user?.role === 'rider'
       : customerNavPaths.includes(location.pathname)
 
+  const isCustomerSession =
+    String(user?.role ?? user?.accountType ?? '').toLowerCase() === 'customer'
+  const showProfileCompletionBanner = isCustomerSession && showNav
+
   return (
     <AdminOrdersProvider>
       <AdminCustomersProvider>
         <AdminUsersProvider>
           <AdminStoreProvider>
             <PhoneFrame className={showNav ? '' : 'no-sidebar'}>
+              {showProfileCompletionBanner && <ProfileCompletionBanner />}
 
               <Routes>
 
@@ -213,6 +220,8 @@ export default function App() {
               </Routes>
 
               {showNav && <BottomNav />}
+
+              {showNav && user?.role === 'customer' && <ChatWidget />}
 
               <SessionTimeout />
 

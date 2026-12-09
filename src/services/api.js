@@ -111,8 +111,24 @@ async function apiArrayRequest(endpoint, options = {}) {
 
 
 function formatUser(profile) {
-  return { 
-    id: profile.userId,
+  const profilePicture =
+    profile.profilePicturePath ||
+    profile.avatarUrl ||
+    profile.profilePicture ||
+    profile.photoUrl ||
+    ''
+  const normalizedId =
+    profile.userId ??
+    profile.id ??
+    profile.customerId ??
+    profile.CustomerId ??
+    null
+  const normalizedRole =
+    String(profile.role ?? profile.accountType ?? 'customer').toLowerCase()
+  return {
+    id: normalizedId,
+    userId: normalizedId,
+    customerId: profile.customerId ?? normalizedId,
     name: profile.fullName,
     fullName: profile.fullName,
     email: profile.email,
@@ -120,8 +136,12 @@ function formatUser(profile) {
     address: profile.address || '',
     licenseNumber: profile.licenseNumber || '',
     profilePicturePath: profile.profilePicturePath || '',
+    avatarUrl: profile.avatarUrl || profilePicture,
+    profilePicture,
+    photoUrl: profile.photoUrl || profilePicture,
     isActive: profile.isActive ?? true,
-    role: profile.role?.toLowerCase(),
+    role: normalizedRole,
+    accountType: normalizedRole,
   }
 }
 
@@ -682,6 +702,14 @@ export function mapOrderToReceipt(order) {
       order.Date ??
       ''
     ),
+    orderStatus:
+      order.status ??
+      order.Status ??
+      'Pending',
+    paymentMethod:
+      order.paymentMethod ??
+      order.PaymentMethod ??
+      'Cash',
     items,
     subtotal,
     deliveryFee,

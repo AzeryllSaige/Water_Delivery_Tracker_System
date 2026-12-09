@@ -3,17 +3,21 @@ import LocationPicker from '../components/LocationPicker.jsx'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/api.js'
 import { backendFileUrl } from '../config.js'
 
 export default function NewOrder() {
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const [gallons, setGallons] = useState(14)
   const [gallonsInput, setGallonsInput] = useState('14')
   const [coordinates, setCoordinates] = useState(null)
+  const [rawEstimatedTime, setRawEstimatedTime] = useState(0)
   const [orderType, setOrderType] = useState('Delivery')
   const [address, setAddress] = useState('')
+  const [addressAutofilled, setAddressAutofilled] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState('Cash')
   const [gcashRef, setGcashRef] = useState('')
   const [referenceError, setReferenceError] = useState('')
@@ -25,6 +29,58 @@ export default function NewOrder() {
   const [gcashSettings, setGcashSettings] = useState(null)
   const [loadingGcashSettings, setLoadingGcashSettings] = useState(true)
   const [gcashSettingsError, setGcashSettingsError] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+
+    let active = true
+    const identityId =
+      user.id ?? user.userId ?? user.customerId ?? 'current'
+
+    async function autofillDeliveryAddress() {
+      let savedProfile = null
+      try {
+        savedProfile = JSON.parse(
+          localStorage.getItem(`aquatrack_profile_${identityId}`) || 'null'
+        )
+      } catch {
+        savedProfile = null
+      }
+
+      let apiProfile = null
+      try {
+        apiProfile = await api.getProfile()
+      } catch {
+        apiProfile = null
+      }
+
+      if (!active) return
+
+      const savedAddress =
+        savedProfile?.address ||
+        [
+          savedProfile?.barangay,
+          savedProfile?.municipality,
+          savedProfile?.province,
+          savedProfile?.additionalNotes,
+        ].filter(Boolean).join(', ')
+      const deliveryAddress =
+        savedAddress ||
+        apiProfile?.address ||
+        user.address ||
+        ''
+
+      if (deliveryAddress.trim()) {
+        setAddress((current) => current || deliveryAddress)
+        setAddressAutofilled(true)
+      }
+    }
+
+    autofillDeliveryAddress()
+    return () => {
+      active = false
+    }
+  }, [user])
 
   const updateGallons = (value) => {
     const parsedGallons = Number(value)
@@ -63,6 +119,40 @@ export default function NewOrder() {
   const pricePerGallon = 25
   const deliveryFee = orderType === 'Delivery' ? 30 : 0
   const totalAmount = gallons * pricePerGallon + deliveryFee
+  const estimatedDeliveryMinutes =
+    20 + Math.max(0, Math.round(Number(rawEstimatedTime) || 0))
+
+  useEffect(() => {
+    if (orderType !== 'Delivery' || !coordinates) {
+      setRawEstimatedTime(0)
+      return undefined
+    }
+
+    const station = [9.890858593965895, 123.6066302370702]
+    const controller = new AbortController()
+
+    async function loadEstimate() {
+      try {
+        const url =
+          `https://router.project-osrm.org/route/v1/driving/` +
+          `${station[1]},${station[0]};${coordinates[1]},${coordinates[0]}` +
+          `?overview=false`
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) throw new Error('Route estimate unavailable')
+
+        const data = await response.json()
+        const durationSeconds = data?.routes?.[0]?.duration
+        if (Number.isFinite(durationSeconds)) {
+          setRawEstimatedTime(durationSeconds / 60)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setRawEstimatedTime(0)
+      }
+    }
+
+    loadEstimate()
+    return () => controller.abort()
+  }, [coordinates, orderType])
 
   // LOAD GCASH SETTINGS
   useEffect(() => {
@@ -230,6 +320,8 @@ export default function NewOrder() {
 
         date: savedOrder.orderDate,
         status: savedOrder.status,
+        rawEstimatedTime,
+        estimatedDeliveryMinutes,
 
         latitude:
           orderType === 'Delivery'
@@ -417,6 +509,12 @@ export default function NewOrder() {
                     rows={3}
                     disabled={submitting}
                   />
+                  {addressAutofilled && address.trim() && (
+                    <p className="delivery-autofill-indicator">
+                      <Icon name="check" size={14} color="#0b6e99" />
+                      <span>Delivery details autofilled from your profile</span>
+                    </p>
+                  )}
 
                   <LocationPicker
                     value={coordinates}
@@ -729,7 +827,7 @@ export default function NewOrder() {
                 <span>Estimated delivery</span>
                 <span>
                   {orderType === 'Delivery'
-                    ? '60–90 mins'
+                    ? `${estimatedDeliveryMinutes} mins`
                     : 'Pickup'}
                 </span>
               </div>

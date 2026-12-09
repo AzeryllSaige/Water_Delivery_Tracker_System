@@ -52,6 +52,38 @@ export function AuthProvider({ children }) {
     return updatedUser
   }, [user])
 
+  const updateCustomerAvatar = useCallback((avatarUrl) => {
+    setUser((currentUser) =>
+      currentUser
+        ? {
+            ...currentUser,
+            avatarUrl,
+            profilePicture: avatarUrl,
+            photoUrl: avatarUrl,
+          }
+        : currentUser
+    )
+  }, [])
+
+  const updateCustomerProfile = useCallback((updates) => {
+    setUser((currentUser) =>
+      currentUser
+        ? {
+            ...currentUser,
+            ...updates,
+            name: updates.fullName || currentUser.name,
+            fullName: updates.fullName || currentUser.fullName,
+            phoneNumber:
+              updates.phoneNumber ||
+              updates.mobileNumber ||
+              currentUser.phoneNumber ||
+              '',
+            address: updates.address || currentUser.address || '',
+          }
+        : currentUser
+    )
+  }, [])
+
   return (
     <AuthContext.Provider
       value={{
@@ -60,6 +92,8 @@ export function AuthProvider({ children }) {
         login,
         logout,
         updateRiderProfile,
+        updateCustomerAvatar,
+        updateCustomerProfile,
       }}
     >
       {children}

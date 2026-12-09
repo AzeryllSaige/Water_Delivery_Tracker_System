@@ -19,6 +19,13 @@ export default function Profile() {
       try {
         const data = await getProfile()
         setProfile(data)
+        const backendAvatar =
+          data?.avatarUrl ||
+          data?.profilePicture ||
+          data?.photoUrl ||
+          data?.profilePicturePath ||
+          ''
+        if (backendAvatar) setProfileAvatar(backendAvatar)
       } catch (error) {
         console.error('Failed to load profile:', error)
       }
@@ -52,6 +59,28 @@ export default function Profile() {
   const fullName = profile
     ? profile.fullName
     : user?.name || 'Customer'
+  const [profileAvatar, setProfileAvatar] = useState(
+    user?.avatarUrl || user?.profilePicture || user?.photoUrl || ''
+  )
+
+  useEffect(() => {
+    const identityId =
+      user?.id ?? user?.userId ?? user?.customerId ?? 'current'
+    const saved = localStorage.getItem(`aquatrack_profile_${identityId}`)
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved)
+        setProfileAvatar(
+          parsed.photoUrl ||
+          parsed.avatarUrl ||
+          parsed.profilePicture ||
+          ''
+        )
+      } catch {
+        setProfileAvatar('')
+      }
+    }
+  }, [user])
 
   return (
     <div className="screen with-nav profile-screen">
@@ -60,7 +89,15 @@ export default function Profile() {
         {/* Profile Header */}
         <div className="profile-main-header">
           <div className="profile-avatar-circle">
-            <Icon name="user" size={48} color="#0b6e99" />
+            {profileAvatar ? (
+              <img
+                src={profileAvatar}
+                alt={`${fullName} profile`}
+                className="profile-avatar-img"
+              />
+            ) : (
+              <Icon name="user" size={48} color="#0b6e99" />
+            )}
           </div>
 
           <div className="profile-heading-copy">

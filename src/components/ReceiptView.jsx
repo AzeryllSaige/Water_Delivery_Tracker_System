@@ -7,11 +7,13 @@ import { useI18n, translateText } from '../i18n.jsx'
  *   receipt: {
  *     receiptNumber: string,
  *     orderDate: string,
+ *     orderStatus: string,
+ *     paymentMethod: string,
+ *     paymentStatus: string,
  *     items: Array<{productName: string, quantity: number, unit: string, unitPrice: number, lineTotal: number}>,
  *     subtotal: number,
  *     deliveryFee: number,
- *     totalAmount: number,
- *     paymentStatus: string
+ *     totalAmount: number
  *   },
  *   onClose: () => void,
  *   onBack?: () => void
@@ -53,11 +55,24 @@ export default function ReceiptView({ receipt, onClose, onBack }) {
       completed: 'Completed',
       verified: 'Verified',
       rejected: 'Rejected',
-      'not required': 'Not required',
+      'not required': 'Not Required',
     }
 
     return statusLabels[String(status).toLowerCase()] || status
   }
+
+  const getPaymentMethod = (method) => {
+    const normalizedMethod = String(method || '').trim().toLowerCase()
+    if (normalizedMethod === 'cash' || normalizedMethod === 'cash on delivery') {
+      return 'Cash on Delivery'
+    }
+    if (normalizedMethod === 'gcash') return 'GCash'
+    return method || 'Not specified'
+  }
+
+  const paymentMethod = getPaymentMethod(receipt.paymentMethod)
+  const paymentStatus = getReceiptStatus(receipt.paymentStatus)
+  const orderStatus = getReceiptStatus(receipt.orderStatus)
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -82,6 +97,10 @@ export default function ReceiptView({ receipt, onClose, onBack }) {
       translateText('Receipt number', language) + ': ' + receipt.receiptNumber,
       translateText('Order date', language) + ': ' + formatDate(receipt.orderDate),
       '',
+      `${translateText('Payment method', language)}: ${translateText(paymentMethod, language)}`,
+      `${translateText('Payment status', language)}: ${translateText(paymentStatus, language)}`,
+      `${translateText('Order status', language)}: ${translateText(orderStatus, language)}`,
+      '',
       translateText('Item', language) + ' | ' +
         translateText('Qty', language) + ' | ' +
         translateText('Unit price', language) + ' | ' +
@@ -93,7 +112,6 @@ export default function ReceiptView({ receipt, onClose, onBack }) {
       `${translateText('Subtotal', language)}: ${formatAmount(receipt.subtotal)}`,
       `${translateText('Delivery fee', language)}: ${formatAmount(receipt.deliveryFee)}`,
       `${translateText('Total', language)}: ${formatAmount(receipt.totalAmount)}`,
-      `${translateText('Payment status', language)}: ${translateText(getReceiptStatus(receipt.paymentStatus), language)}`,
     ]
 
     const file = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
@@ -150,6 +168,15 @@ export default function ReceiptView({ receipt, onClose, onBack }) {
           <p className="receipt-reference">
             <span>Order date</span>: {formatDate(receipt.orderDate)}
           </p>
+          <p className="receipt-reference">
+            <span>Payment method</span>: {paymentMethod}
+          </p>
+          <p className="receipt-reference">
+            <span>Payment status</span>: {paymentStatus}
+          </p>
+          <p className="receipt-reference">
+            <span>Order status</span>: {orderStatus}
+          </p>
 
           <div className="receipt-items">
             {receipt.items.map((item, index) => (
@@ -183,9 +210,6 @@ export default function ReceiptView({ receipt, onClose, onBack }) {
             </div>
           </div>
 
-          <p className="receipt-payment-status">
-            <span>Payment status</span>: {getReceiptStatus(receipt.paymentStatus)}
-          </p>
         </article>
 
         <div className="receipt-history-actions">

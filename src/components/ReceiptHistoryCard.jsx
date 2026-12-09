@@ -8,11 +8,13 @@ import ReceiptView from './ReceiptView.jsx'
  *   id: string,
  *   receiptNumber: string,
  *   orderDate: string,
+ *   orderStatus: string,
+ *   paymentMethod: string,
+ *   paymentStatus: string,
  *   items: Array<{productName: string, quantity: number, unit: string, unitPrice: number, lineTotal: number}>,
  *   subtotal: number,
  *   deliveryFee: number,
- *   totalAmount: number,
- *   paymentStatus: string
+ *   totalAmount: number
  * }} ReceiptHistoryRecord
  *
  * @param {{
@@ -31,7 +33,18 @@ export default function ReceiptHistoryCard({
   const { language } = useI18n()
   const [historyOpen, setHistoryOpen] = useState(false)
   const [dateFilter, setDateFilter] = useState('')
+  const [activeFilter, setActiveFilter] = useState('All')
   const [selectedReceipt, setSelectedReceipt] = useState(null)
+  const filters = ['All', 'Current', 'Completed', 'Cancelled']
+  const activeStatuses = new Set([
+    'pending',
+    'processing',
+    'preparing',
+    'ready for pickup',
+    'out for delivery',
+  ])
+  const completedStatuses = new Set(['completed', 'delivered', 'picked up'])
+  const cancelledStatuses = new Set(['cancelled', 'canceled'])
   const locale =
     language === 'Filipino'
       ? 'fil-PH'
@@ -59,21 +72,35 @@ export default function ReceiptHistoryCard({
       maximumFractionDigits: 2,
     }).format(amount)
 
-  const getReceiptStatus = (status) => {
+  const getOrderStatus = (status) => {
     const statusLabels = {
-      paid: 'Paid',
       pending: 'Pending',
+      processing: 'Processing',
+      preparing: 'Preparing',
+      'ready for pickup': 'Ready for Pickup',
+      'out for delivery': 'Out for Delivery',
       completed: 'Completed',
-      verified: 'Verified',
-      rejected: 'Rejected',
-      'not required': 'Not required',
+      delivered: 'Delivered',
+      'picked up': 'Picked Up',
+      cancelled: 'Cancelled',
+      canceled: 'Cancelled',
     }
-    return statusLabels[String(status).toLowerCase()] || status
+    return statusLabels[String(status || '').toLowerCase()] || status || 'Pending'
   }
 
-  const filteredReceipts = receipts.filter((receipt) =>
-    !dateFilter || receipt.orderDate.slice(0, 10) === dateFilter
-  )
+  const matchesStatusFilter = (receipt) => {
+    const status = String(receipt.orderStatus || '').toLowerCase().trim()
+    if (activeFilter === 'Current') return activeStatuses.has(status)
+    if (activeFilter === 'Completed') return completedStatuses.has(status)
+    if (activeFilter === 'Cancelled') return cancelledStatuses.has(status)
+    return true
+  }
+
+  const filteredReceipts = receipts.filter((receipt) => {
+    const matchesDate =
+      !dateFilter || String(receipt.orderDate || '').slice(0, 10) === dateFilter
+    return matchesDate && matchesStatusFilter(receipt)
+  })
 
   useEffect(() => {
     if (!historyOpen || selectedReceipt) return undefined
@@ -164,6 +191,25 @@ export default function ReceiptHistoryCard({
               </div>
             </div>
 
+            <div
+              className="receipt-history-filters"
+              role="tablist"
+              aria-label="Filter receipts by status"
+            >
+              {filters.map((filter) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFilter === filter}
+                  className={`receipt-history-filter ${activeFilter === filter ? 'active' : ''}`}
+                  key={filter}
+                  onClick={() => setActiveFilter(filter)}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+
             <div className="receipt-history-results">
               {loading ? (
                 <p className="receipt-history-empty">
@@ -195,7 +241,13 @@ export default function ReceiptHistoryCard({
                     </span>
                     <span className="receipt-history-item-total">
                       <strong>{formatAmount(receipt.totalAmount)}</strong>
-                      <span>{getReceiptStatus(receipt.paymentStatus)}</span>
+                      <span
+                        className={`receipt-order-status ${String(receipt.orderStatus || '')
+                          .toLowerCase()
+                          .replace(/\s+/g, '-')}`}
+                      >
+                        {getOrderStatus(receipt.orderStatus)}
+                      </span>
                     </span>
                     <Icon name="chevron-right" size={18} />
                   </button>

@@ -791,6 +791,10 @@ export default function DeliveryStatus() {
                       disabled={cancelingId === orderId}
                       style={{
                         width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
                         padding: '11px',
                         marginTop: '14px',
                         background: '#fff',
@@ -806,6 +810,18 @@ export default function DeliveryStatus() {
                           cancelingId === orderId ? 0.6 : 1,
                       }}
                     >
+                      <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
                       {cancelingId === orderId
                         ? 'Cancelling...'
                         : 'Cancel Order'}
