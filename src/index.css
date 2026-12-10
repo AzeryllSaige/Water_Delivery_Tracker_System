@@ -11241,6 +11241,8 @@ body.dark-mode .admin-password-field input::placeholder { color: #94A3B8; }
 }
 .phone-frame .screen > .bottom-nav { display: none; }
 .nav-brand { display: none; }
+.sidebar-account-group { display: none; }
+.sidebar-account { display: none; }
 
 @media (min-width: 900px) {
   body { background: var(--bg); }
@@ -11339,11 +11341,11 @@ body.dark-mode .admin-password-field input::placeholder { color: #94A3B8; }
     padding: 20px clamp(24px, 4vw, 72px);
   }
   .phone-frame > .screen.login-screen .login-card {
-    width: min(100%, 560px);
+    width: min(100%, 460px);
     max-width: none;
     flex: 0 0 auto;
     margin: auto;
-    padding: 32px 48px;
+    padding: 32px 40px;
     border-radius: 24px;
   }
   .phone-frame > .screen.login-screen .login-brand {
@@ -11390,14 +11392,15 @@ body.dark-mode .admin-password-field input::placeholder { color: #94A3B8; }
     background: transparent;
   }
   .phone-frame > .screen.login-screen .login-input input {
-    min-height: 56px;
-    padding: 14px 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 10px 48px;
     border: 1px solid var(--border-input);
     border-radius: 12px;
     font-size: 16px;
   }
   .phone-frame > .screen.login-screen .login-btn {
-    height: 58px;
+    height: 54px;
     margin-top: 8px;
     font-size: 16px;
   }
@@ -11481,6 +11484,121 @@ body.dark-mode .admin-password-field input::placeholder { color: #94A3B8; }
     color: #7dd3fc;
   }
   .phone-frame > .bottom-nav .nav-item svg { width: 20px; height: 20px; }
+  .phone-frame > .bottom-nav .sidebar-account-group {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin-top: auto;
+  }
+  .phone-frame > .bottom-nav .sidebar-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px 10px;
+    border: 1px solid #D7E8EF;
+    border-radius: 12px;
+    background: #EFF4F8;
+    color: #0F172A;
+  }
+  .phone-frame > .bottom-nav .sidebar-account-initial {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    border-radius: 10px;
+    background: #0B6E99;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 750;
+  }
+  .phone-frame > .bottom-nav .sidebar-account-copy {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .phone-frame > .bottom-nav .sidebar-account-copy strong {
+    overflow: hidden;
+    color: #0F172A;
+    font-size: 11px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .phone-frame > .bottom-nav .sidebar-account-copy small {
+    color: #64748B;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .phone-frame > .bottom-nav .sidebar-account > svg {
+    flex: 0 0 auto;
+    color: #64748B;
+  }
+  .phone-frame > .bottom-nav .sidebar-sign-out {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border: 1px solid rgba(11, 110, 153, 0.16);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .phone-frame > .bottom-nav .sidebar-sign-out svg {
+    flex: 0 0 auto;
+    color: #0B6E99;
+  }
+  .phone-frame > .bottom-nav .sidebar-sign-out:hover {
+    border-color: rgba(11, 110, 153, 0.28);
+    background: #EFF4F8;
+  }
+  .phone-frame > .bottom-nav .sidebar-sign-out:focus-visible {
+    outline: 2px solid #0B6E99;
+    outline-offset: 2px;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-account,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-account {
+    border-color: #304250;
+    background: #16384A;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-account-copy strong,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-account-copy strong {
+    color: #EDF5FA;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-account-copy small,
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-account > svg,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-account-copy small,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-account > svg {
+    color: #9DB0BF;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-sign-out,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-sign-out {
+    border-color: rgba(125, 211, 252, 0.22);
+    background: #151F28;
+    color: #EDF5FA;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-sign-out svg,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-sign-out svg {
+    color: #7DD3FC;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-sign-out:hover,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-sign-out:hover {
+    background: #16384A;
+  }
+  :root[data-theme="dark"] .phone-frame > .bottom-nav .sidebar-sign-out:focus-visible,
+  body.dark-mode .phone-frame > .bottom-nav .sidebar-sign-out:focus-visible {
+    outline-color: #7DD3FC;
+  }
 }
 
 @media (max-width: 899px) {
@@ -11505,7 +11623,7 @@ body.dark-mode .admin-password-field input::placeholder { color: #94A3B8; }
     background: transparent;
   }
   .phone-frame > .screen.login-screen .login-input input {
-    min-height: 50px;
+    min-height: 48px;
     border: 1px solid var(--border-input);
     border-radius: 12px;
   }

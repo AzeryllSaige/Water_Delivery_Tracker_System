@@ -1,9 +1,45 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
+import { getProfilePictureUrl } from '../services/api.js'
+
+function readStoredSidebarProfilePhoto(user) {
+  if (!user) return ''
+
+  if (user.role === 'rider') {
+    return user.id
+      ? localStorage.getItem(`aquatrack_rider_profile_photo_${user.id}`) || ''
+      : ''
+  }
+
+  if (user.role !== 'customer') return ''
+
+  const identityId = user.id ?? user.userId ?? user.customerId ?? 'current'
+  const savedProfile = localStorage.getItem(`aquatrack_profile_${identityId}`)
+  if (!savedProfile) return ''
+
+  try {
+    const profile = JSON.parse(savedProfile)
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+      return ''
+    }
+
+    return profile.photoUrl || profile.avatarUrl || profile.profilePicture || ''
+  } catch (error) {
+    console.error('Could not restore the sidebar profile photo.', error)
+    return ''
+  }
+}
 
 export default function BottomNav() {
-  const { user } = useAuth()
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
+  const [failedPhoto, setFailedPhoto] = useState('')
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
 
   const customerItems = [
     { to: '/home', icon: 'home', label: 'Home' },
@@ -33,6 +69,31 @@ export default function BottomNav() {
         ? adminItems
         : customerItems
 
+  const accountName = user?.role === 'rider'
+    ? user?.fullName || user?.name
+    : user?.name || user?.fullName
+  const emailFirstName = user?.email?.split('@')[0]?.split(/[._-]/)[0]
+  const firstName =
+    String(accountName || emailFirstName || 'User').trim().split(/\s+/)[0] ||
+    'User'
+  const displayFirstName = firstName.toUpperCase()
+  const accountTitle = displayFirstName
+  const accountInitial = displayFirstName[0]
+  const storedProfilePhoto = readStoredSidebarProfilePhoto(user)
+  const rawProfilePhoto =
+    storedProfilePhoto ||
+    user?.profilePhoto ||
+    user?.avatar ||
+    user?.avatarUrl ||
+    user?.profilePicture ||
+    user?.photoUrl ||
+    user?.profilePicturePath ||
+    ''
+  const profilePhoto = typeof rawProfilePhoto === 'string'
+    ? getProfilePictureUrl(rawProfilePhoto)
+    : ''
+  const showProfilePhoto = profilePhoto && profilePhoto !== failedPhoto
+
   return (
     <nav
       className={`bottom-nav${user?.role === 'admin' ? ' admin-bottom-nav' : ''}`}
@@ -59,6 +120,46 @@ export default function BottomNav() {
           <span>{item.label}</span>
         </NavLink>
       ))}
+      <div className="sidebar-account-group">
+        <div className="sidebar-account">
+          <span className="sidebar-account-initial" aria-hidden="true">
+            {showProfilePhoto ? (
+              <img
+                src={profilePhoto}
+                alt=""
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  borderRadius: 'inherit',
+                }}
+                onError={() => setFailedPhoto(profilePhoto)}
+              />
+            ) : (
+              accountInitial
+            )}
+          </span>
+          <span className="sidebar-account-copy">
+            <strong>{accountTitle}</strong>
+            <small>
+              {user?.role === 'rider'
+                ? 'Rider'
+                : user?.role === 'admin'
+                  ? 'Admin'
+                  : 'Customer'}
+            </small>
+          </span>
+          <Icon name="user" size={18} />
+        </div>
+        <button
+          type="button"
+          className="sidebar-sign-out"
+          onClick={handleLogout}
+        >
+          <Icon name="log-out" size={18} />
+          <span>Sign Out</span>
+        </button>
+      </div>
     </nav>
   )
 }

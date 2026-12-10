@@ -313,11 +313,26 @@ export async function updateProfile(email, updates) {
   }
 }
 
+function readProfilePictureDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result)
+      } else {
+        reject(new Error('Could not read the selected profile picture.'))
+      }
+    }
+    reader.onerror = () => reject(new Error('Could not read the selected profile picture.'))
+    reader.readAsDataURL(file)
+  })
+}
+
 export async function uploadProfilePicture(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token || isDemoToken(token) || (isMockToken(token) && !MOCK_MODE_ENABLED)) {
-    throw new Error('Please log in using your administrator account.')
+  if (!token) {
+    throw new Error('Please log in before uploading a profile picture.')
   }
 
   if (!file) {
@@ -325,16 +340,30 @@ export async function uploadProfilePicture(file) {
   }
 
   if (isMockToken(token)) {
+    if (!MOCK_MODE_ENABLED) {
+      throw new Error('Mock authentication is disabled. Please log in again.')
+    }
+
     const user = getMockUserFromToken(token)
     if (!user) throw new Error('Mock session is invalid. Please log in again.')
 
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result)
-      reader.onerror = () => reject(new Error('Could not read the selected profile picture.'))
-      reader.readAsDataURL(file)
-    })
+    const dataUrl = await readProfilePictureDataUrl(file)
     return saveMockProfilePicture(dataUrl, user)
+  }
+
+  if (isDemoToken(token)) {
+    if (!DEMO_AUTH_ENABLED) {
+      throw new Error('Demo authentication is disabled. Please log in again.')
+    }
+
+    const user = getDemoUserFromToken(token)
+    if (String(user?.role ?? user?.accountType ?? '').toLowerCase() !== 'customer') {
+      throw new Error('Please log in using your administrator account.')
+    }
+
+    return {
+      profilePicturePath: await readProfilePictureDataUrl(file),
+    }
   }
 
   const formData = new FormData()
