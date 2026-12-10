@@ -15737,3 +15737,9 @@ body.dark-mode .phone-frame > .screen.edit-rider-screen .edit-rider-footer .canc
   padding: 12px 20px;
 }
 
+@media (max-width: 899px) {
+  .phone-frame:has(> .screen.edit-rider-screen) > .aquatrack-chatbot.rider-chatbot {
+    bottom: 150px;
+  }
+}
+

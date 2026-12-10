@@ -131,3 +131,119 @@ export function getLocalChatbotReply(message, language, context = null) {
   }
   return 'I can help with order placement, tracking, receipts, or cancellations. What would you like to do?'
 }
+
+const riderChatbotQuickReplies = {
+  English: [
+    'How do I mark an order delivered?',
+    'How do I message a customer?',
+    'Update my vehicle or plate info',
+    'Check active delivery route',
+  ],
+  Filipino: [
+    'Paano markahang delivered ang order?',
+    'Paano mag-message sa customer?',
+    'I-update ang sasakyan o plaka',
+    'Tingnan ang aktibong ruta',
+  ],
+  Cebuano: [
+    'Unsaon pagmarka nga delivered ang order?',
+    'Unsaon pag-message sa customer?',
+    'Usba ang sakyanan o plaka',
+    'Tan-awa ang aktibong ruta',
+  ],
+}
+
+const riderChatbotCopy = {
+  English: {
+    title: 'AquaTrack Rider Assistant',
+    subtitle: 'Rider delivery support',
+    greeting: 'Hello! I can help with deliveries, customer messages, vehicle details, and routes.',
+    placeholder: 'Type your message...',
+    send: 'Send',
+    close: 'Close chat',
+    open: 'Open rider chat',
+    typing: 'Assistant is typing',
+    fallback: 'I can help with delivery status, customer messaging, rider profile details, or route navigation.',
+  },
+  Filipino: {
+    title: 'AquaTrack Rider Assistant',
+    subtitle: 'Tulong sa delivery ng rider',
+    greeting: 'Kamusta! Makakatulong ako sa mga delivery, mensahe sa customer, detalye ng sasakyan, at ruta.',
+    placeholder: 'I-type ang mensahe...',
+    send: 'Ipadala',
+    close: 'Isara ang chat',
+    open: 'Buksan ang chat ng rider',
+    typing: 'Nagsusulat ang assistant',
+    fallback: 'Makakatulong ako sa status ng delivery, pag-message sa customer, detalye ng profile, o pag-navigate sa ruta.',
+  },
+  Cebuano: {
+    title: 'AquaTrack Rider Assistant',
+    subtitle: 'Tabang sa delivery sa rider',
+    greeting: 'Hello! Makatabang ko sa delivery, mensahe sa customer, detalye sa sakyanan, ug ruta.',
+    placeholder: 'Isulat imong mensahe...',
+    send: 'Ipadala',
+    close: 'Sirad-i ang chat',
+    open: 'Ablihi ang chat sa rider',
+    typing: 'Nagsulat ang assistant',
+    fallback: 'Makatabang ko sa kahimtang sa delivery, pag-message sa customer, detalye sa profile, o pag-navigate sa ruta.',
+  },
+}
+
+export function getRiderChatbotCopy(language) {
+  return riderChatbotCopy[normalizeLanguage(language)] || riderChatbotCopy.English
+}
+
+export function getRiderChatbotQuickReplies(language) {
+  return riderChatbotQuickReplies[normalizeLanguage(language)] || riderChatbotQuickReplies.English
+}
+
+export function getRiderChatbotReply(message, language) {
+  const text = String(message || '').trim().toLowerCase()
+  const lang = normalizeLanguage(language)
+
+  if (/\b(message|messaging|text|sms|mensahe|textuhan|chat)\b/.test(text)) {
+    if (lang === 'Filipino') {
+      return 'Buksan ang Navigation para sa order at pindutin ang icon ng mensahe sa itaas. Bubuksan nito ang SMS app para makapag-message ka sa customer.'
+    }
+    if (lang === 'Cebuano') {
+      return 'Ablihi ang Navigation para sa order ug i-tap ang message icon sa ibabaw. Ablihan niini ang SMS app aron maka-message ka sa customer.'
+    }
+    return 'Open Navigation for the order and tap the message icon in the header. It opens your SMS app so you can message the customer.'
+  }
+
+  if (/\b(vehicle|plate|license|sasakyan|plaka|lisensya|sakyanan)\b/.test(text)) {
+    if (lang === 'Filipino') {
+      return 'Pumunta sa Profile, piliin ang Edit account, at i-update ang Vehicle Type o License Plate Number. Pindutin ang Save Changes para i-save.'
+    }
+    if (lang === 'Cebuano') {
+      return 'Adto sa Profile, pilia ang Edit account, ug usba ang Vehicle Type o License Plate Number. I-tap ang Save Changes aron ma-save.'
+    }
+    return 'Open Profile, choose Edit account, and update Vehicle Type or License Plate Number. Select Save Changes to save it.'
+  }
+
+  if (/\b(mark|delivered|confirm delivery|delivery complete|naihatid|nahatud|ihatod)\b/.test(text)) {
+    if (lang === 'Filipino') {
+      return 'Buksan ang order na Out for Delivery at piliin ang Mark as Delivered. Suriin ang detalye, pagkatapos ay pindutin ang Confirm Delivery.'
+    }
+    if (lang === 'Cebuano') {
+      return 'Ablihi ang order nga Out for Delivery ug pilia ang Mark as Delivered. Susiha ang detalye, dayon i-tap ang Confirm Delivery.'
+    }
+    return 'Open the order marked Out for Delivery and choose Mark as Delivered. Review the details, then tap Confirm Delivery.'
+  }
+
+  if (/\b(route|navigate|navigation|map|directions|ruta|dalan|mapa)\b/.test(text)) {
+    if (lang === 'Filipino') {
+      return 'Pumunta sa Dashboard at pindutin ang Navigate sa active delivery, o buksan ang Orders, piliin ang trabaho, at pindutin ang Navigate para makita ang ruta.'
+    }
+    if (lang === 'Cebuano') {
+      return 'Adto sa Dashboard ug i-tap ang Navigate sa active delivery, o ablihi ang Orders, pilia ang trabaho, ug i-tap ang Navigate aron makita ang ruta.'
+    }
+    return 'Tap Navigate on the active delivery card on your Dashboard, or open Orders, select a job, and tap Navigate to view its route.'
+  }
+
+  if (/\b(hello|hi|hey|kamusta|kumusta|maayong)\b/.test(text)) {
+    return getRiderChatbotCopy(lang).greeting
+  }
+
+  return getRiderChatbotCopy(lang).fallback
+}

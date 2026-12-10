@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext.jsx'
 import {
   getChatbotCopy,
   getChatbotQuickReplies,
+  getRiderChatbotCopy,
+  getRiderChatbotQuickReplies,
+  getRiderChatbotReply,
 } from './chatbotResponses.js'
 import { sendChatMessage } from './chatbotService.js'
 import { handleChatbotMessage } from '../../chatbot-1/chatbotHandlers.js'
@@ -26,12 +29,23 @@ function makeMessage(role, text) {
 export default function ChatWidget() {
   const { language } = useI18n()
   const { user, loading: authLoading } = useAuth()
-  const copy = getChatbotCopy(language)
+  const isRider = user?.role === 'rider'
+  const copy = isRider
+    ? getRiderChatbotCopy(language)
+    : getChatbotCopy(language)
+  const quickReplies = isRider
+    ? getRiderChatbotQuickReplies(language)
+    : getChatbotQuickReplies(language)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [typing, setTyping] = useState(false)
   const [messages, setMessages] = useState(() => [
-    makeMessage('assistant', getChatbotCopy(language).greeting),
+    makeMessage(
+      'assistant',
+      isRider
+        ? getRiderChatbotCopy(language).greeting
+        : getChatbotCopy(language).greeting
+    ),
   ])
   const threadRef = useRef(null)
   const inputRef = useRef(null)
@@ -58,7 +72,7 @@ export default function ChatWidget() {
       }
       return [makeMessage('assistant', copy.greeting)]
     })
-  }, [language])
+  }, [language, isRider])
 
   const submitMessage = async (rawMessage) => {
     const text = String(rawMessage || draft).trim()
@@ -69,6 +83,15 @@ export default function ChatWidget() {
     setTyping(true)
 
     try {
+      if (isRider) {
+        await new Promise((resolve) => window.setTimeout(resolve, 450))
+        setMessages((current) => [
+          ...current,
+          makeMessage('assistant', getRiderChatbotReply(text, language)),
+        ])
+        return
+      }
+
       const token = sessionStorage.getItem('aquatrack_token')
       if (isDemoToken(token)) {
         const demoUser = getDemoUserFromToken(token)
@@ -199,7 +222,7 @@ export default function ChatWidget() {
     ).format(date)
 
   return (
-    <div className="aquatrack-chatbot" aria-live="polite">
+    <div className={`aquatrack-chatbot${isRider ? ' rider-chatbot' : ''}`} aria-live="polite">
       {open && (
         <section
           className="aquatrack-chat-panel"
@@ -265,7 +288,7 @@ export default function ChatWidget() {
 
           {messages.length === 1 && (
             <div className="aquatrack-chat-quick-replies" aria-label="Quick replies">
-              {getChatbotQuickReplies(language).map((reply) => (
+              {quickReplies.map((reply) => (
                 <button
                   type="button"
                   key={reply}

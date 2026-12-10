@@ -221,7 +221,7 @@ export default function App() {
 
               {showNav && <BottomNav />}
 
-              {showNav && user?.role === 'customer' && <ChatWidget />}
+              {showNav && (user?.role === 'customer' || user?.role === 'rider') && <ChatWidget />}
 
               <SessionTimeout />
 
