@@ -1,7 +1,7 @@
 
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-import landingArtwork from '../assets/water-delivery-hero.svg'
+import landingArtwork from '../../AquaTrack Refill Ready Delivery-fixed.png'
 import {
   useAdminStore,
   formatOperatingTime,
