@@ -29,6 +29,8 @@ const features = [
 export default function Landing() {
   const { store } = useAdminStore()
 
+  const operatingHours = store.operatingHours || []
+
   return (
     <div className="screen landing-screen">
       <header className="landing-header">
@@ -83,14 +85,13 @@ export default function Landing() {
         ))}
       </section>
 
-      {/* ABOUT OUR STORE */}
       <section className="landing-store-section">
         <div className="landing-store-heading">
           <p className="landing-eyebrow">ABOUT OUR STORE</p>
           <h2>Get to Know Our Store</h2>
           <p>
-            Meet {store.storeName} and find our location, contact information,
-            and operating hours.
+            Meet {store.storeName || 'our store'} and find our location,
+            contact information, and operating hours.
           </p>
         </div>
 
@@ -101,29 +102,32 @@ export default function Landing() {
             </span>
 
             <h3>Store Details</h3>
+            <h4>{store.storeName || 'AquaTrack Store'}</h4>
 
-            {store.address && (
-              <p>
-                <Icon name="map-pin" size={15} />
-                <span>{store.address}</span>
-              </p>
-            )}
+            <p>
+              <Icon name="map-pin" size={15} />
+              <span>{store.address || 'Store address not yet provided.'}</span>
+            </p>
 
-            {store.contactNumber && (
-              <p>
-                <Icon name="phone" size={15} />
+            <p>
+              <Icon name="phone" size={15} />
+              {store.contactNumber ? (
                 <a href={`tel:${store.contactNumber}`}>
                   {store.contactNumber}
                 </a>
-              </p>
-            )}
+              ) : (
+                <span>Contact number not yet provided.</span>
+              )}
+            </p>
 
-            {store.email && (
-              <p>
-                <Icon name="mail" size={15} />
+            <p>
+              <Icon name="mail" size={15} />
+              {store.email ? (
                 <a href={`mailto:${store.email}`}>{store.email}</a>
-              </p>
-            )}
+              ) : (
+                <span>Email address not yet provided.</span>
+              )}
+            </p>
           </article>
 
           <article className="landing-store-card">
@@ -133,7 +137,7 @@ export default function Landing() {
 
             <h3>Operating Hours</h3>
 
-            {store.operatingHours.map((hours) => (
+            {operatingHours.map((hours) => (
               <div className="landing-hours-row" key={hours.day}>
                 <span>{hours.day}</span>
                 <strong className={hours.isOpen ? '' : 'landing-store-closed'}>

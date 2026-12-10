@@ -8919,6 +8919,55 @@ body.dark-mode .admin-screen { background: #0F172A; }
 }
 
 .admin-brand-header { justify-content: space-between; margin: 0 0 18px; }
+.admin-dashboard-screen .admin-brand-header {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 66px;
+  padding: 14px 18px;
+  border: 1px solid #E5EDF2;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.035);
+}
+.admin-dashboard-screen .admin-greeting { margin: 12px 0 0; }
+body.dark-mode .admin-dashboard-screen .admin-brand-header {
+  border-color: var(--line-dark);
+  background: var(--card-dark);
+}
+.admin-dashboard-screen .admin-brand-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.admin-dashboard-screen .admin-header-actions { position: relative; }
+.admin-dashboard-screen .admin-notification-button {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-alt);
+  color: var(--teal);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.admin-dashboard-screen .admin-notification-button:hover {
+  border-color: #B8D9E7;
+  background: #E6F2F8;
+}
+.admin-dashboard-screen .admin-notification-button:focus-visible {
+  outline: 3px solid rgba(11, 110, 153, 0.3);
+  outline-offset: 2px;
+}
+body.dark-mode .admin-dashboard-screen .admin-notification-button,
+:root[data-theme="dark"] .admin-dashboard-screen .admin-notification-button {
+  border-color: var(--line-dark);
+  background: #16384A;
+  color: #7DD3FC;
+}
 .admin-brand { gap: 9px; }
 .admin-drop-badge {
   width: 34px;
@@ -14768,6 +14817,17 @@ body.dark-mode .profile-main-card .profile-contact-card + .profile-contact-card 
   .rider-notifications-screen .notification-card.unread {
     padding-left: 13px;
   }
+}
+
+.modal-overlay.logout-confirm-overlay {
+  align-items: center;
+  padding: 24px;
+}
+
+.modal-card.logout-confirm-card {
+  max-width: 390px;
+  border-radius: 24px;
+  padding: 28px 24px;
 }
 
 /* Rider profile and delivery history refresh */

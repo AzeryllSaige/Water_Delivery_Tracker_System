@@ -68,10 +68,32 @@ function getOrderDate(order) {
   )
 }
 
+function getOrderValue(order, ...keys) {
+  for (const key of keys) {
+    const value = order?.[key]
+
+    if (value !== undefined && value !== null && value !== '') {
+      return value
+    }
+  }
+
+  return null
+}
+
+function OrderDetailRow({ label, value }) {
+  return (
+    <div className="history-modal-detail-row">
+      <span>{label}</span>
+      <strong>{value ?? 'Not available'}</strong>
+    </div>
+  )
+}
+
 export default function OrderHistory() {
   const navigate = useNavigate()
 
   const [orders, setOrders] = useState([])
+  const [selectedOrder, setSelectedOrder] = useState(null)
   const [activeFilter, setActiveFilter] = useState('All')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -79,6 +101,19 @@ export default function OrderHistory() {
   useEffect(() => {
     loadOrders()
   }, [])
+
+  useEffect(() => {
+    if (!selectedOrder) return undefined
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setSelectedOrder(null)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedOrder])
 
   async function loadOrders() {
     try {
@@ -137,8 +172,59 @@ export default function OrderHistory() {
     return status === activeFilter.toLowerCase()
   })
 
-  function openOrderDetails(orderId) {
-    navigate(`/orders/${orderId}`)
+  const selectedOrderId = getOrderValue(
+    selectedOrder,
+    'id',
+    'orderId',
+    'OrderId'
+  )
+  const selectedOrderType = getOrderValue(
+    selectedOrder,
+    'orderType',
+    'OrderType',
+    'type'
+  )
+  const selectedPaymentMethod = getOrderValue(
+    selectedOrder,
+    'paymentMethod',
+    'PaymentMethod'
+  )
+  const selectedPaymentStatus = getOrderValue(
+    selectedOrder,
+    'paymentStatus',
+    'PaymentStatus'
+  )
+  const selectedGallons = getOrderValue(
+    selectedOrder,
+    'gallons',
+    'Gallons',
+    'quantity',
+    'totalVolume',
+    'itemCount'
+  )
+  const deliveryInfo =
+    selectedOrder?.deliveryInfo ??
+    selectedOrder?.DeliveryInfo ??
+    {}
+  const selectedAddress =
+    getOrderValue(
+      selectedOrder,
+      'address',
+      'Address',
+      'deliveryAddress',
+      'DeliveryAddress'
+    ) ??
+    getOrderValue(deliveryInfo, 'address', 'Address')
+  const selectedRider = getOrderValue(
+    selectedOrder,
+    'riderName',
+    'RiderName',
+    'rider',
+    'Rider'
+  )
+
+  function openOrderDetails(order) {
+    setSelectedOrder(order)
   }
 
   function goToProfile() {
@@ -264,13 +350,13 @@ export default function OrderHistory() {
             <div
               className="history-order-card clickable"
               key={orderId}
-              onClick={() => openOrderDetails(orderId)}
+              onClick={() => openOrderDetails(order)}
               role="button"
               tabIndex={0}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  openOrderDetails(orderId)
+                  openOrderDetails(order)
                 }
               }}
             >
@@ -341,6 +427,116 @@ export default function OrderHistory() {
         })}
 
       </div>
+
+      {selectedOrder && (
+        <div
+          className="history-modal-overlay"
+          onClick={() => setSelectedOrder(null)}
+          role="presentation"
+        >
+          <section
+            className="history-order-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="history-modal-header">
+              <div>
+                <span className="history-modal-eyebrow">ORDER SUMMARY</span>
+                <h2 id="history-modal-title">Order Details</h2>
+                <p>Order #{selectedOrderId ?? '—'}</p>
+              </div>
+
+              <button
+                type="button"
+                className="history-modal-close"
+                aria-label="Close order details"
+                onClick={() => setSelectedOrder(null)}
+                autoFocus
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </header>
+
+            <div className="history-modal-content">
+              <div className="history-modal-status">
+                <span>Order Status</span>
+                <span
+                  className={`history-status ${getStatusClass(
+                    selectedOrder.status ?? selectedOrder.Status
+                  )}`}
+                >
+                  {selectedOrder.status ?? selectedOrder.Status ?? 'Pending'}
+                </span>
+              </div>
+
+              <section className="history-modal-section">
+                <h3>Order Information</h3>
+                <OrderDetailRow
+                  label="Order Date"
+                  value={formatDate(getOrderDate(selectedOrder))}
+                />
+                <OrderDetailRow
+                  label="Order Type"
+                  value={selectedOrderType}
+                />
+                <OrderDetailRow
+                  label="Quantity"
+                  value={selectedGallons === null ? null : `${selectedGallons} gallons`}
+                />
+                <OrderDetailRow
+                  label="Total Amount"
+                  value={formatAmount(
+                    getOrderValue(
+                      selectedOrder,
+                      'totalAmount',
+                      'TotalAmount',
+                      'total'
+                    )
+                  )}
+                />
+              </section>
+
+              <section className="history-modal-section">
+                <h3>Payment Information</h3>
+                <OrderDetailRow
+                  label="Payment Method"
+                  value={selectedPaymentMethod}
+                />
+                <OrderDetailRow
+                  label="Payment Status"
+                  value={selectedPaymentStatus}
+                />
+              </section>
+
+              {String(selectedOrderType || '').toLowerCase() === 'delivery' && (
+                <section className="history-modal-section">
+                  <h3>Delivery Information</h3>
+                  <OrderDetailRow
+                    label="Delivery Address"
+                    value={selectedAddress}
+                  />
+                  <OrderDetailRow
+                    label="Assigned Rider"
+                    value={selectedRider}
+                  />
+                </section>
+              )}
+            </div>
+
+            <footer className="history-modal-footer">
+              <button
+                type="button"
+                className="history-modal-done"
+                onClick={() => setSelectedOrder(null)}
+              >
+                Close
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
 
     </div>
   )

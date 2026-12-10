@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import Modal from '../components/Modal.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import {
   getProfile,
@@ -80,6 +81,8 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -225,8 +228,12 @@ export default function AdminSettings() {
   }
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login', { replace: true })
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
   }
 
   const displayedPicture =
@@ -407,10 +414,31 @@ export default function AdminSettings() {
       <button
         type="button"
         className="admin-settings-logout"
-        onClick={handleLogout}
+        onClick={() => {
+          setLogoutError('')
+          setShowLogoutConfirmation(true)
+        }}
       >
         Log out
       </button>
+
+      {showLogoutConfirmation && (
+        <Modal
+          title="Are you sure you want to log out?"
+          icon="info"
+          overlayClassName="logout-confirm-overlay"
+          cardClassName="logout-confirm-card"
+          buttonLabel="Yes"
+          onClose={handleLogout}
+          secondaryLabel="No"
+          onSecondary={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(false)
+          }}
+        >
+          {logoutError || 'You will be signed out of your account.'}
+        </Modal>
+      )}
     </div>
   )
 }

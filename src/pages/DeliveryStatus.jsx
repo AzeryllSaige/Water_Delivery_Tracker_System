@@ -1,3 +1,4 @@
+
 import './DeliveryStatus.css'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -11,14 +12,13 @@ import * as api from '../services/api.js'
 // ===============================
 
 function OrderProgress({ status, isDelivery }) {
-  const normalizedStatus = String(status).toLowerCase()
+  const normalizedStatus = String(status).toLowerCase().trim()
 
   const isCancelled =
     normalizedStatus === 'cancelled' ||
     normalizedStatus === 'canceled'
 
   const isFinished =
-    normalizedStatus === 'delivered' ||
     normalizedStatus === 'completed' ||
     normalizedStatus === 'picked up'
 
@@ -42,6 +42,7 @@ function OrderProgress({ status, isDelivery }) {
     pending: 0,
     processing: 1,
     preparing: 1,
+    accepted: 1,
     'ready for pickup': 2,
     'out for delivery': 2,
     delivered: steps.length - 1,
@@ -137,9 +138,10 @@ function OrderProgress({ status, isDelivery }) {
                   margin: '0 auto 8px',
                   position: 'relative',
                   zIndex: 1,
-                  border: active && !isFinished
-                    ? '3px solid #b9e4f5'
-                    : 'none',
+                  border:
+                    active && !isFinished
+                      ? '3px solid #b9e4f5'
+                      : 'none',
                   boxSizing: 'border-box',
                 }}
               >
@@ -185,6 +187,9 @@ function OrderProgress({ status, isDelivery }) {
           normalizedStatus === 'processing') &&
           'Your water order is currently being prepared.'}
 
+        {normalizedStatus === 'accepted' &&
+          'Your rider has accepted the delivery assignment.'}
+
         {normalizedStatus === 'ready for pickup' &&
           !isDelivery &&
           'Your order is ready! You can now pick it up.'}
@@ -199,9 +204,16 @@ function OrderProgress({ status, isDelivery }) {
         {normalizedStatus === 'picked up' &&
           'You have confirmed that you received your order. Thank you!'}
 
-        {(normalizedStatus === 'delivered' ||
-          normalizedStatus === 'completed') &&
-          'Your order has been successfully completed.'}
+        {normalizedStatus === 'delivered' &&
+          isDelivery &&
+          'Your rider reported this order as delivered. Please confirm that you received it.'}
+
+        {normalizedStatus === 'delivered' &&
+          !isDelivery &&
+          'Your order has been marked as delivered.'}
+
+        {normalizedStatus === 'completed' &&
+          'You confirmed receipt of your order. Your order is now completed.'}
       </div>
     </div>
   )
@@ -251,7 +263,6 @@ export default function DeliveryStatus() {
   useEffect(() => {
     loadOrders()
 
-    // Refresh quietly so the customer sees status changes without reloading.
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadOrders(true)
@@ -285,6 +296,17 @@ export default function DeliveryStatus() {
     })
   }
 
+  const handleConfirmDelivery = (orderId) => {
+    setDialog({
+      action: 'delivery',
+      orderId,
+      title: 'Confirm Receipt?',
+      message:
+        'Have you received your water delivery? Confirming will mark this order as completed.',
+      confirmLabel: 'Yes, I Received My Order',
+    })
+  }
+
   // ===============================
   // PROCESS CONFIRMATION
   // ===============================
@@ -295,7 +317,7 @@ export default function DeliveryStatus() {
     const { action, orderId } = dialog
 
     try {
-      if (action === 'pickup') {
+      if (action === 'pickup' || action === 'delivery') {
         setConfirmingId(orderId)
       } else {
         setCancelingId(orderId)
@@ -311,6 +333,15 @@ export default function DeliveryStatus() {
           type: 'success',
           title: 'Pickup Confirmed!',
           message: 'Your pickup has been confirmed successfully. Thank you!',
+        })
+      } else if (action === 'delivery') {
+        await api.confirmDelivery(orderId)
+
+        setDialog({
+          type: 'success',
+          title: 'Receipt Confirmed!',
+          message:
+            'Thank you! You have confirmed receipt of your delivery. Your order is now completed.',
         })
       } else {
         await api.cancelOrder(orderId)
@@ -354,20 +385,25 @@ export default function DeliveryStatus() {
       'pending',
       'processing',
       'preparing',
+      'accepted',
       'ready for pickup',
       'out for delivery',
+      'delivered',
     ].includes(status)
   })
 
   const getStatusClass = (status) => {
-    const normalized = String(status).toLowerCase()
+    const normalized = String(status).toLowerCase().trim()
 
     if (
       normalized === 'completed' ||
-      normalized === 'delivered' ||
       normalized === 'picked up'
     ) {
       return 'completed'
+    }
+
+    if (normalized === 'delivered') {
+      return 'processing'
     }
 
     if (
@@ -380,6 +416,7 @@ export default function DeliveryStatus() {
     if (
       normalized === 'processing' ||
       normalized === 'preparing' ||
+      normalized === 'accepted' ||
       normalized === 'ready for pickup' ||
       normalized === 'out for delivery'
     ) {
@@ -432,7 +469,7 @@ export default function DeliveryStatus() {
         </div>
 
         <button
-          onClick={loadOrders}
+          onClick={() => loadOrders()}
           style={{
             background: 'none',
             border: 'none',
@@ -446,7 +483,6 @@ export default function DeliveryStatus() {
       </div>
 
       <div className="ds-body">
-
         <button
           onClick={() => navigate('/orders/new')}
           style={{
@@ -483,7 +519,7 @@ export default function DeliveryStatus() {
             <p>{error}</p>
 
             <button
-              onClick={loadOrders}
+              onClick={() => loadOrders()}
               style={{
                 marginTop: '8px',
                 padding: '8px 14px',
@@ -546,7 +582,7 @@ export default function DeliveryStatus() {
               const orderId = getOrderId(order)
               const status = getStatus(order)
               const statusClass = getStatusClass(status)
-              const normalizedStatus = String(status).toLowerCase()
+              const normalizedStatus = String(status).toLowerCase().trim()
 
               const gallons =
                 order.gallons ??
@@ -585,6 +621,14 @@ export default function DeliveryStatus() {
               const isDelivery =
                 String(orderType).toLowerCase() === 'delivery'
 
+              const riderId = order.riderId ?? order.RiderId
+
+              const canMessageRider =
+                isDelivery &&
+                riderId !== null &&
+                riderId !== undefined &&
+                String(riderId).trim() !== ''
+
               const isPickup =
                 ['pickup', 'pick up'].includes(
                   String(orderType).toLowerCase()
@@ -593,6 +637,10 @@ export default function DeliveryStatus() {
               const canConfirmPickup =
                 isPickup &&
                 normalizedStatus === 'ready for pickup'
+
+              const canConfirmDelivery =
+                isDelivery &&
+                normalizedStatus === 'delivered'
 
               return (
                 <div
@@ -636,7 +684,9 @@ export default function DeliveryStatus() {
                         textTransform: 'capitalize',
                       }}
                     >
-                      {status}
+                      {normalizedStatus === 'delivered'
+                        ? 'Awaiting Confirmation'
+                        : status}
                     </span>
                   </div>
 
@@ -758,6 +808,61 @@ export default function DeliveryStatus() {
                     </strong>
                   </div>
 
+                  {canMessageRider && (
+                    <button
+                      onClick={() => navigate(`/orders/${orderId}/chat`)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        padding: '13px',
+                        marginTop: '14px',
+                        background: '#0b6e99',
+                        border: 'none',
+                        color: '#fff',
+                        borderRadius: '10px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Icon name="message-circle" size={18} />
+                      Message Rider
+                    </button>
+                  )}
+
+                  {canConfirmDelivery && (
+                    <button
+                      onClick={() => handleConfirmDelivery(orderId)}
+                      disabled={confirmingId === orderId}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        padding: '14px',
+                        marginTop: '14px',
+                        background: '#198754',
+                        border: 'none',
+                        color: '#fff',
+                        borderRadius: '10px',
+                        fontWeight: 700,
+                        cursor:
+                          confirmingId === orderId
+                            ? 'not-allowed'
+                            : 'pointer',
+                        opacity: confirmingId === orderId ? 0.7 : 1,
+                      }}
+                    >
+                      <Icon name="check-circle" size={18} color="#fff" />
+                      {confirmingId === orderId
+                        ? 'Confirming Receipt...'
+                        : '✓ Confirm Received'}
+                    </button>
+                  )}
+
                   {canConfirmPickup && (
                     <button
                       onClick={() => handleConfirmPickup(orderId)}
@@ -775,8 +880,7 @@ export default function DeliveryStatus() {
                           confirmingId === orderId
                             ? 'not-allowed'
                             : 'pointer',
-                        opacity:
-                          confirmingId === orderId ? 0.7 : 1,
+                        opacity: confirmingId === orderId ? 0.7 : 1,
                       }}
                     >
                       {confirmingId === orderId
@@ -806,8 +910,7 @@ export default function DeliveryStatus() {
                           cancelingId === orderId
                             ? 'not-allowed'
                             : 'pointer',
-                        opacity:
-                          cancelingId === orderId ? 0.6 : 1,
+                        opacity: cancelingId === orderId ? 0.6 : 1,
                       }}
                     >
                       <svg
@@ -822,6 +925,7 @@ export default function DeliveryStatus() {
                       >
                         <path d="M18 6 6 18M6 6l12 12" />
                       </svg>
+
                       {cancelingId === orderId
                         ? 'Cancelling...'
                         : 'Cancel Order'}

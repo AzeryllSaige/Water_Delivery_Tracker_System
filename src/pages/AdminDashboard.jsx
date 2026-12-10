@@ -1,12 +1,87 @@
 
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import AdminOrderStatusBadge from '../components/AdminOrderStatusBadge.jsx'
-import { formatAdminAmount, useAdminOrders } from '../context/AdminOrdersContext.jsx'
+import {
+  formatAdminAmount,
+  useAdminOrders,
+} from '../context/AdminOrdersContext.jsx'
+import {
+  getAdminFeedback,
+  getNotifications,
+} from '../services/api.js'
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
   const { orders, loading, error, refreshOrders } = useAdminOrders()
+
+  const [newFeedbackCount, setNewFeedbackCount] = useState(0)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadNotificationCounts() {
+      const [feedbackResult, notificationResult] = await Promise.allSettled([
+        getAdminFeedback(),
+        getNotifications(),
+      ])
+
+      if (!active) return
+
+      if (feedbackResult.status === 'fulfilled') {
+        const feedback = feedbackResult.value
+
+        setNewFeedbackCount(
+          Array.isArray(feedback)
+            ? feedback.filter(
+                (item) => item.status?.toLowerCase() === 'new'
+              ).length
+            : 0
+        )
+      } else {
+        console.error(
+          'Unable to load feedback notifications:',
+          feedbackResult.reason
+        )
+      }
+
+      if (notificationResult.status === 'fulfilled') {
+        const notifications = notificationResult.value
+
+        setUnreadNotificationCount(
+          Array.isArray(notifications)
+            ? notifications.filter((item) => !item.isRead).length
+            : 0
+        )
+      } else {
+        console.error(
+          'Unable to load order/payment notifications:',
+          notificationResult.reason
+        )
+      }
+    }
+
+    loadNotificationCounts()
+
+    const interval = window.setInterval(
+      loadNotificationCounts,
+      30000
+    )
+
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [])
+
+  // ===============================
+  // NOTIFICATION COUNTS
+  // ===============================
+
+  const totalNotificationCount =
+    newFeedbackCount + unreadNotificationCount
 
   // ===============================
   // DASHBOARD STATISTICS
@@ -44,10 +119,8 @@ export default function AdminDashboard() {
     (order) => order.status === 'Delivered'
   ).length
 
-  // Delivered + Picked Up = Completed
   const completedOrders = deliveredOrders + pickedUpOrders
 
-  // Total sales from completed orders only
   const totalSales = orders
     .filter(
       (order) =>
@@ -112,25 +185,47 @@ export default function AdminDashboard() {
 
       {/* HEADER */}
       <header className="admin-brand-header">
-        <div className="admin-brand">
-          <div className="admin-drop-badge">
-            <Icon name="droplet" size={19} color="#FFFFFF" />
+        <div className="admin-brand-header-top">
+          <div className="admin-brand">
+            <div className="admin-drop-badge">
+              <Icon name="droplet" size={19} color="#FFFFFF" />
+            </div>
+
+            <div>
+              <h1>AquaTrack</h1>
+              <p>Admin Dashboard</p>
+            </div>
           </div>
 
-          <div>
-            <h1>AquaTrack</h1>
-            <p>Admin Dashboard</p>
+          <div className="admin-header-actions">
+            <button
+              type="button"
+              className="admin-notification-button"
+              aria-label={
+                totalNotificationCount > 0
+                  ? `${totalNotificationCount} unread notifications and new feedback`
+                  : 'Notifications'
+              }
+              onClick={() => navigate('/admin/notifications')}
+            >
+              <Icon name="bell" size={20} />
+
+              {totalNotificationCount > 0 && (
+                <span className="admin-notification-count">
+                  {totalNotificationCount > 99
+                    ? '99+'
+                    : totalNotificationCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
-       
+        <section className="admin-greeting">
+          <h2>Good morning, Admin!</h2>
+          <p>Here's what's happening with your deliveries today.</p>
+        </section>
       </header>
-
-      {/* GREETING */}
-      <section className="admin-greeting">
-        <h2>Good morning, Admin!</h2>
-        <p>Here's what's happening with your deliveries today.</p>
-      </section>
 
       {/* DASHBOARD STATISTICS */}
       <section
@@ -174,7 +269,6 @@ export default function AdminDashboard() {
           </button>
         </div>
 
-        {/* LOADING */}
         {loading && (
           <div className="admin-recent-list">
             <p style={{ padding: '20px', textAlign: 'center' }}>
@@ -183,7 +277,6 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* API ERROR */}
         {!loading && error && (
           <div className="admin-recent-list">
             <p
@@ -209,7 +302,6 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* NO ORDERS */}
         {!loading && !error && orders.length === 0 && (
           <div className="admin-recent-list">
             <p style={{ padding: '20px', textAlign: 'center' }}>
@@ -218,7 +310,6 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* REAL ORDERS */}
         {!loading && !error && orders.length > 0 && (
           <div className="admin-recent-list">
             {orders.slice(0, 5).map((order) => (
@@ -240,32 +331,23 @@ export default function AdminDashboard() {
 
                 <span className="admin-recent-copy">
                   <strong>#{order.id}</strong>
-
                   <span>{order.customerName}</span>
-
                   <span>{order.timeLabel}</span>
 
                   <span>
                     {order.gallons}{' '}
-                    {order.gallons === 1
-                      ? 'gallon'
-                      : 'gallons'}
+                    {order.gallons === 1 ? 'gallon' : 'gallons'}
                     {' · '}
                     {order.orderType || 'Order'}
                   </span>
                 </span>
 
                 <span className="admin-recent-meta">
-                  <AdminOrderStatusBadge
-                    status={order.status}
-                  />
+                  <AdminOrderStatusBadge status={order.status} />
 
                   <span>
                     {formatAdminAmount(order.totalAmount)}
-                    <Icon
-                      name="chevron-right"
-                      size={13}
-                    />
+                    <Icon name="chevron-right" size={13} />
                   </span>
                 </span>
               </button>

@@ -16,13 +16,8 @@ import {
 } from '../services/api.js'
 
 const days = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+  'Friday', 'Saturday', 'Sunday',
 ]
 
 const initialOperatingHours = days.map((day) => ({
@@ -32,7 +27,6 @@ const initialOperatingHours = days.map((day) => ({
   closeTime: '21:00',
 }))
 
-// AVAILABLE PAYMENT METHODS
 export const paymentMethodOptions = [
   {
     id: 'cash',
@@ -49,10 +43,7 @@ export const paymentMethodOptions = [
 ]
 
 const initialPaymentSettings = {
-  enabledMethods: {
-    cash: true,
-    gcash: true,
-  },
+  enabledMethods: { cash: true, gcash: true },
   confirmationMode: 'automatic',
   cashOnDelivery: true,
 }
@@ -64,14 +55,57 @@ const getEnabledPaymentMethods = (settings) =>
 
 const initialStore = {
   storeName: 'Kaya Mart',
-  address: '123 Market St., San Pedro, Laguna',
-  contactNumber: '+63 912 345 6789',
-  email: 'kayamart@email.com',
+  address: '',
+  contactNumber: '',
+  email: '',
   logoFilename: '',
   logoPath: '',
   paymentMethods: getEnabledPaymentMethods(initialPaymentSettings),
-  businessHoursLabel: '8:00 AM – 10:00 PM',
+  businessHoursLabel: '',
   operatingHours: initialOperatingHours,
+}
+
+const read = (obj, camel, pascal) =>
+  obj?.[camel] ?? obj?.[pascal]
+
+function normalizeHours(hours) {
+  if (!Array.isArray(hours) || hours.length === 0) {
+    return initialOperatingHours
+  }
+
+  return days.map((day) => {
+    const entry = hours.find(
+      (item) =>
+        String(read(item, 'day', 'Day') || '').toLowerCase() ===
+        day.toLowerCase()
+    )
+
+    if (!entry) {
+      return {
+        day,
+        isOpen: false,
+        openTime: '08:00',
+        closeTime: '21:00',
+      }
+    }
+
+    return {
+      day,
+      isOpen: Boolean(read(entry, 'isOpen', 'IsOpen')),
+      openTime: String(read(entry, 'openTime', 'OpenTime') || '08:00').slice(0, 5),
+      closeTime: String(read(entry, 'closeTime', 'CloseTime') || '21:00').slice(0, 5),
+    }
+  })
+}
+
+function unwrapSettings(response) {
+  return (
+    response?.data ||
+    response?.settings ||
+    response?.storeSettings ||
+    response?.StoreSettings ||
+    response
+  )
 }
 
 const AdminStoreContext = createContext(null)
@@ -81,15 +115,12 @@ export function AdminStoreProvider({ children }) {
   const [paymentSettings, setPaymentSettings] = useState(initialPaymentSettings)
   const [saveFeedback, setSaveFeedback] = useState(null)
 
-  const applyServerSettings = useCallback((settings) => {
-    if (!settings) return
+  const applyServerSettings = useCallback((response) => {
+    if (!response) return
 
-    const hours =
-      Array.isArray(settings.operatingHours) &&
-      settings.operatingHours.length > 0
-        ? settings.operatingHours
-        : initialOperatingHours
-
+    const settings = unwrapSettings(response)
+    const rawHours = read(settings, 'operatingHours', 'OperatingHours')
+    const hours = normalizeHours(rawHours)
     const firstOpenDay = hours.find((entry) => entry.isOpen)
 
     const businessHoursLabel = firstOpenDay
@@ -98,14 +129,12 @@ export function AdminStoreProvider({ children }) {
 
     setStore((current) => ({
       ...current,
-      storeName: settings.storeName || current.storeName,
-      address: settings.address ?? current.address,
-      contactNumber: settings.contactNumber ?? current.contactNumber,
-      email: settings.email ?? current.email,
-      logoPath: settings.logoPath || '',
-      logoFilename: settings.logoPath
-        ? settings.logoPath.split('/').pop()
-        : '',
+      storeName: read(settings, 'storeName', 'StoreName') ?? current.storeName,
+      address: read(settings, 'address', 'Address') ?? '',
+      contactNumber: read(settings, 'contactNumber', 'ContactNumber') ?? '',
+      email: read(settings, 'email', 'Email') ?? '',
+      logoPath: read(settings, 'logoPath', 'LogoPath') || '',
+      logoFilename: (read(settings, 'logoPath', 'LogoPath') || '').split('/').pop(),
       operatingHours: hours,
       businessHoursLabel,
     }))
@@ -125,62 +154,53 @@ export function AdminStoreProvider({ children }) {
 
   const saveStoreLogo = useCallback(async (file) => {
     const result = await uploadStoreLogoApi(file)
+    const settings = unwrapSettings(result)
+    const logoPath = read(settings, 'logoPath', 'LogoPath') || ''
 
     setStore((current) => ({
       ...current,
-      logoPath: result.logoPath || '',
-      logoFilename: result.logoPath
-        ? result.logoPath.split('/').pop()
-        : '',
+      logoPath,
+      logoFilename: logoPath.split('/').pop(),
     }))
 
-    setSaveFeedback({
-      screen: 'store-logo',
-      savedAt: Date.now(),
-    })
-
+    setSaveFeedback({ screen: 'store-logo', savedAt: Date.now() })
     return result
   }, [])
 
   const updateStoreProfile = useCallback(async (changes) => {
     const result = await updateStoreProfileApi(changes)
+    const settings = unwrapSettings(result)
 
     setStore((current) => ({
       ...current,
-      storeName: result.storeName,
-      address: result.address,
-      contactNumber: result.contactNumber,
-      email: result.email,
+      storeName: read(settings, 'storeName', 'StoreName') ?? changes.storeName,
+      address: read(settings, 'address', 'Address') ?? changes.address,
+      contactNumber: read(settings, 'contactNumber', 'ContactNumber') ?? changes.contactNumber,
+      email: read(settings, 'email', 'Email') ?? changes.email,
     }))
 
-    setSaveFeedback({
-      screen: 'store-profile',
-      savedAt: Date.now(),
-    })
-
+    setSaveFeedback({ screen: 'store-profile', savedAt: Date.now() })
     return result
   }, [])
 
   const saveOperatingHours = useCallback(async (hours) => {
     const result = await updateStoreOperatingHours(hours)
-    const updatedHours = result.operatingHours || hours
-    const firstOpenDay = updatedHours.find((entry) => entry.isOpen)
+    const settings = unwrapSettings(result)
+    const updatedHours = normalizeHours(
+      read(settings, 'operatingHours', 'OperatingHours') || hours
+    )
 
-    const businessHoursLabel = firstOpenDay
-      ? `${formatOperatingTime(firstOpenDay.openTime)} – ${formatOperatingTime(firstOpenDay.closeTime)}`
-      : 'Closed'
+    const firstOpenDay = updatedHours.find((entry) => entry.isOpen)
 
     setStore((current) => ({
       ...current,
       operatingHours: updatedHours,
-      businessHoursLabel,
+      businessHoursLabel: firstOpenDay
+        ? `${formatOperatingTime(firstOpenDay.openTime)} – ${formatOperatingTime(firstOpenDay.closeTime)}`
+        : 'Closed',
     }))
 
-    setSaveFeedback({
-      screen: 'operating-hours',
-      savedAt: Date.now(),
-    })
-
+    setSaveFeedback({ screen: 'operating-hours', savedAt: Date.now() })
     return result
   }, [])
 
@@ -201,40 +221,34 @@ export function AdminStoreProvider({ children }) {
       paymentMethods: getEnabledPaymentMethods(updatedSettings),
     }))
 
-    setSaveFeedback({
-      screen: 'payment-settings',
-      savedAt: Date.now(),
-    })
+    setSaveFeedback({ screen: 'payment-settings', savedAt: Date.now() })
   }, [])
 
   const clearSaveFeedback = useCallback(() => {
     setSaveFeedback(null)
   }, [])
 
-  const value = useMemo(
-    () => ({
-      store,
-      paymentSettings,
-      saveFeedback,
-      refreshStoreSettings,
-      saveStoreLogo,
-      updateStoreProfile,
-      saveOperatingHours,
-      savePaymentSettings,
-      clearSaveFeedback,
-    }),
-    [
-      store,
-      paymentSettings,
-      saveFeedback,
-      refreshStoreSettings,
-      saveStoreLogo,
-      updateStoreProfile,
-      saveOperatingHours,
-      savePaymentSettings,
-      clearSaveFeedback,
-    ]
-  )
+  const value = useMemo(() => ({
+    store,
+    paymentSettings,
+    saveFeedback,
+    refreshStoreSettings,
+    saveStoreLogo,
+    updateStoreProfile,
+    saveOperatingHours,
+    savePaymentSettings,
+    clearSaveFeedback,
+  }), [
+    store,
+    paymentSettings,
+    saveFeedback,
+    refreshStoreSettings,
+    saveStoreLogo,
+    updateStoreProfile,
+    saveOperatingHours,
+    savePaymentSettings,
+    clearSaveFeedback,
+  ])
 
   return (
     <AdminStoreContext.Provider value={value}>
@@ -256,7 +270,7 @@ export function useAdminStore() {
 export function formatOperatingTime(time) {
   if (!time) return ''
 
-  const [hour, minute] = time.split(':').map(Number)
+  const [hour, minute] = String(time).slice(0, 5).split(':').map(Number)
   const period = hour >= 12 ? 'PM' : 'AM'
   const displayHour = hour % 12 || 12
 

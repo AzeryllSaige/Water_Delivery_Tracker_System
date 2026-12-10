@@ -11,16 +11,26 @@ export default function CompletedOrdersPanel() {
 
   useEffect(() => {
     let isMounted = true
+    let isFirstLoad = true
 
     async function loadCompletedOrders() {
       try {
-        setLoading(true)
+        if (isFirstLoad && isMounted) {
+          setLoading(true)
+        }
+
         setError('')
 
         const data = await api.getRiderCompletedOrders()
 
         if (isMounted) {
-          setOrders(Array.isArray(data) ? data : [])
+          const completedOrders = Array.isArray(data) ? data : []
+
+          setOrders(
+            completedOrders.filter(
+              (order) => order.status === 'completed'
+            )
+          )
         }
       } catch (err) {
         if (isMounted) {
@@ -29,14 +39,22 @@ export default function CompletedOrdersPanel() {
       } finally {
         if (isMounted) {
           setLoading(false)
+          isFirstLoad = false
         }
       }
     }
 
     loadCompletedOrders()
 
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadCompletedOrders()
+      }
+    }, 10000)
+
     return () => {
       isMounted = false
+      clearInterval(interval)
     }
   }, [])
 
@@ -64,7 +82,7 @@ export default function CompletedOrdersPanel() {
         <Icon name="check" size={48} color="#cbd5e1" />
         <p className="empty-text">No completed orders</p>
         <p className="empty-sub">
-          Completed deliveries will appear here
+          Customer-confirmed deliveries will appear here.
         </p>
       </div>
     )
@@ -83,13 +101,25 @@ export default function CompletedOrdersPanel() {
               #{order.id} · {order.customer}
             </h3>
 
-            <span className="status-badge delivered">
-              Delivered
+            <span className="status-badge completed">
+              Completed
             </span>
           </div>
 
           <p className="job-info muted">
             {order.location} · {order.items} · {order.date}
+          </p>
+
+          <p
+            style={{
+              marginTop: '8px',
+              color: '#059669',
+              fontSize: '12px',
+              fontWeight: 600,
+            }}
+          >
+            <Icon name="check-circle" size={13} inline />
+            {' '}Customer confirmed receipt
           </p>
         </Link>
       ))}
