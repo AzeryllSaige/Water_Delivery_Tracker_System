@@ -5,7 +5,6 @@ import PhoneFrame from './components/PhoneFrame.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import SessionTimeout from './components/SessionTimeout.jsx'
 import BottomNav from './components/BottomNav.jsx'
-import ChatWidget from './chatbot/ChatWidget.jsx'
 import ProfileCompletionBanner from './components/ProfileCompletionBanner.jsx'
 
 import AdminLoginProtection from './pages/AdminLoginProtection.jsx'
@@ -70,8 +69,6 @@ import RiderNavigate from './pages/rider/RiderNavigate.jsx'
 import RiderMarkDelivered from './pages/rider/RiderMarkDelivered.jsx'
 import RiderDeliveryHistory from './pages/rider/DeliveryHistory.jsx'
 import RiderEditProfile from './pages/rider/RiderEditProfile.jsx'
-import RiderApplicationSettings from './pages/rider/RiderApplicationSettings.jsx'
-import RiderLanguage from './pages/rider/RiderLanguage.jsx'
 import RiderCall from './pages/rider/RiderCall.jsx'
 
 import { AdminOrdersProvider } from './context/AdminOrdersContext.jsx'
@@ -109,6 +106,7 @@ export default function App() {
   const isRiderPath =
     location.pathname === '/rider' ||
     location.pathname.startsWith('/rider/')
+  const isRiderChatPath = location.pathname.startsWith('/rider/message/')
 
   const customerNavPaths = [
     '/home',
@@ -133,7 +131,7 @@ export default function App() {
   const showNav = isAdminPath
     ? user?.role === 'admin'
     : isRiderPath
-      ? user?.role === 'rider'
+      ? user?.role === 'rider' && !isRiderChatPath
       : customerNavPaths.includes(location.pathname)
 
   const isCustomerSession =
@@ -317,12 +315,12 @@ export default function App() {
 
                 <Route
                   path="/rider/settings"
-                  element={riderOnly(<RiderApplicationSettings />)}
+                  element={riderOnly(<Navigate to="/rider/profile" replace />)}
                 />
 
                 <Route
                   path="/rider/settings/language"
-                  element={riderOnly(<RiderLanguage />)}
+                  element={riderOnly(<Navigate to="/rider/profile" replace />)}
                 />
 
                 <Route
@@ -486,11 +484,6 @@ export default function App() {
               </Routes>
 
               {showNav && <BottomNav />}
-
-              {showNav &&
-                (user?.role === 'customer' || user?.role === 'rider') && (
-                  <ChatWidget />
-                )}
 
               <SessionTimeout />
             </PhoneFrame>

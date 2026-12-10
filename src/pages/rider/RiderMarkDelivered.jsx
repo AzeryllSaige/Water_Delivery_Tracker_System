@@ -113,7 +113,7 @@ export default function RiderMarkDelivered() {
     <div className="screen mark-delivered-screen">
       <StatusBar />
 
-      <Link to="/rider/settings" className="settings-link">
+      <Link to="/rider/profile" className="settings-link">
         <div className="settings-icon-bg">
           <Icon name="settings" size={20} color="#0b7aad" />
         </div>

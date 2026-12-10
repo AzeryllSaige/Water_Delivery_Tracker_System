@@ -1,0 +1,164 @@
+.screen.with-nav.rider-job-details-screen > .rider-job-details-header {
+  width: min(calc(100% - 48px), 1040px);
+  min-height: 88px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  margin: 0 auto;
+  transform: translateY(-22px);
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+  box-shadow: 0 8px 20px rgba(11, 110, 153, 0.15);
+}
+
+.screen.with-nav.rider-job-details-screen .rider-job-details-header .back-btn {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  transform: none;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.screen.with-nav.rider-job-details-screen .rider-job-details-header .back-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.screen.with-nav.rider-job-details-screen .rider-job-details-header .job-details-title {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.screen.with-nav.rider-job-details-screen .rider-job-details-header .job-status-badge {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 7px 11px;
+  font-size: 11px;
+}
+
+.screen.with-nav.rider-job-details-screen .rider-job-details-content {
+  margin: 28px auto 0;
+}
+
+.screen.with-nav.rider-job-details-screen .job-info-card {
+  margin-bottom: 20px;
+  padding: 8px 20px;
+  border: 1px solid #DCE7ED;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.screen.with-nav.rider-job-details-screen .info-row {
+  min-height: 52px;
+  gap: 14px;
+  padding: 13px 0;
+}
+
+.screen.with-nav.rider-job-details-screen .info-label {
+  color: #526579;
+  font-size: 14px;
+}
+
+.screen.with-nav.rider-job-details-screen .info-value {
+  max-width: 68%;
+  color: #102A3A;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.screen.with-nav.rider-job-details-screen .info-row-total {
+  min-height: 58px;
+}
+
+.screen.with-nav.rider-job-details-screen .info-row-total .info-label {
+  color: #102A3A;
+}
+
+.screen.with-nav.rider-job-details-screen .info-row-total .info-value {
+  color: #0B6E99;
+  font-size: 17px;
+}
+
+body.dark-mode .screen.with-nav.rider-job-details-screen > .rider-job-details-header {
+  background: linear-gradient(135deg, #075779 0%, #06445F 100%);
+}
+
+body.dark-mode .screen.with-nav.rider-job-details-screen .job-info-card {
+  border-color: var(--line-dark);
+  background: var(--card-dark);
+}
+
+body.dark-mode .screen.with-nav.rider-job-details-screen .info-label {
+  color: var(--muted-dark);
+}
+
+body.dark-mode .screen.with-nav.rider-job-details-screen .info-value,
+body.dark-mode .screen.with-nav.rider-job-details-screen .info-row-total .info-label {
+  color: var(--ink-dark);
+}
+
+body.dark-mode .screen.with-nav.rider-job-details-screen .info-row-total .info-value {
+  color: #7DD3FC;
+}
+
+@media (max-width: 520px) {
+  .screen.with-nav.rider-job-details-screen > .rider-job-details-header {
+    width: calc(100% - 32px);
+    min-height: 76px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .screen.with-nav.rider-job-details-screen .rider-job-details-header .job-details-title {
+    font-size: 20px;
+  }
+
+  .screen.with-nav.rider-job-details-screen .rider-job-details-header .job-status-badge {
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .screen.with-nav.rider-job-details-screen .job-info-card {
+    padding: 6px 14px;
+  }
+
+  .screen.with-nav.rider-job-details-screen .info-row {
+    min-height: 48px;
+    align-items: flex-start;
+    padding: 12px 0;
+  }
+
+  .screen.with-nav.rider-job-details-screen .info-label,
+  .screen.with-nav.rider-job-details-screen .info-value {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.with-nav.rider-job-details-screen > .rider-job-details-header {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .screen.with-nav.rider-job-details-screen .rider-job-details-header .job-details-title {
+    font-size: 18px;
+  }
+}

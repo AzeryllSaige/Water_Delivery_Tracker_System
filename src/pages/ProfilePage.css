@@ -1,0 +1,17 @@
+.phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-name {
+  color: #0f172a;
+}
+
+.phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-since {
+  color: #64748b;
+}
+
+:root[data-theme="dark"] .phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-name,
+body.dark-mode .phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-name {
+  color: #edf5fa;
+}
+
+:root[data-theme="dark"] .phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-since,
+body.dark-mode .phone-frame > .screen.profile-screen:not(.about-page-screen) .profile-main-header .profile-user-since {
+  color: #a9bdca;
+}

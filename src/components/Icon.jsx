@@ -164,6 +164,14 @@ const paths = {
     </>
   ),
 
+  'volume-2': (
+    <>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </>
+  ),
+
   'phone-off': (
     <>
       <path d="M10.68 10.68a15.84 15.84 0 0 0 3.39 3.39" />
@@ -179,6 +187,27 @@ const paths = {
       <path d="M6 17h12" />
       <path d="M6 13h8" />
       <path d="M16 9h2a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+
+  'credit-card': (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </>
+  ),
+
+  monitor: (
+    <>
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
+
+  'clipboard-list': (
+    <>
+      <rect x="4" y="4" width="16" height="18" rx="2" />
+      <path d="M9 2h6v4H9zM8 11h8M8 15h8M8 19h5" />
     </>
   ),
 
@@ -224,6 +253,15 @@ const paths = {
   ),
 
   refresh: (
+    <>
+      <path d="M20 7v5h-5" />
+      <path d="M4 17v-5h5" />
+      <path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12" />
+      <path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12" />
+    </>
+  ),
+
+  'refresh-cw': (
     <>
       <path d="M20 7v5h-5" />
       <path d="M4 17v-5h5" />

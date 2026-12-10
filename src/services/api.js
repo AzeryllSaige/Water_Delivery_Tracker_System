@@ -1124,11 +1124,13 @@ export async function markRiderOrderDelivered(orderId) {
 // PAYMENT SETTINGS
 // ===============================
 
+
 export async function getPaymentSettings() {
   if (isMockToken(sessionStorage.getItem(TOKEN_KEY))) {
     if (!MOCK_MODE_ENABLED) {
       throw new Error('Mock authentication is disabled. Please log in again.')
     }
+
     return await apiRequest('/PaymentSettings', { method: 'GET' })
   }
 
@@ -1170,6 +1172,9 @@ export async function updatePaymentSettings({
   gCashAccountName,
   gCashMobileNumber,
   qrCode,
+  cashEnabled,
+  gCashEnabled,
+  cashOnDeliveryEnabled,
 }) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
@@ -1181,11 +1186,17 @@ export async function updatePaymentSettings({
     throw new Error('Payment settings cannot be changed in demo mode.')
   }
 
-  if (!gCashAccountName?.trim()) {
+  if (
+    gCashAccountName !== undefined &&
+    !gCashAccountName?.trim()
+  ) {
     throw new Error('GCash account name is required.')
   }
 
-  if (!gCashMobileNumber?.trim()) {
+  if (
+    gCashMobileNumber !== undefined &&
+    !gCashMobileNumber?.trim()
+  ) {
     throw new Error('GCash mobile number is required.')
   }
 
@@ -1195,11 +1206,13 @@ export async function updatePaymentSettings({
     }
 
     let qrCodePath
+
     if (qrCode) {
       qrCodePath = await new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(reader.result)
-        reader.onerror = () => reject(new Error('Could not read the selected GCash QR code.'))
+        reader.onerror = () =>
+          reject(new Error('Could not read the selected GCash QR code.'))
         reader.readAsDataURL(qrCode)
       })
     }
@@ -1207,19 +1220,46 @@ export async function updatePaymentSettings({
     return await apiRequest('/PaymentSettings', {
       method: 'PUT',
       body: JSON.stringify({
-        gCashAccountName: gCashAccountName.trim(),
-        gCashMobileNumber: gCashMobileNumber.trim(),
+        ...(gCashAccountName !== undefined
+          ? { gCashAccountName: gCashAccountName.trim() }
+          : {}),
+        ...(gCashMobileNumber !== undefined
+          ? { gCashMobileNumber: gCashMobileNumber.trim() }
+          : {}),
         ...(qrCodePath ? { qrCodePath } : {}),
+        ...(cashEnabled !== undefined ? { cashEnabled } : {}),
+        ...(gCashEnabled !== undefined ? { gCashEnabled } : {}),
+        ...(cashOnDeliveryEnabled !== undefined
+          ? { cashOnDeliveryEnabled }
+          : {}),
       }),
     })
   }
 
   const formData = new FormData()
-  formData.append('GCashAccountName', gCashAccountName.trim())
-  formData.append('GCashMobileNumber', gCashMobileNumber.trim())
+
+  if (gCashAccountName !== undefined) {
+    formData.append('GCashAccountName', gCashAccountName.trim())
+  }
+
+  if (gCashMobileNumber !== undefined) {
+    formData.append('GCashMobileNumber', gCashMobileNumber.trim())
+  }
 
   if (qrCode) {
     formData.append('QrCode', qrCode)
+  }
+
+  if (cashEnabled !== undefined) {
+    formData.append('CashEnabled', String(cashEnabled))
+  }
+
+  if (gCashEnabled !== undefined) {
+    formData.append('GCashEnabled', String(gCashEnabled))
+  }
+
+  if (cashOnDeliveryEnabled !== undefined) {
+    formData.append('CashOnDeliveryEnabled', String(cashOnDeliveryEnabled))
   }
 
   try {
@@ -1253,6 +1293,7 @@ export async function updatePaymentSettings({
     throw error
   }
 }
+
 
 // ===============================
 // ADMIN SECURITY SETTINGS

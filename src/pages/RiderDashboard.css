@@ -1,0 +1,87 @@
+.screen.with-nav.rider-dashboard-screen .rider-header {
+  min-height: 152px;
+  height: auto;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+}
+
+.screen.with-nav.rider-dashboard-screen .rider-profile-summary {
+  position: relative;
+  inset: auto;
+  min-height: 152px;
+  height: auto;
+  justify-content: flex-start;
+  padding: 24px 32px;
+}
+
+.screen.with-nav.rider-dashboard-screen .rider-info {
+  width: auto;
+  height: auto;
+  gap: 0;
+}
+
+.screen.with-nav.rider-dashboard-screen .identity-block {
+  flex: 0 1 auto;
+}
+
+.screen.with-nav.rider-dashboard-screen .rider-title {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.screen.with-nav.rider-dashboard-screen .rider-greeting {
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.screen.with-nav.rider-dashboard-screen .online-status {
+  min-height: 34px;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 7px 13px;
+}
+
+.screen.with-nav.rider-dashboard-screen .status-text {
+  font-size: 12px;
+}
+
+@media (min-width: 900px) {
+  .screen.with-nav.rider-dashboard-screen .rider-content:has(> .active-delivery-card):not(:has(> .up-next-container)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screen.with-nav.rider-dashboard-screen .rider-content:has(> .active-delivery-card):not(:has(> .up-next-container)) > .active-delivery-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 899px) {
+  .screen.with-nav.rider-dashboard-screen .rider-header {
+    min-height: 142px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .screen.with-nav.rider-dashboard-screen .rider-profile-summary {
+    min-height: 142px;
+    padding: 20px;
+  }
+
+  .screen.with-nav.rider-dashboard-screen .rider-title {
+    font-size: 25px;
+  }
+
+  .screen.with-nav.rider-dashboard-screen .rider-content {
+    top: 166px;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.with-nav.rider-dashboard-screen .rider-profile-summary {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .screen.with-nav.rider-dashboard-screen .rider-title {
+    font-size: 22px;
+  }
+}

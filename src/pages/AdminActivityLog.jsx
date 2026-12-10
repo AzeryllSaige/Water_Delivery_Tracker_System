@@ -64,7 +64,7 @@ export default function AdminActivityLog() {
 
       <div className="admin-activity-log-intro">
         <div className="admin-activity-log-intro-icon">
-          <Icon name="clipboard-list" size={23} color="#0B6E99" />
+          <Icon name="clipboard-list" size={20} />
         </div>
 
         <div>
@@ -120,7 +120,7 @@ export default function AdminActivityLog() {
               key={activity.activityLogId}
             >
               <div className="admin-activity-log-item-icon">
-                <Icon name="activity" size={18} color="#0B6E99" />
+                <Icon name="activity" size={20} />
               </div>
 
               <div className="admin-activity-log-item-content">

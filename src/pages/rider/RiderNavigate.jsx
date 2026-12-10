@@ -8,8 +8,7 @@ import DeliveryMap from '../../components/DeliveryMap.jsx'
 import MapDirections from '../../components/MapDirections.jsx'
 
 import chevronLeftIcon from '../../assets/rider-map/chevron-left.svg'
-import messageIcon from '../../assets/rider-map/message-square.svg'
-import phoneIcon from '../../assets/rider-map/phone.svg'
+import './RiderNavigate.css'
 
 export default function RiderNavigate() {
   const { orderId } = useParams()
@@ -70,7 +69,7 @@ export default function RiderNavigate() {
       <div className="screen navigate-screen rider-navigation-screen">
         <StatusBar />
 
-        <header className="navigate-header">
+        <header className="navigate-header rider-navigation-page-header">
           <Link to="/rider/orders" className="back-btn">
             <img src={chevronLeftIcon} alt="Back" />
           </Link>
@@ -94,36 +93,12 @@ export default function RiderNavigate() {
     <div className="screen navigate-screen rider-navigation-screen">
       <StatusBar />
 
-      <header className="navigate-header">
+      <header className="navigate-header rider-navigation-page-header">
         <Link to="/rider/orders" className="back-btn">
           <img src={chevronLeftIcon} alt="Back" />
         </Link>
 
         <h1 className="navigate-title">Navigation</h1>
-
-        <div className="header-actions">
-          <a
-            href={order.phone ? `sms:${order.phone}` : undefined}
-            className="action-link"
-            aria-label="Text customer"
-            onClick={(event) => {
-              if (!order.phone) event.preventDefault()
-            }}
-          >
-            <img src={messageIcon} alt="Message" />
-          </a>
-
-          <a
-            href={order.phone ? `tel:${order.phone}` : undefined}
-            className="action-link"
-            aria-label="Call customer"
-            onClick={(event) => {
-              if (!order.phone) event.preventDefault()
-            }}
-          >
-            <img src={phoneIcon} alt="Call" />
-          </a>
-        </div>
       </header>
 
       <main className="navigation-map">

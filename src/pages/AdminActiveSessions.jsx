@@ -145,7 +145,7 @@ export default function AdminActiveSessions() {
       {/* INTRO */}
       <div className="admin-active-sessions-intro">
         <span>
-          <Icon name="monitor-smartphone" size={23} color="#0B6E99" />
+          <Icon name="monitor-smartphone" size={20} />
         </span>
 
         <div>
@@ -161,7 +161,7 @@ export default function AdminActiveSessions() {
       <div className="admin-active-sessions-summary">
         <div>
           <span className="admin-active-sessions-summary-icon">
-            <Icon name="monitor" size={19} color="#0B6E99" />
+            <Icon name="monitor" size={20} />
           </span>
 
           <div>
@@ -172,7 +172,7 @@ export default function AdminActiveSessions() {
 
         <div>
           <span className="admin-active-sessions-summary-icon">
-            <Icon name="shield-check" size={19} color="#15803D" />
+            <Icon name="shield-check" size={20} />
           </span>
 
           <div>
@@ -250,8 +250,7 @@ export default function AdminActiveSessions() {
               <div className="admin-active-session-icon">
                 <Icon
                   name="monitor-smartphone"
-                  size={21}
-                  color="#0B6E99"
+                  size={20}
                 />
               </div>
 

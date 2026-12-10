@@ -123,6 +123,15 @@
   gap: 4px;
 }
 
+.admin-notifications-toolbar > .admin-notifications-toolbar-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .admin-notifications-toolbar strong {
   color: #15384b;
   font-size: 15px;
@@ -421,5 +430,249 @@ body.dark-mode .admin-feedback-status.reviewed {
 
   .admin-notification-customer strong {
     font-size: 12px;
+  }
+}
+
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-header,
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-tabs,
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-tabpanel {
+  width: min(100%, 1120px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-header {
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 18px 22px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+  box-shadow: 0 8px 20px rgba(11, 110, 153, 0.16);
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-back {
+  width: 44px;
+  height: 44px;
+  border-color: rgba(255, 255, 255, 0.72);
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #09597C;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-back:hover {
+  background: #EAF6FB;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-heading h1 {
+  color: #FFFFFF;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-heading p {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body.dark-mode .screen.admin-screen.admin-notifications-screen > .admin-notifications-header {
+  background: linear-gradient(135deg, #075779 0%, #06445F 100%);
+}
+
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-tabs {
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-tabs button {
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.screen.admin-screen.admin-notifications-screen > .admin-notifications-tabpanel {
+  min-width: 0;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-intro {
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 18px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-intro strong {
+  font-size: 16px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-intro p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-toolbar {
+  margin: 0 0 14px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-toolbar strong {
+  font-size: 16px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-toolbar small {
+  font-size: 13px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-toolbar button {
+  min-height: 42px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-list {
+  gap: 14px;
+  margin: 0;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-card {
+  padding: 18px;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(21, 56, 75, 0.05);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-card.unread {
+  border-left: 4px solid #0B6E99;
+  background: #F7FCFE;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-customer strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-customer small,
+.screen.admin-screen.admin-notifications-screen .admin-notification-reference small,
+.screen.admin-screen.admin-notifications-screen .admin-notification-card-footer > small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-feedback {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-reference span {
+  font-size: 12px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-feedback-status {
+  font-size: 12px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notification-card-footer button {
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-message {
+  margin: 0;
+  padding: 42px 24px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-message strong {
+  font-size: 16px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-message p {
+  font-size: 14px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-error {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+body.dark-mode .screen.admin-screen.admin-notifications-screen .admin-notification-card.unread {
+  border-left-color: #7DD3FC;
+  background: #172C3C;
+}
+
+body.dark-mode .screen.admin-screen.admin-notifications-screen .admin-notification-feedback {
+  color: #CBD5E1;
+}
+
+@media (max-width: 600px) {
+  .screen.admin-screen.admin-notifications-screen > .admin-notifications-header {
+    min-height: 88px;
+    gap: 9px;
+    margin-bottom: 12px;
+    padding: 13px;
+    border-radius: 15px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-back {
+    width: 38px;
+    height: 38px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-heading h1 {
+    font-size: 19px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-heading p {
+    font-size: 11px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen > .admin-notifications-tabs {
+    margin-bottom: 12px;
+    padding: 4px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-tabs button {
+    min-height: 42px;
+    gap: 5px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro {
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 14px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro strong {
+    font-size: 14px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro p {
+    font-size: 12px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notification-card {
+    padding: 14px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notification-customer strong {
+    font-size: 13px;
+  }
+
+  .screen.admin-screen.admin-notifications-screen .admin-notification-feedback {
+    font-size: 13px;
   }
 }

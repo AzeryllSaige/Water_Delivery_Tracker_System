@@ -6,6 +6,7 @@ import Modal from '../components/Modal.jsx'
 import ReceiptHistoryCard from '../components/ReceiptHistoryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getMyReceipts, getProfile } from '../services/api.js'
+import './ProfilePage.css'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -101,6 +102,7 @@ export default function Profile() {
                   src={profileAvatar}
                   alt={`${fullName} profile`}
                   className="profile-avatar-img"
+                  onError={() => setProfileAvatar('')}
                 />
               ) : (
                 <Icon name="user" size={48} color="#0b6e99" />

@@ -24,7 +24,7 @@ export default function RiderLanguage() {
   const handleSave = () => {
     localStorage.setItem('aquatrack_language', selectedLanguage)
     setLanguage(selectedLanguage)
-    navigate('/rider/settings')
+    navigate('/rider/profile')
   }
 
   return (

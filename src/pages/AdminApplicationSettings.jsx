@@ -18,7 +18,7 @@ function ApplicationPreference({ icon, title, detail, enabled, onToggle }) {
   return (
     <div className="admin-application-preference">
       <span className="admin-application-preference-icon">
-        <Icon name={icon} size={18} color="#0B6E99" />
+        <Icon name={icon} size={20} />
       </span>
 
       <span className="admin-application-preference-copy">
@@ -171,7 +171,7 @@ export default function AdminApplicationSettings() {
         {sessionTimeout && (
           <div className="admin-application-preference admin-timeout-option">
             <span className="admin-application-preference-icon">
-              <Icon name="clock" size={18} color="#0B6E99" />
+              <Icon name="clock" size={20} />
             </span>
 
             <span className="admin-application-preference-copy">

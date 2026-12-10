@@ -1,0 +1,82 @@
+.screen.navigate-screen.rider-navigation-screen > .rider-navigation-page-header {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: min(100%, 1120px);
+  min-height: 92px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  margin: 0 auto 16px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+  box-shadow: 0 8px 20px rgba(11, 110, 153, 0.15);
+}
+
+.screen.navigate-screen.rider-navigation-screen .rider-navigation-page-header .back-btn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+.screen.navigate-screen.rider-navigation-screen .rider-navigation-page-header .back-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.screen.navigate-screen.rider-navigation-screen .rider-navigation-page-header .navigate-title {
+  position: static;
+  flex: 1;
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.screen.navigate-screen.rider-navigation-screen .navigation-map {
+  width: min(100%, 1120px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+body.dark-mode .screen.navigate-screen.rider-navigation-screen > .rider-navigation-page-header {
+  background: linear-gradient(135deg, #075779 0%, #06445F 100%);
+}
+
+@media (max-width: 899px) {
+  .screen.navigate-screen.rider-navigation-screen > .rider-navigation-page-header {
+    width: auto;
+    min-height: 80px;
+    margin: 0 12px 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .screen.navigate-screen.rider-navigation-screen .rider-navigation-page-header .navigate-title {
+    font-size: 22px;
+  }
+
+  .screen.navigate-screen.rider-navigation-screen .navigation-map {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.navigate-screen.rider-navigation-screen > .rider-navigation-page-header {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .screen.navigate-screen.rider-navigation-screen .rider-navigation-page-header .navigate-title {
+    font-size: 20px;
+  }
+}

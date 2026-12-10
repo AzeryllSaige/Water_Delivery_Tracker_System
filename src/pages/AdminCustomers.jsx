@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import { useAdminCustomers } from '../context/AdminCustomersContext.jsx'
+import './AdminCustomers.css'
 
 export default function AdminCustomers() {
   const navigate = useNavigate()

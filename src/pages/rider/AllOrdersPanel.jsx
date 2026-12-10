@@ -2,6 +2,7 @@
 import * as api from '../../services/api.js'
 import { useEffect, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
+import RiderDeliveryStatusNotice from '../../components/RiderDeliveryStatusNotice.jsx'
 
 export default function AllOrdersPanel({ onSelectOrder }) {
   const [orders, setOrders] = useState([])
@@ -126,35 +127,18 @@ export default function AllOrdersPanel({ onSelectOrder }) {
             </button>
 
             {isDelivered && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  marginTop: '8px',
-                  borderRadius: '8px',
-                  background: '#eff6ff',
-                  color: '#1d4ed8',
-                  fontSize: '12px',
-                }}
-              >
-                <strong>Awaiting Customer Confirmation</strong>
-                <p style={{ margin: '4px 0 0' }}>
-                  The customer still needs to confirm receipt.
-                </p>
-              </div>
+              <RiderDeliveryStatusNotice
+                title="Delivery Awaiting Customer Confirmation"
+                message="The customer still needs to confirm receipt."
+              />
             )}
 
             {isCompleted && (
-              <p
-                style={{
-                  marginTop: '8px',
-                  color: '#059669',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                }}
-              >
-                <Icon name="check-circle" size={13} inline />
-                {' '}Customer confirmed receipt
-              </p>
+              <RiderDeliveryStatusNotice
+                title="Customer Confirmed Delivery"
+                message="The customer confirmed receipt."
+                complete
+              />
             )}
 
             {!isCancelled && (

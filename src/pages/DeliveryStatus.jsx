@@ -829,7 +829,7 @@ export default function DeliveryStatus() {
                         cursor: 'pointer',
                       }}
                     >
-                      <Icon name="message-circle" size={18} />
+                      <Icon name="message" size={18} />
                       Message Rider
                     </button>
                   )}

@@ -223,6 +223,27 @@ export default function NewOrder() {
   const gcashMobileNumber =
     gcashSettings?.gCashMobileNumber || ''
 
+  // GCash is available unless the backend explicitly disables it.
+  const gcashEnabled =
+    !loadingGcashSettings &&
+    !gcashSettingsError &&
+    !!gcashSettings &&
+    (
+      gcashSettings.gCashEnabled ??
+      gcashSettings.GCashEnabled ??
+      true
+    ) !== false
+
+  // If GCash becomes unavailable, return the selection to Cash.
+  useEffect(() => {
+    if (!gcashEnabled && paymentMethod === 'GCash') {
+      setPaymentMethod('Cash')
+      setReferenceError('')
+      setCopyStatus('')
+      setError('')
+    }
+  }, [gcashEnabled, paymentMethod])
+
   // COPY GCASH NUMBER
   const handleCopyNumber = async () => {
     try {
@@ -264,6 +285,12 @@ export default function NewOrder() {
     }
 
     if (paymentMethod === 'GCash') {
+      if (!gcashEnabled) {
+        setError('GCash payments are currently unavailable. Please select Cash.')
+        setPaymentMethod('Cash')
+        return
+      }
+
       if (loadingGcashSettings) {
         setError('Please wait while GCash settings are loading.')
         return
@@ -399,11 +426,15 @@ export default function NewOrder() {
 
         {/* PAGE HEADER */}
         <header className="new-order-heading">
-          <h1 className="new-order-title">New order</h1>
-
-          <p className="new-order-subtitle">
-            Choose how many gallons you need.
-          </p>
+          <span className="new-order-heading-icon" aria-hidden="true">
+            <Icon name="cart" size={23} color="#FFFFFF" />
+          </span>
+          <div className="new-order-heading-copy">
+            <h1 className="new-order-title">New Order</h1>
+            <p className="new-order-subtitle">
+              Choose how many gallons you need.
+            </p>
+          </div>
         </header>
 
         <div className="new-order-layout">
@@ -600,6 +631,8 @@ export default function NewOrder() {
                   { label: 'GCash', value: 'GCash' },
                 ].map((method) => {
                   const isSelected = paymentMethod === method.value
+                  const isGcashUnavailable =
+                    method.value === 'GCash' && !gcashEnabled
 
                   return (
                     <div
@@ -614,15 +647,22 @@ export default function NewOrder() {
                         type="button"
                         className={`payment-option ${
                           isSelected ? 'active' : ''
+                        } ${
+                          isGcashUnavailable
+                            ? 'payment-option-disabled'
+                            : ''
                         }`}
                         onClick={() => {
+                          if (isGcashUnavailable) return
+
                           setPaymentMethod(method.value)
                           setReferenceError('')
                           setCopyStatus('')
                           setError('')
                         }}
                         aria-pressed={isSelected}
-                        disabled={submitting}
+                        aria-disabled={isGcashUnavailable}
+                        disabled={submitting || isGcashUnavailable}
                       >
                         <span className="payment-left">
                           <Icon
@@ -632,17 +672,25 @@ export default function NewOrder() {
                                 : 'truck'
                             }
                             size={20}
-                            color="#0B6E99"
+                            color={
+                              isGcashUnavailable
+                                ? '#9CA3AF'
+                                : '#0B6E99'
+                            }
                           />
 
                           <span>
                             <span className="pay-title">
-                              {method.label}
+                              {isGcashUnavailable
+                                ? 'GCash (Unavailable)'
+                                : method.label}
                             </span>
 
                             <span className="pay-sub">
                               {method.value === 'GCash'
-                                ? 'Pay online via your GCash wallet'
+                                ? isGcashUnavailable
+                                  ? 'Currently unavailable'
+                                  : 'Pay online via your GCash wallet'
                                 : 'Pay when your water arrives'}
                             </span>
                           </span>

@@ -1,9 +1,14 @@
-import { NavLink, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
-import { getProfilePictureUrl } from '../services/api.js'
+import {
+  getChatConversations,
+  getNotifications,
+  getProfilePictureUrl,
+} from '../services/api.js'
+import { getUnreadConversationCount } from '../utils/chat.js'
 
 function readStoredSidebarProfilePhoto(user) {
   if (!user) return ''
@@ -35,14 +40,81 @@ function readStoredSidebarProfilePhoto(user) {
 
 export default function BottomNav() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, logout } = useAuth()
   const [failedPhoto, setFailedPhoto] = useState('')
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    async function refreshUnreadCounts() {
+      const notificationRequest = getNotifications()
+      const messageRequest =
+        user?.role === 'admin'
+          ? Promise.resolve([])
+          : getChatConversations()
+      const [notificationResult, messageResult] = await Promise.allSettled([
+        notificationRequest,
+        messageRequest,
+      ])
+
+      if (!active) return
+
+      if (notificationResult.status === 'fulfilled') {
+        const notifications = Array.isArray(notificationResult.value)
+          ? notificationResult.value
+          : []
+        setUnreadNotificationCount(
+          notifications.filter(
+            (notification) =>
+              !(notification.isRead ?? notification.IsRead ?? false)
+          ).length
+        )
+      } else {
+        console.error(
+          'Unable to load the navigation notification count.',
+          notificationResult.reason
+        )
+      }
+
+      if (messageResult.status === 'fulfilled') {
+        const conversations = Array.isArray(messageResult.value)
+          ? messageResult.value
+          : []
+        setUnreadMessageCount(getUnreadConversationCount(conversations))
+      } else {
+        console.error(
+          'Unable to load the navigation message count.',
+          messageResult.reason
+        )
+      }
+    }
+
+    if (!user?.role) {
+      setUnreadMessageCount(0)
+      setUnreadNotificationCount(0)
+      return () => {
+        active = false
+      }
+    }
+
+    refreshUnreadCounts()
+    const intervalId = window.setInterval(refreshUnreadCounts, 15000)
+
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [location.pathname, user?.id, user?.role])
+
   const handleLogout = async () => {
     try {
       await logout()
-      navigate('/login')
+      navigate('/login', { replace: true })
     } catch (error) {
       setLogoutError(error.message || 'Unable to log out. Please try again.')
     }
@@ -50,24 +122,50 @@ export default function BottomNav() {
 
   const customerItems = [
     { to: '/home', icon: 'home', label: 'Home' },
-    { to: '/orders/new', icon: 'cart', label: 'Orders' },
-    { to: '/messages', icon: 'message-circle', label: 'Messages' },
-    { to: '/notifications', icon: 'bell', label: 'Notifications' },
+    { to: '/orders/new', icon: 'cart', label: 'New Order' },
+    {
+      to: '/messages',
+      icon: 'message',
+      label: 'Messages',
+      badgeKey: 'messages',
+    },
+    {
+      to: '/notifications',
+      icon: 'bell',
+      label: 'Notifications',
+      badgeKey: 'notifications',
+    },
     { to: '/profile', icon: 'user', label: 'Profile' },
   ]
 
   const riderItems = [
     { to: '/rider', icon: 'home', label: 'Home' },
     { to: '/rider/orders', icon: 'cart', label: 'Orders' },
-    { to: '/rider/messages', icon: 'message-circle', label: 'Messages' },
+    {
+      to: '/rider/messages',
+      icon: 'message',
+      label: 'Messages',
+      badgeKey: 'messages',
+    },
+    {
+      to: '/rider/notifications',
+      icon: 'bell',
+      label: 'Notifications',
+      badgeKey: 'notifications',
+    },
     { to: '/rider/profile', icon: 'user', label: 'Profile' },
-    { to: '/rider/settings', icon: 'settings', label: 'Settings' },
   ]
 
   const adminItems = [
     { to: '/admin', icon: 'home', label: 'Home' },
     { to: '/admin/orders', icon: 'cart', label: 'Orders' },
     { to: '/admin/customers', icon: 'user', label: 'Customers' },
+    {
+      to: '/admin/notifications',
+      icon: 'bell',
+      label: 'Notifications',
+      badgeKey: 'notifications',
+    },
     { to: '/admin/settings', icon: 'settings', label: 'Settings' },
   ]
 
@@ -115,23 +213,48 @@ export default function BottomNav() {
         <span>AquaTrack</span>
       </div>
 
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={
-            item.to === '/home' ||
-            item.to === '/rider' ||
-            item.to === '/admin'
-          }
-          className={({ isActive }) =>
-            `nav-item${isActive ? ' active' : ''}`
-          }
-        >
-          <Icon name={item.icon} size={24} />
-          <span>{item.label}</span>
-        </NavLink>
-      ))}
+      {items.map((item) => {
+        const badgeCount =
+          item.badgeKey === 'messages'
+            ? unreadMessageCount
+            : item.badgeKey === 'notifications'
+              ? unreadNotificationCount
+              : 0
+        const accessibleCountLabel =
+          item.badgeKey === 'messages'
+            ? `${badgeCount} unread conversations`
+            : `${badgeCount} unread notifications`
+
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={
+              item.to === '/home' ||
+              item.to === '/rider' ||
+              item.to === '/admin'
+            }
+            aria-label={
+              badgeCount > 0
+                ? `${item.label}, ${accessibleCountLabel}`
+                : undefined
+            }
+            className={({ isActive }) =>
+              `nav-item${isActive ? ' active' : ''}`
+            }
+          >
+            <span className="nav-item-icon">
+              <Icon name={item.icon} size={24} />
+              {badgeCount > 0 && (
+                <span className="nav-count-badge" aria-hidden="true">
+                  {badgeCount > 99 ? '99+' : badgeCount}
+                </span>
+              )}
+            </span>
+            <span>{item.label}</span>
+          </NavLink>
+        )
+      })}
       <div className="sidebar-account-group">
         <div className="sidebar-account">
           <span className="sidebar-account-initial" aria-hidden="true">

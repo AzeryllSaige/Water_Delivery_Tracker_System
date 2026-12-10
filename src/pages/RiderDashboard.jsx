@@ -7,6 +7,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/api.js'
 import mapPreview from '../assets/rider-map/map-preview.png'
+import './RiderDashboard.css'
 
 export default function RiderDashboard() {
   const navigate = useNavigate()
@@ -21,12 +22,6 @@ export default function RiderDashboard() {
 
   const riderName = user?.fullName || user?.name || 'Rider'
   const firstName = riderName.trim().split(/\s+/)[0] || 'Rider'
-
-  const riderPhoto =
-    user?.profilePhoto ||
-    user?.profilePicturePath ||
-    user?.avatar ||
-    user?.photoUrl
 
   const isActiveRider = user?.isActive ?? true
 
@@ -127,23 +122,6 @@ export default function RiderDashboard() {
       <header className="rider-header">
         <div className="rider-profile-summary">
           <div className="rider-info">
-            <div className="avatar-frame">
-              {riderPhoto ? (
-                <img
-                  src={riderPhoto}
-                  alt={riderName}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    borderRadius: 'inherit',
-                    objectFit: 'cover',
-                  }}
-                />
-              ) : (
-                <Icon name="user" size={22} color="#fff" />
-              )}
-            </div>
-
             <div className="identity-block">
               <h1 className="rider-title">Rider Dashboard</h1>
               <p className="rider-greeting">
@@ -171,14 +149,6 @@ export default function RiderDashboard() {
               </div>
             </div>
           </div>
-
-          <Link
-            to="/rider/notifications"
-            className="notification-bell"
-            aria-label="Notifications"
-          >
-            <Icon name="bell" size={20} color="#fff" />
-          </Link>
         </div>
       </header>
 
@@ -346,6 +316,9 @@ export default function RiderDashboard() {
                     background: '#eff6ff',
                   }}
                 >
+                  <span className="rider-delivery-status-icon" aria-hidden="true">
+                    <Icon name="clock" size={20} />
+                  </span>
                   <div className="next-left">
                     <span className="next-order">
                       #{order.id} · {order.customer}

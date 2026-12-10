@@ -58,6 +58,7 @@ function OrderTimeline({ status, dateLabel, isPickup }) {
     'Out for Delivery': 2,
     'Picked Up': 3,
     Delivered: 3,
+    Completed: 4,
   }
 
   const currentIndex = statusIndex[status] ?? -1
@@ -704,6 +705,7 @@ export default function AdminOrderDetails() {
   const isFinalized = [
     'Picked Up',
     'Delivered',
+    'Completed',
     'Cancelled',
   ].includes(order.status)
 
@@ -835,7 +837,7 @@ export default function AdminOrderDetails() {
           onClick={() => navigate(returnTo)}
           aria-label="Back to dashboard"
         >
-          <Icon name="arrow-left" size={19} color="#0B6E99" />
+          <Icon name="arrow-left" size={19} color="#FFFFFF" />
         </button>
 
         <div className="admin-detail-title">
