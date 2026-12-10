@@ -776,11 +776,13 @@ export default function DeliveryStatus() {
                         📍 Delivery Location
                       </h4>
 
-                      <DeliveryMap
-                        address={address}
-                        latitude={order.latitude ?? order.Latitude}
-                        longitude={order.longitude ?? order.Longitude}
-                      />
+                     <DeliveryMap
+  address={address}
+  latitude={order.latitude ?? order.Latitude}
+  longitude={order.longitude ?? order.Longitude}
+  orderId={orderId}
+  status={status}
+/>
                     </div>
                   )}
 

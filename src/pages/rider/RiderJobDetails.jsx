@@ -1,5 +1,5 @@
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -18,6 +18,14 @@ export default function RiderJobDetails() {
   const [actionError, setActionError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
 
+  // Live GPS tracking state
+  const [riderLocation, setRiderLocation] = useState(null)
+  const [gpsActive, setGpsActive] = useState(false)
+  const [gpsError, setGpsError] = useState('')
+
+  const lastSentAtRef = useRef(0)
+  const sendingLocationRef = useRef(false)
+
   const loadJob = useCallback(async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true)
@@ -34,8 +42,107 @@ export default function RiderJobDetails() {
 
   useEffect(() => {
     loadJob()
-
   }, [loadJob])
+
+  // =====================================
+  // RIDER LIVE GPS TRACKING
+  // =====================================
+
+  useEffect(() => {
+    if (!job || job.status !== 'out_for_delivery') {
+      setGpsActive(false)
+      setGpsError('')
+      return undefined
+    }
+
+    if (!navigator.geolocation) {
+      setGpsActive(false)
+      setGpsError('GPS is not supported by this browser.')
+      return undefined
+    }
+
+    let active = true
+    lastSentAtRef.current = 0
+    sendingLocationRef.current = false
+
+    setGpsActive(true)
+    setGpsError('Waiting for GPS signal...')
+
+    const watchId = navigator.geolocation.watchPosition(
+      async (position) => {
+        if (!active) return
+
+        const location = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy ?? null,
+          heading: position.coords.heading ?? null,
+          speed: position.coords.speed ?? null,
+        }
+
+        // Show the rider's current position on their map.
+        setRiderLocation(location)
+        setGpsError('')
+
+        // Send location to the backend at most once every 5 seconds.
+        const now = Date.now()
+
+        if (
+          now - lastSentAtRef.current < 5000 ||
+          sendingLocationRef.current
+        ) {
+          return
+        }
+
+        lastSentAtRef.current = now
+        sendingLocationRef.current = true
+
+        try {
+          await api.updateRiderLocation(job.id, location)
+
+          if (active) {
+            setGpsError('')
+          }
+        } catch (err) {
+          if (active) {
+            setGpsError(
+              err.message || 'Unable to send your GPS location to the server.'
+            )
+          }
+        } finally {
+          sendingLocationRef.current = false
+        }
+      },
+      (gpsErr) => {
+        if (!active) return
+
+        setGpsActive(false)
+
+        if (gpsErr.code === 1) {
+          setGpsError(
+            'Location permission denied. Please allow location access in your browser.'
+          )
+        } else if (gpsErr.code === 2) {
+          setGpsError('Your current location is unavailable. Check your GPS.')
+        } else if (gpsErr.code === 3) {
+          setGpsError('GPS request timed out. Waiting for another GPS update...')
+        } else {
+          setGpsError('Unable to access your current location.')
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 15000,
+      }
+    )
+
+    return () => {
+      active = false
+      navigator.geolocation.clearWatch(watchId)
+      setGpsActive(false)
+    }
+  }, [job?.id, job?.status])
 
   const handleNavigate = () => {
     navigate(`/rider/navigate/${job.id}`)
@@ -241,11 +348,37 @@ export default function RiderJobDetails() {
           </div>
         </div>
 
+        {/* GPS Tracking Status */}
+        {isOutForDelivery && (
+          <div
+            role="status"
+            style={{
+              padding: '12px 14px',
+              marginBottom: '12px',
+              borderRadius: '10px',
+              background: gpsError ? '#fff7ed' : '#eff6ff',
+              color: gpsError ? '#c2410c' : '#1d4ed8',
+              fontSize: '13px',
+              lineHeight: 1.5,
+            }}
+          >
+            <strong>
+              {gpsActive ? 'Live GPS tracking active' : 'GPS tracking'}
+            </strong>
+            <br />
+            {gpsError || 'Your location is being shared with the customer.'}
+          </div>
+        )}
+
         {/* Delivery Map */}
         <DeliveryMap
           address={job.location}
           latitude={job.latitude}
           longitude={job.longitude}
+          orderId={job.id}
+          status={job.status}
+          riderLocation={riderLocation}
+          isRider
         />
 
         <MapDirections

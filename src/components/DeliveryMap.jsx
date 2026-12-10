@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import {
   MapContainer,
   TileLayer,
@@ -9,256 +10,308 @@ import {
 } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import * as api from '../services/api.js'
 
 // =====================================
 // STATION LOCATION
 // =====================================
 
 const STATION = [9.890858593965895, 123.6066302370702]
-
 const STATION_NAME = 'Marcquel Water Refilling Station'
-
-const STATION_ADDRESS =
-  '259 Humabad St, Langtad, Argao, Cebu'
+const STATION_ADDRESS = '259 Humabad St, Langtad, Argao, Cebu'
 
 // =====================================
-// CUSTOM MARKERS
+// MAP MARKER ICONS
 // =====================================
 
-const stationIcon = L.divIcon({
-  className: 'custom-marker',
-  html: '<div style="font-size:30px">🏪</div>',
-  iconSize: [36, 36],
-  iconAnchor: [18, 36],
-})
+const createIcon = (emoji, className) =>
+  L.divIcon({
+    className: `aquatrack-map-marker ${className}`,
+    html: `<div style="
+      width:40px;
+      height:40px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:white;
+      border:2px solid #1687e8;
+      border-radius:50%;
+      box-shadow:0 2px 8px rgba(0,0,0,.25);
+      font-size:22px;
+    ">${emoji}</div>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    popupAnchor: [0, -20],
+  })
 
-const customerIcon = L.divIcon({
-  className: 'custom-marker',
-  html: '<div style="font-size:30px">📍</div>',
-  iconSize: [36, 36],
-  iconAnchor: [18, 36],
-})
+const stationIcon = createIcon('🏪', 'station-marker')
+const customerIcon = createIcon('📍', 'customer-marker')
+const riderIcon = createIcon('🛵', 'rider-marker')
 
 // =====================================
-// MAP ZOOM
+// HELPERS
 // =====================================
 
-function FitBounds({ locations }) {
+const getCoordinates = (location) => {
+  if (!location) return null
+
+  const latitude = Number(
+    location.latitude ??
+    location.Latitude ??
+    location.lat
+  )
+
+  const longitude = Number(
+    location.longitude ??
+    location.Longitude ??
+    location.lng ??
+    location.lon
+  )
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null
+  }
+
+  return [latitude, longitude]
+}
+
+const normalizeStatus = (status) =>
+  String(status ?? '').toLowerCase().replaceAll('_', ' ').trim()
+
+// =====================================
+// MAP MOVEMENT
+// =====================================
+
+function PanToRider({ position }) {
   const map = useMap()
 
   useEffect(() => {
-    if (!locations || locations.length === 0) return
-
-    const bounds = L.latLngBounds(locations)
-
-    map.fitBounds(bounds, {
-      padding: [40, 40],
-      maxZoom: 15,
-    })
-  }, [locations, map])
+    if (position) {
+      map.panTo(position, { animate: true, duration: 0.8 })
+    }
+  }, [position, map])
 
   return null
 }
 
 // =====================================
-// DISTANCE CALCULATION
-// =====================================
-
-function calculateDistance(start, end) {
-  const earthRadius = 6371
-
-  const lat1 = (start[0] * Math.PI) / 180
-  const lat2 = (end[0] * Math.PI) / 180
-
-  const latDifference =
-    ((end[0] - start[0]) * Math.PI) / 180
-
-  const lonDifference =
-    ((end[1] - start[1]) * Math.PI) / 180
-
-  const a =
-    Math.sin(latDifference / 2) ** 2 +
-    Math.cos(lat1) *
-      Math.cos(lat2) *
-      Math.sin(lonDifference / 2) ** 2
-
-  const c =
-    2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-
-  return earthRadius * c
-}
-
-// =====================================
-// ROAD ROUTE
-// =====================================
-
-async function getRoadRoute(customer) {
-  const url =
-    `https://router.project-osrm.org/route/v1/driving/` +
-    `${STATION[1]},${STATION[0]};${customer[1]},${customer[0]}` +
-    `?overview=full&geometries=geojson`
-
-  const response = await fetch(url)
-
-  if (!response.ok) {
-    throw new Error('Route service unavailable')
-  }
-
-  const data = await response.json()
-
-  if (!data.routes || data.routes.length === 0) {
-    throw new Error('No road route found')
-  }
-
-  const road = data.routes[0]
-
-  return {
-    points: road.geometry.coordinates.map(([lng, lat]) => [
-      lat,
-      lng,
-    ]),
-    distance: road.distance / 1000,
-    duration: road.duration / 60,
-  }
-}
-
-// =====================================
-// MAIN COMPONENT
+// DELIVERY MAP
 // =====================================
 
 export default function DeliveryMap({
   address,
   latitude,
   longitude,
+  orderId,
+  status,
+  riderLocation: riderLocationProp,
+  isRider = false,
 }) {
-  // Validate customer's saved coordinates
-  const hasCoordinates =
-    latitude !== null &&
-    latitude !== undefined &&
-    longitude !== null &&
-    longitude !== undefined &&
-    Number.isFinite(Number(latitude)) &&
-    Number.isFinite(Number(longitude)) &&
-    Number(latitude) >= -90 &&
-    Number(latitude) <= 90 &&
-    Number(longitude) >= -180 &&
-    Number(longitude) <= 180
-
-  // Convert saved coordinates to Leaflet format
-  const CUSTOMER = hasCoordinates
-    ? [Number(latitude), Number(longitude)]
-    : null
-
-  const [roadRoute, setRoadRoute] = useState(null)
+  const [riderLocation, setRiderLocation] = useState(null)
+  const [route, setRoute] = useState([])
+  const [routeInfo, setRouteInfo] = useState(null)
   const [routeLoading, setRouteLoading] = useState(false)
 
+  const normalizedStatus = normalizeStatus(status)
+  const isOutForDelivery = normalizedStatus === 'out for delivery'
+
+  const customerPosition = useMemo(() => {
+    return getCoordinates({ latitude, longitude })
+  }, [latitude, longitude])
+
+  const currentRiderLocation = useMemo(() => {
+    if (isRider) {
+      return getCoordinates(riderLocationProp)
+    }
+
+    return getCoordinates(riderLocation)
+  }, [isRider, riderLocationProp, riderLocation])
+
   // =====================================
-  // DISTANCE
+  // CUSTOMER: LOAD AND SUBSCRIBE TO RIDER
   // =====================================
 
-  const straightDistance = CUSTOMER
-    ? calculateDistance(STATION, CUSTOMER)
-    : null
+  useEffect(() => {
+    if (isRider || !orderId) return undefined
+
+    let active = true
+    let connection = null
+
+    const loadTracking = async () => {
+      if (
+        normalizedStatus !== 'out for delivery' &&
+        normalizedStatus !== 'delivered' &&
+        normalizedStatus !== 'completed'
+      ) {
+        setRiderLocation(null)
+        return
+      }
+
+      try {
+        const result = await api.getRiderLocation(orderId)
+
+        if (active) {
+          setRiderLocation(result?.data ?? result)
+        }
+      } catch {
+        // No location has been recorded yet. This is expected initially.
+      }
+
+      if (!active || !isOutForDelivery) return
+
+      try {
+        connection = await api.createRiderTrackingConnection(
+          orderId,
+          (location) => {
+            if (active) setRiderLocation(location)
+          }
+        )
+      } catch (error) {
+        console.warn('Unable to connect to live rider tracking:', error)
+      }
+    }
+
+    loadTracking()
+
+    return () => {
+      active = false
+
+      if (connection) {
+        connection.stop().catch(() => {})
+      }
+    }
+  }, [orderId, normalizedStatus, isOutForDelivery, isRider])
 
   // =====================================
   // LOAD ROAD ROUTE
   // =====================================
 
   useEffect(() => {
-    let cancelled = false
+    if (!customerPosition) {
+      setRoute([])
+      setRouteInfo(null)
+      return undefined
+    }
 
-    async function loadRoute() {
-      if (!CUSTOMER) {
-        setRoadRoute(null)
-        setRouteLoading(false)
-        return
-      }
+    let active = true
 
+    const loadRoute = async () => {
       setRouteLoading(true)
-      setRoadRoute(null)
 
       try {
-        const result = await getRoadRoute(CUSTOMER)
+        const start = `${STATION[1]},${STATION[0]}`
+        const end = `${customerPosition[1]},${customerPosition[0]}`
 
-        if (!cancelled) {
-          setRoadRoute(result)
+        const response = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${start};${end}?overview=full&geometries=geojson`
+        )
+
+        if (!response.ok) {
+          throw new Error('Unable to load delivery route.')
+        }
+
+        const data = await response.json()
+        const selectedRoute = data.routes?.[0]
+
+        if (!selectedRoute) {
+          throw new Error('No route found.')
+        }
+
+        if (active) {
+          setRoute(
+            selectedRoute.geometry.coordinates.map(([lng, lat]) => [
+              lat,
+              lng,
+            ])
+          )
+
+          setRouteInfo({
+            distance: (selectedRoute.distance / 1000).toFixed(1),
+            duration: Math.ceil(selectedRoute.duration / 60),
+          })
         }
       } catch (error) {
-        console.error('Failed to load road route:', error)
+        console.warn('Delivery route error:', error)
 
-        if (!cancelled) {
-          setRoadRoute(null)
+        if (active) {
+          setRoute([])
+          setRouteInfo(null)
         }
       } finally {
-        if (!cancelled) {
-          setRouteLoading(false)
-        }
+        if (active) setRouteLoading(false)
       }
     }
 
     loadRoute()
 
     return () => {
-      cancelled = true
+      active = false
     }
-  }, [latitude, longitude])
+  }, [customerPosition])
 
-  // =====================================
-  // NO CUSTOMER COORDINATES
-  // =====================================
+  const mapCenter =
+    currentRiderLocation ||
+    customerPosition ||
+    STATION
 
-  if (!CUSTOMER) {
-    return (
-      <div
-        style={{
-          marginTop: 15,
-          padding: 16,
-          background: '#fffbeb',
-          border: '1px solid #fde68a',
-          borderRadius: 12,
-          color: '#92400e',
-          fontSize: 14,
-        }}
-      >
-        📍 No saved delivery pin is available for this order.
-
-        <p style={{ marginBottom: 0 }}>
-          This order may have been created before the location
-          pin feature was added.
-        </p>
-      </div>
-    )
-  }
-
-  // =====================================
-  // MAP
-  // =====================================
+  const trackingMessage = (() => {
+    if (isRider) return 'Your current GPS location'
+    if (currentRiderLocation && isOutForDelivery) return 'Live rider location'
+    if (currentRiderLocation) return 'Last known rider location'
+    if (isOutForDelivery) return 'Waiting for rider GPS location...'
+    if (normalizedStatus === 'delivered' || normalizedStatus === 'completed') {
+      return 'Rider location is unavailable.'
+    }
+    return 'Rider tracking will appear when the order is out for delivery.'
+  })()
 
   return (
-    <div
-      style={{
-        marginTop: 15,
-        border: '1px solid #e5e7eb',
-        borderRadius: 14,
-        overflow: 'hidden',
-        background: '#ffffff',
-      }}
-    >
-      <div style={{ height: 350, width: '100%' }}>
+    <div className="delivery-map-container">
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 10,
+          marginBottom: 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <strong>Delivery Location</strong>
+
+        {routeInfo && (
+          <span style={{ fontSize: 12, color: '#64748b' }}>
+            {routeInfo.distance} km · {routeInfo.duration} min from station
+          </span>
+        )}
+      </div>
+
+      <div
+        style={{
+          height: 300,
+          width: '100%',
+          overflow: 'hidden',
+          borderRadius: 12,
+          position: 'relative',
+        }}
+      >
         <MapContainer
-          center={CUSTOMER}
-          zoom={13}
-          style={{
-            height: '100%',
-            width: '100%',
-          }}
+          center={mapCenter}
+          zoom={14}
+          scrollWheelZoom
+          style={{ height: '100%', width: '100%' }}
         >
           <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution="&copy; OpenStreetMap contributors"
           />
-
-          {/* STATION */}
 
           <Marker position={STATION} icon={stationIcon}>
             <Popup>
@@ -268,144 +321,73 @@ export default function DeliveryMap({
             </Popup>
           </Marker>
 
-          {/* ACTUAL CUSTOMER LOCATION FROM DATABASE */}
+          {customerPosition && (
+            <Marker position={customerPosition} icon={customerIcon}>
+              <Popup>
+                <strong>Customer Destination</strong>
+                <br />
+                {address || 'Delivery address'}
+              </Popup>
+            </Marker>
+          )}
 
-          <Marker position={CUSTOMER} icon={customerIcon}>
-            <Popup>
-              <strong>Customer Delivery Location</strong>
-              <br />
-              {address || 'Pinned customer location'}
-              <br />
-              <br />
-              <strong>Latitude:</strong> {CUSTOMER[0]}
-              <br />
-              <strong>Longitude:</strong> {CUSTOMER[1]}
-            </Popup>
-          </Marker>
-
-          {/* ROAD ROUTE */}
-
-          {roadRoute && (
+          {route.length > 0 && (
             <Polyline
-              positions={roadRoute.points}
+              positions={route}
               pathOptions={{
-                color: '#2563eb',
+                color: '#1687e8',
                 weight: 5,
-                opacity: 0.85,
+                opacity: 0.8,
               }}
             />
           )}
 
-          {/* FALLBACK STRAIGHT LINE */}
+          {currentRiderLocation && (
+            <>
+              <Marker
+                position={currentRiderLocation}
+                icon={riderIcon}
+                zIndexOffset={1000}
+              >
+                <Popup>
+                  <strong>{isRider ? 'Your Location' : 'Rider Location'}</strong>
+                  <br />
+                  {riderLocation?.updatedAt || riderLocation?.UpdatedAt
+                    ? `Updated: ${new Date(
+                        riderLocation.updatedAt ?? riderLocation.UpdatedAt
+                      ).toLocaleTimeString()}`
+                    : 'Latest available GPS position'}
+                </Popup>
+              </Marker>
 
-          {!roadRoute && (
-            <Polyline
-              positions={[STATION, CUSTOMER]}
-              pathOptions={{
-                color: '#f59e0b',
-                weight: 4,
-                dashArray: '10, 10',
-              }}
-            />
+              <PanToRider position={currentRiderLocation} />
+            </>
           )}
-
-          {/* AUTO ZOOM TO BOTH LOCATIONS */}
-
-          <FitBounds locations={[STATION, CUSTOMER]} />
         </MapContainer>
       </div>
 
-      {/* =====================================
-          ROUTE INFORMATION
-      ===================================== */}
-
-      <div style={{ padding: 15 }}>
-        <h4 style={{ marginTop: 0 }}>
-          🗺️ Delivery Route
-        </h4>
-
-        <p style={{ fontSize: 13 }}>
-          🏪 <strong>From:</strong> {STATION_NAME}
-        </p>
-
-        <p style={{ fontSize: 13 }}>
-          📍 <strong>To:</strong> {address || 'Customer pinned location'}
-        </p>
-
-        <div
-          style={{
-            padding: 12,
-            background: '#eff6ff',
-            borderRadius: 10,
-            marginTop: 10,
-          }}
-        >
-          <div style={{ fontSize: 13 }}>
-            <strong>Approximate straight-line distance:</strong>
-          </div>
-
-          <div style={{ fontSize: 18, fontWeight: 'bold' }}>
-            {straightDistance.toFixed(2)} km
-          </div>
-        </div>
-
-        {/* ROAD DISTANCE */}
-
-        {roadRoute && (
-          <div
-            style={{
-              padding: 12,
-              background: '#f0fdf4',
-              borderRadius: 10,
-              marginTop: 10,
-            }}
-          >
-            <div>
-              <strong>Road distance:</strong>{' '}
-              {roadRoute.distance.toFixed(2)} km
-            </div>
-
-            <div>
-              <strong>Estimated travel:</strong>{' '}
-              {20 + Math.max(0, Math.round(roadRoute.duration))} minutes
-            </div>
-          </div>
-        )}
-
-        {/* LOADING */}
-
-        {routeLoading && (
-          <p style={{ fontSize: 13, color: '#64748b' }}>
-            ⏳ Checking road route...
-          </p>
-        )}
-
-        {/* ROUTE UNAVAILABLE */}
-
-        {!routeLoading && !roadRoute && (
-          <p
-            style={{
-              fontSize: 13,
-              color: '#92400e',
-              background: '#fffbeb',
-              padding: 10,
-              borderRadius: 8,
-            }}
-          >
-            ⚠️ Road route unavailable. The map still displays
-            both locations. The dashed line is a straight line,
-            not a road.
-          </p>
-        )}
-
-        {/* TRACKING NOTICE */}
-
-        <small style={{ color: '#64748b' }}>
-          This map shows the customer's saved delivery location
-          and estimated route. Live rider GPS tracking is not
-          available yet.
-        </small>
+      <div
+        style={{
+          marginTop: 10,
+          fontSize: 13,
+          color: currentRiderLocation ? '#16803c' : '#64748b',
+        }}
+      >
+        {currentRiderLocation ? '● ' : ''}
+        {trackingMessage}
       </div>
+
+      {routeLoading && (
+        <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+          Loading road route...
+        </div>
+      )}
+
+      {!customerPosition && (
+        <div style={{ fontSize: 12, color: '#dc2626', marginTop: 6 }}>
+          Customer delivery coordinates are not available for this order.
+        </div>
+      )}
     </div>
   )
 }

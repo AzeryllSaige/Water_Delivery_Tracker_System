@@ -1393,3 +1393,95 @@ export async function getChatConversations() {
     method: 'GET',
   })
 }
+
+
+// ===============================
+// RIDER LIVE GPS TRACKING
+// ===============================
+
+export async function updateRiderLocation(orderId, location) {
+  if (!orderId) {
+    throw new Error('Order ID is required for GPS tracking.')
+  }
+
+  return await apiRequest(
+    `/rider-tracking/orders/${encodeURIComponent(orderId)}/location`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        latitude: location.latitude,
+        longitude: location.longitude,
+        accuracy: location.accuracy ?? null,
+        heading: location.heading ?? null,
+        speed: location.speed ?? null,
+      }),
+    }
+  )
+}
+
+export async function getRiderLocation(orderId) {
+  if (!orderId) {
+    throw new Error('Order ID is required to get the rider location.')
+  }
+
+  return await apiRequest(
+    `/rider-tracking/orders/${encodeURIComponent(orderId)}/location`,
+    { method: 'GET' }
+  )
+}
+
+export async function createRiderTrackingConnection(orderId, onLocation) {
+  if (!orderId) {
+    throw new Error('Order ID is required for live tracking.')
+  }
+
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token) {
+    throw new Error('Please log in to access live tracking.')
+  }
+
+  if (isMockToken(token) || isDemoToken(token)) {
+    throw new Error('Live GPS tracking requires a real backend account.')
+  }
+
+  const hubUrl =
+    `${API_BASE_URL.replace(/\/api\/?$/, '')}/hubs/rider-tracking`
+
+  const connection = new HubConnectionBuilder()
+    .withUrl(hubUrl, {
+      accessTokenFactory: () => {
+        const currentToken = sessionStorage.getItem(TOKEN_KEY)
+
+        if (!currentToken) {
+          throw new Error('Your login session has expired.')
+        }
+
+        return currentToken
+      },
+    })
+    .withAutomaticReconnect()
+    .configureLogging(LogLevel.Warning)
+    .build()
+
+  connection.on('ReceiveRiderLocation', (location) => {
+    if (typeof onLocation === 'function') {
+      onLocation(location)
+    }
+  })
+
+  connection.onreconnected(async () => {
+    await connection.invoke('JoinOrder', Number(orderId))
+  })
+
+  await connection.start()
+
+  try {
+    await connection.invoke('JoinOrder', Number(orderId))
+  } catch (error) {
+    await connection.stop()
+    throw error
+  }
+
+  return connection
+}
