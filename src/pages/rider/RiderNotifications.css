@@ -1,0 +1,186 @@
+.screen.with-nav.rider-notifications-screen > .rider-notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+  box-shadow: 0 8px 20px rgba(11, 110, 153, 0.15);
+}
+
+.rider-notifications-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.screen.with-nav.rider-notifications-screen .rider-notifications-back {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 12px;
+  background: #E8F4F9;
+  color: #0B6E99;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.screen.with-nav.rider-notifications-screen .rider-notifications-back:hover {
+  background: #D7ECF5;
+  transform: translateX(-1px);
+}
+
+.screen.with-nav.rider-notifications-screen .rider-notifications-back:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+.screen.with-nav.rider-notifications-screen .rider-notifications-header .profile-title {
+  min-width: 0;
+  color: #FFFFFF;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.screen.with-nav.rider-notifications-screen .clear-all-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #09597C;
+  font-size: 13px;
+}
+
+.screen.with-nav.rider-notifications-screen .clear-all-btn:hover {
+  background: #EAF6FB;
+}
+
+.screen.with-nav.rider-notifications-screen .notifications-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.screen.with-nav.rider-notifications-screen .notification-card {
+  width: 100%;
+}
+
+.screen.with-nav.rider-notifications-screen .notification-title {
+  color: #0F172A;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.screen.with-nav.rider-notifications-screen .notification-message {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.screen.with-nav.rider-notifications-screen .notification-time {
+  color: #64748B;
+  font-size: 12px;
+}
+
+.screen.with-nav.rider-notifications-screen .notification-card.unread .notification-title {
+  font-weight: 800;
+}
+
+body.dark-mode .screen.with-nav.rider-notifications-screen .rider-notifications-header {
+  background: linear-gradient(135deg, #075779 0%, #06445F 100%);
+}
+
+body.dark-mode .screen.with-nav.rider-notifications-screen .notification-title {
+  color: var(--ink-dark);
+}
+
+body.dark-mode .screen.with-nav.rider-notifications-screen .notification-message,
+body.dark-mode .screen.with-nav.rider-notifications-screen .notification-time {
+  color: var(--muted-dark);
+}
+
+body.dark-mode .screen.with-nav.rider-notifications-screen .clear-all-btn {
+  background: #FFFFFF;
+  color: #06445F;
+}
+
+@media (min-width: 900px) {
+  .screen.with-nav.rider-notifications-screen > .rider-notifications-header {
+    min-height: 92px;
+    margin-bottom: 16px;
+    padding: 18px 22px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .notifications-content {
+    display: block;
+  }
+
+  .screen.with-nav.rider-notifications-screen .notifications-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 899px) {
+  .screen.with-nav.rider-notifications-screen > .rider-notifications-header {
+    left: 12px;
+    right: 12px;
+    top: 44px;
+    height: 76px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .rider-notifications-heading {
+    gap: 10px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .rider-notifications-header .profile-title {
+    font-size: 20px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .clear-all-btn {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .notifications-content {
+    top: 132px;
+    left: 12px;
+    right: 12px;
+    padding: 12px 0 20px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .notification-card {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.with-nav.rider-notifications-screen > .rider-notifications-header {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .rider-notifications-heading {
+    gap: 8px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .rider-notifications-back {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .rider-notifications-header .profile-title {
+    font-size: 18px;
+  }
+
+  .screen.with-nav.rider-notifications-screen .clear-all-btn {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}

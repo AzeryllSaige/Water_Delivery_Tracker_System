@@ -32,64 +32,79 @@ export default function ApplicationSettings() {
         {/* APPEARANCE Section */}
         <div className="profile-section">
           <h2 className="profile-section-title">APPEARANCE</h2>
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <Icon name="moon" size={18} color="#0b6e99" />
-              <span className="profile-card-label">Dark mode</span>
+          <div className="profile-card application-setting-card">
+            <div className="application-setting-main">
+              <span className="application-setting-icon">
+                <Icon name="moon" size={20} color="#0b6e99" />
+              </span>
+              <span className="application-setting-copy">
+                <span className="profile-card-label">Dark mode</span>
+                <span className="toggle-description">
+                  Switch app appearance
+                </span>
+              </span>
             </div>
-            <div className="profile-card-content">
-              <label className="toggle-label">
-                <input
-                  type="checkbox"
-                  checked={darkMode}
-                  onChange={toggleDarkMode}
-                  className="toggle-switch"
-                />
-                <span className="toggle-slider"></span>
-              </label>
-              <span className="toggle-description">Switch app appearance</span>
-            </div>
+            <label className="toggle-label">
+              <input
+                type="checkbox"
+                checked={darkMode}
+                onChange={toggleDarkMode}
+                className="toggle-switch"
+                aria-label="Dark mode"
+              />
+              <span className="toggle-slider"></span>
+            </label>
           </div>
         </div>
 
         {/* NOTIFICATIONS Section */}
         <div className="profile-section">
           <h2 className="profile-section-title">NOTIFICATIONS</h2>
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <Icon name="bell" size={18} color="#0b6e99" />
-              <span className="profile-card-label">Push Notifications</span>
+          <div className="profile-card application-setting-card">
+            <div className="application-setting-main">
+              <span className="application-setting-icon">
+                <Icon name="bell" size={20} color="#0b6e99" />
+              </span>
+              <span className="application-setting-copy">
+                <span className="profile-card-label">Push Notifications</span>
+                <span className="notification-description">
+                  Order updates and promos
+                </span>
+              </span>
             </div>
-            <div className="profile-card-content">
-              <label className="toggle-label">
-                <input
-                  type="checkbox"
-                  checked={pushNotifications}
-                  onChange={() => setPushNotifications(!pushNotifications)}
-                  className="toggle-switch"
-                />
-                <span className="toggle-slider"></span>
-              </label>
-              <span className="notification-description">Order updates and promos</span>
-            </div>
+            <label className="toggle-label">
+              <input
+                type="checkbox"
+                checked={pushNotifications}
+                onChange={() => setPushNotifications(!pushNotifications)}
+                className="toggle-switch"
+                aria-label="Push Notifications"
+              />
+              <span className="toggle-slider"></span>
+            </label>
           </div>
-          <div className="profile-card">
-            <div className="profile-card-header">
-              <Icon name="envelope" size={18} color="#0b6e99" />
-              <span className="profile-card-label">Email Digests</span>
+          <div className="profile-card application-setting-card">
+            <div className="application-setting-main">
+              <span className="application-setting-icon">
+                <Icon name="envelope" size={20} color="#0b6e99" />
+              </span>
+              <span className="application-setting-copy">
+                <span className="profile-card-label">Email Digests</span>
+                <span className="notification-description">
+                  Daily summary at 8:00 PM
+                </span>
+              </span>
             </div>
-            <div className="profile-card-content">
-              <label className="toggle-label">
-                <input
-                  type="checkbox"
-                  checked={emailDigests}
-                  onChange={() => setEmailDigests(!emailDigests)}
-                  className="toggle-switch"
-                />
-                <span className="toggle-slider"></span>
-              </label>
-              <span className="notification-description">Daily summary at 8:00 PM</span>
-            </div>
+            <label className="toggle-label">
+              <input
+                type="checkbox"
+                checked={emailDigests}
+                onChange={() => setEmailDigests(!emailDigests)}
+                className="toggle-switch"
+                aria-label="Email Digests"
+              />
+              <span className="toggle-slider"></span>
+            </label>
           </div>
         </div>
       </div>

@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-import { paymentMethodOptions, useAdminStore } from '../context/AdminStoreContext.jsx'
+import {
+  paymentMethodOptions,
+  useAdminStore,
+} from '../context/AdminStoreContext.jsx'
 import {
   getPaymentSettings,
   updatePaymentSettings,
@@ -30,13 +33,27 @@ export default function AdminPaymentSettings() {
   const [savedQrPath, setSavedQrPath] = useState('')
   const [selectedQr, setSelectedQr] = useState(null)
   const [qrPreview, setQrPreview] = useState('')
+
   const [loadingGCash, setLoadingGCash] = useState(true)
   const [savingGCash, setSavingGCash] = useState(false)
+  const [savingMethods, setSavingMethods] = useState(false)
+
   const [gcashError, setGCashError] = useState('')
   const [gcashSuccess, setGCashSuccess] = useState('')
+  const [methodError, setMethodError] = useState('')
 
   const showSaved = saveFeedback?.screen === 'payment-settings'
 
+  // KEEP DRAFT SYNCHRONIZED WITH SETTINGS LOADED FROM THE BACKEND
+  useEffect(() => {
+    setDraft({
+      enabledMethods: { ...paymentSettings.enabledMethods },
+      confirmationMode: paymentSettings.confirmationMode,
+      cashOnDelivery: paymentSettings.cashOnDelivery,
+    })
+  }, [paymentSettings])
+
+  // LOAD GCASH ACCOUNT SETTINGS
   useEffect(() => {
     let isMounted = true
 
@@ -46,9 +63,19 @@ export default function AdminPaymentSettings() {
 
         if (!isMounted || !settings) return
 
-        setGCashAccountName(settings.gCashAccountName || '')
-        setGCashMobileNumber(settings.gCashMobileNumber || '')
-        setSavedQrPath(settings.qrCodeImagePath || '')
+        const data = settings.settings || settings
+
+        setGCashAccountName(
+          data.gCashAccountName ?? data.GCashAccountName ?? ''
+        )
+
+        setGCashMobileNumber(
+          data.gCashMobileNumber ?? data.GCashMobileNumber ?? ''
+        )
+
+        setSavedQrPath(
+          data.qrCodeImagePath ?? data.QrCodeImagePath ?? ''
+        )
       } catch (error) {
         if (isMounted) {
           setGCashError(error.message)
@@ -67,6 +94,7 @@ export default function AdminPaymentSettings() {
     }
   }, [])
 
+  // QR IMAGE PREVIEW
   useEffect(() => {
     if (!selectedQr) {
       setQrPreview('')
@@ -89,8 +117,21 @@ export default function AdminPaymentSettings() {
     }))
   }
 
-  const handleSavePaymentMethods = () => {
-    savePaymentSettings(draft)
+  // SAVE PAYMENT AVAILABILITY TO BACKEND
+  const handleSavePaymentMethods = async () => {
+    setMethodError('')
+    clearSaveFeedback()
+    setSavingMethods(true)
+
+    try {
+      await savePaymentSettings(draft)
+    } catch (error) {
+      setMethodError(
+        error.message || 'Failed to save payment method settings.'
+      )
+    } finally {
+      setSavingMethods(false)
+    }
   }
 
   const handleQrChange = (event) => {
@@ -115,6 +156,7 @@ export default function AdminPaymentSettings() {
     setSelectedQr(file)
   }
 
+  // SAVE GCASH ACCOUNT DETAILS AND QR CODE
   const handleSaveGCash = async (event) => {
     event.preventDefault()
 
@@ -142,21 +184,36 @@ export default function AdminPaymentSettings() {
 
       const settings = response.settings || response
 
-      setGCashAccountName(settings.gCashAccountName || gCashAccountName)
-      setGCashMobileNumber(settings.gCashMobileNumber || gCashMobileNumber)
-      setSavedQrPath(settings.qrCodeImagePath || savedQrPath)
-      setSelectedQr(null)
+      setGCashAccountName(
+        settings.gCashAccountName ||
+        settings.GCashAccountName ||
+        gCashAccountName
+      )
 
+      setGCashMobileNumber(
+        settings.gCashMobileNumber ||
+        settings.GCashMobileNumber ||
+        gCashMobileNumber
+      )
+
+      setSavedQrPath(
+        settings.qrCodeImagePath ||
+        settings.QrCodeImagePath ||
+        savedQrPath
+      )
+
+      setSelectedQr(null)
       setGCashSuccess('GCash payment settings saved successfully!')
     } catch (error) {
-      setGCashError(error.message || 'Failed to save GCash settings.')
+      setGCashError(
+        error.message || 'Failed to save GCash settings.'
+      )
     } finally {
       setSavingGCash(false)
     }
   }
 
   const savedQrUrl = backendFileUrl(savedQrPath)
-
   const displayedQr = qrPreview || savedQrUrl
 
   return (
@@ -174,16 +231,20 @@ export default function AdminPaymentSettings() {
       </header>
 
       {/* PAYMENT METHODS */}
-      <section className="admin-payment-method-list" aria-label="Payment methods">
+      <section
+        className="admin-payment-method-list"
+        aria-label="Payment methods"
+      >
         {paymentMethodOptions.map((method) => {
           const enabled = Boolean(draft.enabledMethods[method.id])
 
           return (
-            <article className="admin-payment-method-card" key={method.id}>
+            <article
+              className="admin-payment-method-card"
+              key={method.id}
+            >
               <span className="admin-payment-method-icon">
-                {method.icon === 'wallet'
-                  ? <Icon name="wallet" size={20} />
-                  : method.icon}
+                <Icon name={method.icon} size={20} />
               </span>
 
               <span className="admin-payment-method-copy">
@@ -197,6 +258,7 @@ export default function AdminPaymentSettings() {
                 role="switch"
                 aria-checked={enabled}
                 aria-label={`${enabled ? 'Disable' : 'Enable'} ${method.label}`}
+                disabled={savingMethods}
                 onClick={() => updateMethod(method.id, !enabled)}
               >
                 <span />
@@ -208,10 +270,15 @@ export default function AdminPaymentSettings() {
 
       {/* CASH ON DELIVERY */}
       <section className="admin-cash-delivery-card">
-        <span className="admin-cash-delivery-copy">
-          <strong>Cash on Delivery</strong>
-          <small>Allow customers to pay when their order arrives.</small>
-        </span>
+        <div className="admin-cash-delivery-main">
+          <span className="admin-payment-method-icon" aria-hidden="true">
+            <Icon name="wallet" size={20} />
+          </span>
+          <span className="admin-cash-delivery-copy">
+            <strong>Cash on Delivery</strong>
+            <small>Allow customers to pay when their order arrives.</small>
+          </span>
+        </div>
 
         <button
           type="button"
@@ -219,6 +286,7 @@ export default function AdminPaymentSettings() {
           role="switch"
           aria-checked={draft.cashOnDelivery}
           aria-label={`${draft.cashOnDelivery ? 'Disable' : 'Enable'} Cash on Delivery`}
+          disabled={savingMethods}
           onClick={() =>
             setDraft((current) => ({
               ...current,
@@ -230,12 +298,21 @@ export default function AdminPaymentSettings() {
         </button>
       </section>
 
+      {methodError && (
+        <div className="admin-gcash-error" role="alert">
+          {methodError}
+        </div>
+      )}
+
       <button
         type="button"
         className="admin-account-primary-btn admin-payment-save-btn"
         onClick={handleSavePaymentMethods}
+        disabled={savingMethods}
       >
-        Save Payment Method Changes
+        {savingMethods
+          ? 'Saving Payment Methods...'
+          : 'Save Payment Method Changes'}
       </button>
 
       {showSaved && (
@@ -250,7 +327,9 @@ export default function AdminPaymentSettings() {
               <Icon name="check" size={23} color="#FFFFFF" />
             </span>
 
-            <h2 id="payment-settings-saved-title">Saved Changes</h2>
+            <h2 id="payment-settings-saved-title">
+              Saved Changes
+            </h2>
 
             <button
               type="button"
@@ -266,14 +345,21 @@ export default function AdminPaymentSettings() {
       {/* GCASH ACCOUNT SETTINGS */}
       <section className="admin-gcash-settings-card">
         <div className="admin-gcash-settings-header">
-          <h2>GCash Account Settings</h2>
-          <p>
-            Configure the GCash account customers will use to pay for their orders.
-          </p>
+          <span className="admin-payment-method-icon" aria-hidden="true">
+            <Icon name="credit-card" size={20} />
+          </span>
+          <div className="admin-gcash-settings-copy">
+            <h2>GCash Account Settings</h2>
+            <p>
+              Configure the GCash account customers will use to pay for their orders.
+            </p>
+          </div>
         </div>
 
         {loadingGCash ? (
-          <p className="admin-gcash-message">Loading GCash settings...</p>
+          <p className="admin-gcash-message">
+            Loading GCash settings...
+          </p>
         ) : (
           <form onSubmit={handleSaveGCash}>
             <div className="admin-gcash-form-group">
@@ -286,7 +372,9 @@ export default function AdminPaymentSettings() {
                 type="text"
                 placeholder="Enter account name"
                 value={gCashAccountName}
-                onChange={(event) => setGCashAccountName(event.target.value)}
+                onChange={(event) =>
+                  setGCashAccountName(event.target.value)
+                }
               />
             </div>
 
@@ -300,7 +388,9 @@ export default function AdminPaymentSettings() {
                 type="tel"
                 placeholder="09XXXXXXXXX"
                 value={gCashMobileNumber}
-                onChange={(event) => setGCashMobileNumber(event.target.value)}
+                onChange={(event) =>
+                  setGCashMobileNumber(event.target.value)
+                }
               />
             </div>
 
@@ -317,7 +407,11 @@ export default function AdminPaymentSettings() {
                   </div>
                 ) : (
                   <div className="admin-gcash-qr-empty">
-                    <Icon name="image" size={35} color="#94A3B8" />
+                    <Icon
+                      name="image"
+                      size={35}
+                      color="#94A3B8"
+                    />
                     <p>No QR code uploaded yet.</p>
                   </div>
                 )}
@@ -327,7 +421,9 @@ export default function AdminPaymentSettings() {
                   className="admin-gcash-upload-button"
                 >
                   <Icon name="upload" size={17} />
-                  {selectedQr ? 'Change QR Image' : 'Upload QR Image'}
+                  {selectedQr
+                    ? 'Change QR Image'
+                    : 'Upload QR Image'}
                 </label>
 
                 <input
@@ -366,7 +462,9 @@ export default function AdminPaymentSettings() {
               className="admin-account-primary-btn admin-gcash-save-btn"
               disabled={savingGCash}
             >
-              {savingGCash ? 'Saving...' : 'Save GCash Settings'}
+              {savingGCash
+                ? 'Saving...'
+                : 'Save GCash Settings'}
             </button>
           </form>
         )}

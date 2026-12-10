@@ -1,18 +1,41 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
+import { useI18n } from '../../i18n.jsx'
+import { applyTheme, getSavedTheme, persistTheme } from '../../utils/theme.js'
 
 export default function RiderProfile() {
   const { user, logout } = useAuth()
+  const { setLanguage: setGlobalLanguage } = useI18n()
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [darkMode, setDarkMode] = useState(getSavedTheme)
+  const [pushNotifications, setPushNotifications] = useState(true)
+  const [emailDigests, setEmailDigests] = useState(true)
+  const [language, setLanguage] = useState('English')
+  const [languageOpen, setLanguageOpen] = useState(false)
 
   const isActive = user?.isActive ?? true
+
+  useEffect(() => {
+    const savedPush =
+      localStorage.getItem('aquatrack_push_notifications') ??
+      localStorage.getItem('rider_push_notifications')
+    const savedEmail =
+      localStorage.getItem('aquatrack_email_digests') ??
+      localStorage.getItem('rider_email_digests')
+    const savedLanguage = localStorage.getItem('aquatrack_language')
+
+    applyTheme(getSavedTheme())
+    if (savedPush !== null) setPushNotifications(savedPush === 'true')
+    if (savedEmail !== null) setEmailDigests(savedEmail === 'true')
+    if (savedLanguage) setLanguage(savedLanguage)
+  }, [])
 
   const handleLogout = async () => {
     try {
@@ -33,6 +56,40 @@ export default function RiderProfile() {
     { label: 'Vehicle type', value: displayValue(user?.vehicleType), icon: 'bike' },
     { label: 'Account status', value: isActive ? 'Active' : 'Inactive', icon: 'check' },
     { label: 'Address', value: displayValue(user?.address), icon: 'map-pin' },
+  ]
+
+  const handlePushChange = (checked) => {
+    setPushNotifications(checked)
+    localStorage.setItem('aquatrack_push_notifications', checked.toString())
+    localStorage.setItem('rider_push_notifications', checked.toString())
+  }
+
+  const handleEmailChange = (checked) => {
+    setEmailDigests(checked)
+    localStorage.setItem('aquatrack_email_digests', checked.toString())
+    localStorage.setItem('rider_email_digests', checked.toString())
+  }
+
+  const handleLanguageChange = (selectedLanguage) => {
+    setLanguage(selectedLanguage)
+    localStorage.setItem('aquatrack_language', selectedLanguage)
+    setGlobalLanguage(selectedLanguage)
+    setLanguageOpen(false)
+  }
+
+  const languageLabel =
+    language === 'English'
+      ? 'English (US)'
+      : language === 'Filipino'
+        ? 'Filipino'
+        : language === 'Cebuano'
+          ? 'Bisaya'
+          : language
+
+  const languages = [
+    { code: 'English', label: 'English (US)' },
+    { code: 'Filipino', label: 'Filipino' },
+    { code: 'Cebuano', label: 'Bisaya' },
   ]
 
   return (
@@ -137,6 +194,124 @@ export default function RiderProfile() {
             </div>
           </section>
 
+          <section
+            className="rider-profile-settings"
+            aria-label="Application settings"
+          >
+            <section className="settings-section">
+              <h2 className="profile-section-title">Appearance</h2>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="row-left">
+                    <div className="icon-wrap">
+                      <Icon name="moon" size={20} color="#0b7aad" />
+                    </div>
+                    <div className="text-group">
+                      <h3 className="row-title">Dark mode</h3>
+                      <p className="row-subtitle">Switch app appearance</p>
+                    </div>
+                  </div>
+                  <Toggle
+                    checked={darkMode}
+                    label="Dark mode"
+                    onChange={(checked) => {
+                      setDarkMode(checked)
+                      persistTheme(checked)
+                    }}
+                  />
+                </div>
+
+                <div className="settings-divider" />
+
+                <button
+                  type="button"
+                  className="settings-row with-chevron"
+                  onClick={() => setLanguageOpen((open) => !open)}
+                  aria-label={`Change language, current language ${languageLabel}`}
+                  aria-expanded={languageOpen}
+                >
+                  <div className="row-left">
+                    <div className="icon-wrap">
+                      <Icon name="globe" size={20} color="#0b7aad" />
+                    </div>
+                    <div className="text-group">
+                      <h3 className="row-title">Language</h3>
+                      <p className="row-subtitle">{languageLabel}</p>
+                    </div>
+                  </div>
+                  <Icon name="chevron-right" size={18} color="#94a3b8" />
+                </button>
+
+                {languageOpen && (
+                  <div
+                    className="rider-language-options"
+                    role="radiogroup"
+                    aria-label="Language"
+                  >
+                    {languages.map((item) => (
+                      <button
+                        type="button"
+                        key={item.code}
+                        className={`rider-language-option ${
+                          language === item.code ? 'active' : ''
+                        }`}
+                        role="radio"
+                        aria-checked={language === item.code}
+                        onClick={() => handleLanguageChange(item.code)}
+                      >
+                        <span>{item.label}</span>
+                        {language === item.code && (
+                          <Icon name="check" size={18} color="#0b7aad" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="settings-section">
+              <h2 className="profile-section-title">Notifications</h2>
+              <div className="settings-card">
+                <div className="settings-row">
+                  <div className="row-left">
+                    <div className="icon-wrap">
+                      <Icon name="bell" size={22} color="#0b7aad" />
+                    </div>
+                    <div className="text-group">
+                      <h3 className="row-title">Push Notifications</h3>
+                      <p className="row-subtitle">New order and alerts</p>
+                    </div>
+                  </div>
+                  <Toggle
+                    checked={pushNotifications}
+                    label="Push notifications"
+                    onChange={handlePushChange}
+                  />
+                </div>
+
+                <div className="settings-divider" />
+
+                <div className="settings-row">
+                  <div className="row-left">
+                    <div className="icon-wrap">
+                      <Icon name="mail" size={20} color="#0b7aad" />
+                    </div>
+                    <div className="text-group">
+                      <h3 className="row-title">Email Digests</h3>
+                      <p className="row-subtitle">Daily summary at 8:00 PM</p>
+                    </div>
+                  </div>
+                  <Toggle
+                    checked={emailDigests}
+                    label="Email digests"
+                    onChange={handleEmailChange}
+                  />
+                </div>
+              </div>
+            </section>
+          </section>
+
           <button
             className="btn-logout"
             onClick={() => {
@@ -169,5 +344,20 @@ export default function RiderProfile() {
 
       <BottomNav />
     </div>
+  )
+}
+
+function Toggle({ checked, label, onChange }) {
+  return (
+    <button
+      type="button"
+      className={`rider-toggle-switch ${checked ? 'active' : ''}`}
+      onClick={() => onChange(!checked)}
+      aria-label={label}
+      aria-checked={checked}
+      role="switch"
+    >
+      <span className="toggle-thumb" />
+    </button>
   )
 }

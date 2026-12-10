@@ -13,6 +13,8 @@ import {
   updateStoreProfile as updateStoreProfileApi,
   updateStoreOperatingHours,
   uploadStoreLogo as uploadStoreLogoApi,
+  getPaymentSettings,
+  updatePaymentSettings as updatePaymentSettingsApi,
 } from '../services/api.js'
 
 const days = [
@@ -32,13 +34,13 @@ export const paymentMethodOptions = [
     id: 'cash',
     label: 'Cash',
     description: 'Cash payments. Customers can pay with cash.',
-    icon: '₱',
+    icon: 'wallet',
   },
   {
     id: 'gcash',
     label: 'GCash',
     description: 'Accept GCash payments from your customers.',
-    icon: 'G',
+    icon: 'credit-card',
   },
 ]
 
@@ -108,6 +110,21 @@ function unwrapSettings(response) {
   )
 }
 
+function normalizePaymentSettings(response) {
+  const settings = unwrapSettings(response) || {}
+
+  return {
+    enabledMethods: {
+      cash: Boolean(read(settings, 'cashEnabled', 'CashEnabled') ?? true),
+      gcash: Boolean(read(settings, 'gCashEnabled', 'GCashEnabled') ?? true),
+    },
+    confirmationMode: 'automatic',
+    cashOnDelivery: Boolean(
+      read(settings, 'cashOnDeliveryEnabled', 'CashOnDeliveryEnabled') ?? true
+    ),
+  }
+}
+
 const AdminStoreContext = createContext(null)
 
 export function AdminStoreProvider({ children }) {
@@ -146,11 +163,32 @@ export function AdminStoreProvider({ children }) {
     return settings
   }, [applyServerSettings])
 
+  const refreshPaymentSettings = useCallback(async () => {
+    const response = await getPaymentSettings()
+
+    if (!response) return null
+
+    const settings = normalizePaymentSettings(response)
+
+    setPaymentSettings(settings)
+
+    setStore((current) => ({
+      ...current,
+      paymentMethods: getEnabledPaymentMethods(settings),
+    }))
+
+    return response
+  }, [])
+
   useEffect(() => {
     refreshStoreSettings().catch((error) => {
       console.error('Could not load store settings:', error)
     })
-  }, [refreshStoreSettings])
+
+    refreshPaymentSettings().catch((error) => {
+      console.error('Could not load payment settings:', error)
+    })
+  }, [refreshStoreSettings, refreshPaymentSettings])
 
   const saveStoreLogo = useCallback(async (file) => {
     const result = await uploadStoreLogoApi(file)
@@ -204,15 +242,14 @@ export function AdminStoreProvider({ children }) {
     return result
   }, [])
 
-  const savePaymentSettings = useCallback((settings) => {
-    const updatedSettings = {
-      enabledMethods: {
-        cash: Boolean(settings.enabledMethods.cash),
-        gcash: Boolean(settings.enabledMethods.gcash),
-      },
-      confirmationMode: settings.confirmationMode,
-      cashOnDelivery: Boolean(settings.cashOnDelivery),
-    }
+  const savePaymentSettings = useCallback(async (settings) => {
+    const result = await updatePaymentSettingsApi({
+      cashEnabled: Boolean(settings.enabledMethods.cash),
+      gCashEnabled: Boolean(settings.enabledMethods.gcash),
+      cashOnDeliveryEnabled: Boolean(settings.cashOnDelivery),
+    })
+
+    const updatedSettings = normalizePaymentSettings(result)
 
     setPaymentSettings(updatedSettings)
 
@@ -222,6 +259,8 @@ export function AdminStoreProvider({ children }) {
     }))
 
     setSaveFeedback({ screen: 'payment-settings', savedAt: Date.now() })
+
+    return result
   }, [])
 
   const clearSaveFeedback = useCallback(() => {
@@ -233,6 +272,7 @@ export function AdminStoreProvider({ children }) {
     paymentSettings,
     saveFeedback,
     refreshStoreSettings,
+    refreshPaymentSettings,
     saveStoreLogo,
     updateStoreProfile,
     saveOperatingHours,
@@ -243,6 +283,7 @@ export function AdminStoreProvider({ children }) {
     paymentSettings,
     saveFeedback,
     refreshStoreSettings,
+    refreshPaymentSettings,
     saveStoreLogo,
     updateStoreProfile,
     saveOperatingHours,

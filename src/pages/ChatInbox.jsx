@@ -2,12 +2,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
 import { getChatConversations } from '../services/api.js'
+import { isUnreadConversation } from '../utils/chat.js'
 import './ChatInbox.css'
 
 export default function ChatInbox({ currentRole = 'Customer' }) {
-  const { user } = useAuth()
   const [conversations, setConversations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -57,11 +56,24 @@ export default function ChatInbox({ currentRole = 'Customer' }) {
   return (
     <main className="chat-inbox-page">
       <header className="chat-inbox-header">
-        <div>
-          <h1>Messages</h1>
-          <p>Your conversations about assigned orders</p>
+        <div className="chat-inbox-heading">
+          <Link
+            to={isRider ? '/rider' : '/home'}
+            className="chat-inbox-back"
+            aria-label={
+              isRider ? 'Back to rider dashboard' : 'Back to home'
+            }
+          >
+            <Icon name="arrow-left" size={20} />
+          </Link>
+          <div className="chat-inbox-header-copy">
+            <h1>Messages</h1>
+            <p>Your conversations about assigned orders</p>
+          </div>
         </div>
-        <Icon name="message-circle" size={28} />
+        <span className="chat-inbox-header-icon" aria-hidden="true">
+          <Icon name="message" size={26} />
+        </span>
       </header>
 
       {loading && (
@@ -73,7 +85,7 @@ export default function ChatInbox({ currentRole = 'Customer' }) {
 
       {!loading && error && (
         <div className="chat-inbox-state chat-inbox-error">
-          <Icon name="alert-circle" size={30} />
+          <Icon name="info" size={30} />
           <p>{error}</p>
           <button onClick={() => window.location.reload()}>
             Try again
@@ -83,7 +95,7 @@ export default function ChatInbox({ currentRole = 'Customer' }) {
 
       {!loading && !error && conversations.length === 0 && (
         <div className="chat-inbox-state">
-          <Icon name="messages-square" size={42} />
+          <Icon name="message" size={42} />
           <h2>No messages yet</h2>
           <p>
             Conversations with your assigned
@@ -95,47 +107,60 @@ export default function ChatInbox({ currentRole = 'Customer' }) {
 
       {!loading && !error && conversations.length > 0 && (
         <section className="chat-inbox-list">
-          {conversations.map((conversation) => (
-            <Link
-              key={conversation.orderId}
-              to={getChatLink(conversation.orderId)}
-              className="chat-inbox-item"
-            >
-              <div className="chat-inbox-avatar">
-                <Icon name="user-round" size={23} />
-              </div>
+          {conversations.map((conversation) => {
+            const unread = isUnreadConversation(conversation)
 
-              <div className="chat-inbox-details">
-                <div className="chat-inbox-item-top">
-                  <h2>{conversation.otherUserName}</h2>
-                  <time>
-                    {new Date(
-                      conversation.latestMessageAt
-                    ).toLocaleString([], {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                  </time>
+            return (
+              <Link
+                key={conversation.orderId}
+                to={getChatLink(conversation.orderId)}
+                className={`chat-inbox-item${unread ? ' unread' : ''}`}
+              >
+                <div className="chat-inbox-avatar">
+                  <Icon name="user" size={23} />
                 </div>
 
-                <p className="chat-inbox-order">
-                  Order #{conversation.orderId}
-                </p>
+                <div className="chat-inbox-details">
+                  <div className="chat-inbox-item-top">
+                    <h2>{conversation.otherUserName}</h2>
+                    <time>
+                      {new Date(
+                        conversation.latestMessageAt
+                      ).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                  </div>
 
-                <p className="chat-inbox-preview">
-                  {conversation.latestMessage}
-                </p>
-              </div>
+                  <p className="chat-inbox-order">
+                    Order #{conversation.orderId}
+                  </p>
 
-              <Icon
-                name="chevron-right"
-                size={20}
-                color="secondary"
-              />
-            </Link>
-          ))}
+                  <p className="chat-inbox-preview">
+                    {conversation.latestMessage}
+                  </p>
+                </div>
+
+                <span className="chat-inbox-item-end">
+                  {unread && (
+                    <span
+                      className="chat-inbox-unread-dot"
+                      aria-label="Unread message"
+                      title="Unread message"
+                    />
+                  )}
+                  <Icon
+                    name="chevron-right"
+                    size={20}
+                    color="#7b929e"
+                  />
+                </span>
+              </Link>
+            )
+          })}
         </section>
       )}
     </main>

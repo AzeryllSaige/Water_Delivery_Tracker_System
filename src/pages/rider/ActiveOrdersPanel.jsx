@@ -2,6 +2,7 @@
 import * as api from '../../services/api.js'
 import { useEffect, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
+import RiderDeliveryStatusNotice from '../../components/RiderDeliveryStatusNotice.jsx'
 
 export default function ActiveOrdersPanel({ onSelectOrder }) {
   const [orders, setOrders] = useState([])
@@ -104,22 +105,10 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
           </button>
 
           {order.status === 'delivered' && (
-            <div
-              style={{
-                padding: '10px 12px',
-                marginTop: '8px',
-                borderRadius: '8px',
-                background: '#eff6ff',
-                color: '#1d4ed8',
-                fontSize: '12px',
-              }}
-            >
-              <strong>Awaiting Customer Confirmation</strong>
-              <p style={{ margin: '4px 0 0' }}>
-                The customer must confirm receipt before this order
-                moves to Completed.
-              </p>
-            </div>
+            <RiderDeliveryStatusNotice
+              title="Delivery Awaiting Customer Confirmation"
+              message="The customer must confirm receipt before this order moves to Completed."
+            />
           )}
 
           <div className="job-action">

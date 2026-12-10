@@ -3,9 +3,11 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import Icon from '../../components/Icon.jsx'
+import RiderDeliveryStatusNotice from '../../components/RiderDeliveryStatusNotice.jsx'
 import * as api from '../../services/api.js'
 import DeliveryMap from '../../components/DeliveryMap.jsx'
 import MapDirections from '../../components/MapDirections.jsx'
+import './RiderJobDetails.css'
 
 export default function RiderJobDetails() {
   const { orderId } = useParams()
@@ -202,9 +204,9 @@ export default function RiderJobDetails() {
       <div className="screen with-nav rider-job-details-screen">
         <StatusBar />
 
-        <header className="job-details-header">
+        <header className="job-details-header rider-job-details-header">
           <Link to="/rider/orders" className="back-btn">
-            <Icon name="chevron-left" size={19} color="#141a29" />
+            <Icon name="chevron-left" size={19} color="#FFFFFF" />
           </Link>
           <h1 className="job-details-title">Order Details</h1>
         </header>
@@ -242,22 +244,21 @@ export default function RiderJobDetails() {
       <StatusBar />
 
       {/* Header */}
-      <header className="job-details-header">
+      <header className="job-details-header rider-job-details-header">
         <Link to="/rider/orders" className="back-btn">
-          <Icon name="chevron-left" size={19} color="#141a29" />
+          <Icon name="chevron-left" size={19} color="#FFFFFF" />
         </Link>
 
         <h1 className="job-details-title">
           Order #{job.id}
         </h1>
-      </header>
 
-      <main className="rider-job-details-content">
-
-        {/* Status Badge */}
         <div className={`job-status-badge ${job.statusClass}`}>
           <span>{job.statusLabel}</span>
         </div>
+      </header>
+
+      <main className="rider-job-details-content">
 
         {/* Success Message */}
         {successMessage && (
@@ -451,42 +452,19 @@ export default function RiderJobDetails() {
 
           {/* Awaiting Customer Confirmation */}
           {isAwaitingCustomer && (
-            <div
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '10px',
-                background: '#eff6ff',
-                color: '#1d4ed8',
-                textAlign: 'center',
-                fontSize: '14px',
-                lineHeight: 1.5,
-              }}
-            >
-              <strong>Delivery Reported</strong>
-              <br />
-              Waiting for the customer to confirm receipt.
-            </div>
+            <RiderDeliveryStatusNotice
+              title="Delivery Awaiting Customer Confirmation"
+              message="Waiting for the customer to confirm receipt."
+            />
           )}
 
           {/* Completed */}
           {isCompleted && (
-            <div
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '10px',
-                background: '#dcfce7',
-                color: '#166534',
-                textAlign: 'center',
-                fontSize: '14px',
-                lineHeight: 1.5,
-              }}
-            >
-              <strong>Order Completed</strong>
-              <br />
-              The customer has confirmed receipt.
-            </div>
+            <RiderDeliveryStatusNotice
+              title="Customer Confirmed Delivery"
+              message="The customer has confirmed receipt."
+              complete
+            />
           )}
 
         </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import * as api from '../../services/api.js'
 import { useEffect, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
+import RiderDeliveryStatusNotice from '../../components/RiderDeliveryStatusNotice.jsx'
 
 export default function CompletedOrdersPanel() {
   const [orders, setOrders] = useState([])
@@ -110,17 +111,11 @@ export default function CompletedOrdersPanel() {
             {order.location} · {order.items} · {order.date}
           </p>
 
-          <p
-            style={{
-              marginTop: '8px',
-              color: '#059669',
-              fontSize: '12px',
-              fontWeight: 600,
-            }}
-          >
-            <Icon name="check-circle" size={13} inline />
-            {' '}Customer confirmed receipt
-          </p>
+          <RiderDeliveryStatusNotice
+            title="Customer Confirmed Delivery"
+            message="The customer confirmed receipt."
+            complete
+          />
         </Link>
       ))}
     </div>

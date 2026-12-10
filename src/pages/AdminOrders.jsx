@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import AdminOrderStatusBadge from '../components/AdminOrderStatusBadge.jsx'
+import './AdminOrders.css'
 import {
   formatAdminAmount,
   useAdminOrders,

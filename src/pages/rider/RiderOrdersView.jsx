@@ -1,17 +1,19 @@
 
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
+import RiderDeliveryStatusNotice from '../../components/RiderDeliveryStatusNotice.jsx'
 import ActiveOrdersPanel from './ActiveOrdersPanel.jsx'
 import CompletedOrdersPanel from './CompletedOrdersPanel.jsx'
 import AllOrdersPanel from './AllOrdersPanel.jsx'
+import './RiderOrdersView.css'
 
 const tabs = [
+  { id: 'all', label: 'All', component: AllOrdersPanel },
   { id: 'active', label: 'Active', component: ActiveOrdersPanel },
   { id: 'completed', label: 'Completed', component: CompletedOrdersPanel },
-  { id: 'all', label: 'All', component: AllOrdersPanel },
 ]
 
 export default function RiderOrdersView() {
@@ -69,10 +71,6 @@ export default function RiderOrdersView() {
           <h1 className="page-title">Orders</h1>
           <p className="page-subtitle">Jobs assigned to you</p>
         </div>
-
-        <Link to="/rider" className="droplet-logo">
-          <Icon name="droplet" size={20} color="#0b7aad" />
-        </Link>
       </header>
 
       <div className="filter-segment">
@@ -142,40 +140,18 @@ export default function RiderOrdersView() {
             </p>
 
             {selectedOrder.status === 'delivered' && (
-              <div
-                style={{
-                  padding: '12px',
-                  marginTop: '12px',
-                  borderRadius: '10px',
-                  background: '#eff6ff',
-                  color: '#1d4ed8',
-                  fontSize: '13px',
-                }}
-              >
-                <strong>Awaiting Customer Confirmation</strong>
-                <p style={{ margin: '5px 0 0' }}>
-                  You reported this delivery as delivered. The order
-                  will be completed after the customer confirms receipt.
-                </p>
-              </div>
+              <RiderDeliveryStatusNotice
+                title="Delivery Awaiting Customer Confirmation"
+                message="You reported this delivery as delivered. The order will be completed after the customer confirms receipt."
+              />
             )}
 
             {selectedOrder.status === 'completed' && (
-              <div
-                style={{
-                  padding: '12px',
-                  marginTop: '12px',
-                  borderRadius: '10px',
-                  background: '#ecfdf5',
-                  color: '#047857',
-                  fontSize: '13px',
-                }}
-              >
-                <strong>Delivery Completed</strong>
-                <p style={{ margin: '5px 0 0' }}>
-                  The customer has confirmed receipt of the order.
-                </p>
-              </div>
+              <RiderDeliveryStatusNotice
+                title="Customer Confirmed Delivery"
+                message="The customer has confirmed receipt of the order."
+                complete
+              />
             )}
 
             <div className="preview-actions">

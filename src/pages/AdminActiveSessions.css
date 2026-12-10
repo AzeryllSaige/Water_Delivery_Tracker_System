@@ -15,15 +15,24 @@
 }
 
 .admin-active-sessions-intro > span,
-.admin-active-sessions-summary-icon {
+.admin-active-sessions-summary-icon,
+.admin-active-session-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-  background: #FFFFFF;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #E6F2F8;
+  color: #0B6E99;
+}
+
+body.dark-mode .admin-active-sessions-intro > span,
+body.dark-mode .admin-active-sessions-summary-icon,
+body.dark-mode .admin-active-session-icon {
+  background: #16384A;
+  color: #7DD3FC;
 }
 
 .admin-active-sessions-intro strong {
@@ -196,18 +205,6 @@
   box-shadow: 0 3px 12px rgba(15, 55, 75, 0.035);
 }
 
-.admin-active-session-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 43px;
-  height: 43px;
-  color: #0B6E99;
-  background: #EFF8FC;
-  border-radius: 12px;
-}
-
 .admin-active-session-content {
   flex: 1;
   min-width: 0;
@@ -313,11 +310,6 @@
   .admin-active-sessions-summary > div {
     padding: 11px;
     gap: 8px;
-  }
-
-  .admin-active-sessions-summary-icon {
-    width: 36px;
-    height: 36px;
   }
 
   .admin-active-session-item {

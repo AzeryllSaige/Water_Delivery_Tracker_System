@@ -186,6 +186,10 @@ export default function OrderChat({ currentRole = 'Customer' }) {
           <Icon name="arrow-left" />
         </Link>
 
+        <div className="order-chat-avatar" aria-hidden="true">
+          <Icon name="user" size={22} />
+        </div>
+
         <div className="order-chat-header-info">
           <strong>{otherPerson}</strong>
           <span>Order #{orderId}</span>
@@ -193,9 +197,14 @@ export default function OrderChat({ currentRole = 'Customer' }) {
 
         <div
           className={`order-chat-connection ${
-            connectionState === 'connected' ? 'online' : ''
+            connectionState === 'connected'
+              ? 'online'
+              : connectionState === 'connecting'
+                ? 'connecting'
+                : 'offline'
           }`}
           title={connectionState}
+          aria-live="polite"
         >
           <span />
           {connectionState === 'connected'
@@ -208,7 +217,7 @@ export default function OrderChat({ currentRole = 'Customer' }) {
 
       <main className="order-chat-content">
         <div className="order-chat-notice">
-          <Icon name="shield-check" />
+          <Icon name="shield-check" size={17} />
           <span>
             This conversation is private to the customer and assigned rider
             for this order.
@@ -225,7 +234,7 @@ export default function OrderChat({ currentRole = 'Customer' }) {
         {!loading && messages.length === 0 && !error && (
           <div className="order-chat-empty">
             <div className="order-chat-empty-icon">
-              <Icon name="messages-square" />
+              <Icon name="message" size={28} />
             </div>
             <strong>Start a conversation</strong>
             <p>
@@ -235,53 +244,55 @@ export default function OrderChat({ currentRole = 'Customer' }) {
           </div>
         )}
 
-        <div className="order-chat-messages">
-          {messages.map((message, index) => {
-            const senderRole = String(
-              getValue(message, 'senderRole', 'SenderRole') || ''
-            ).toLowerCase()
+        {!loading && messages.length > 0 && (
+          <div className="order-chat-messages" role="log" aria-live="polite">
+            {messages.map((message, index) => {
+              const senderRole = String(
+                getValue(message, 'senderRole', 'SenderRole') || ''
+              ).toLowerCase()
 
-            const ownMessage = senderRole === currentRole.toLowerCase()
+              const ownMessage = senderRole === currentRole.toLowerCase()
 
-            const messageId = getValue(
-              message,
-              'chatMessageId',
-              'ChatMessageId'
-            )
+              const messageId = getValue(
+                message,
+                'chatMessageId',
+                'ChatMessageId'
+              )
 
-            const sentAt = getValue(message, 'sentAt', 'SentAt')
+              const sentAt = getValue(message, 'sentAt', 'SentAt')
 
-            return (
-              <div
-                key={messageId ?? `${sentAt}-${index}`}
-                className={`order-chat-message-row ${
-                  ownMessage ? 'own' : 'other'
-                }`}
-              >
-                <div className="order-chat-bubble">
-                  {!ownMessage && (
-                    <span className="order-chat-sender">
-                      {getValue(message, 'senderName', 'SenderName') ||
-                        otherPerson}
-                    </span>
-                  )}
+              return (
+                <div
+                  key={messageId ?? `${sentAt}-${index}`}
+                  className={`order-chat-message-row ${
+                    ownMessage ? 'own' : 'other'
+                  }`}
+                >
+                  <div className="order-chat-bubble">
+                    {!ownMessage && (
+                      <span className="order-chat-sender">
+                        {getValue(message, 'senderName', 'SenderName') ||
+                          otherPerson}
+                      </span>
+                    )}
 
-                  <p>
-                    {getValue(message, 'message', 'Message')}
-                  </p>
+                    <p>
+                      {getValue(message, 'message', 'Message')}
+                    </p>
 
-                  <time>{formatTime(sentAt)}</time>
+                    <time>{formatTime(sentAt)}</time>
+                  </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })}
 
-          <div ref={bottomRef} />
-        </div>
+            <div ref={bottomRef} />
+          </div>
+        )}
 
         {error && (
           <div className="order-chat-error" role="alert">
-            <Icon name="alert-circle" />
+            <Icon name="info" />
             <span>{error}</span>
           </div>
         )}

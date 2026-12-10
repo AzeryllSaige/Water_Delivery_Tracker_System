@@ -56,6 +56,8 @@ export default function Notifications() {
   const [error, setError] = useState('')
   const [selectedNotification, setSelectedNotification] = useState(null)
   const [readError, setReadError] = useState('')
+  const [markAllError, setMarkAllError] = useState('')
+  const [markingAllRead, setMarkingAllRead] = useState(false)
 
   const loadNotifications = async () => {
     try {
@@ -113,19 +115,75 @@ export default function Notifications() {
     }
   }
 
+  const handleMarkAllRead = async () => {
+    const unreadNotifications = notifications.filter((item) => item.unread)
+    if (unreadNotifications.length === 0) return
+
+    setMarkingAllRead(true)
+    setMarkAllError('')
+
+    const results = await Promise.allSettled(
+      unreadNotifications.map((item) => api.markNotificationAsRead(item.id))
+    )
+    const successfulIds = new Set(
+      unreadNotifications
+        .filter((_, index) => results[index].status === 'fulfilled')
+        .map((item) => item.id)
+    )
+    const failedCount = results.filter(
+      (result) => result.status === 'rejected'
+    ).length
+
+    setNotifications((previous) =>
+      previous.map((item) =>
+        successfulIds.has(item.id) ? { ...item, unread: false } : item
+      )
+    )
+    if (failedCount > 0) {
+      setMarkAllError(
+        `Couldn't mark ${failedCount} notification${failedCount === 1 ? '' : 's'} as read. Please try again.`
+      )
+    }
+
+    setMarkingAllRead(false)
+  }
+
   const unreadCount = notifications.filter((item) => item.unread).length
 
   return (
     <div className="screen with-nav notifications-screen">
       <header className="notif-page-header">
-        <h1 className="notif-header-title">Notifications</h1>
+        <div className="notif-header-content">
+          <div className="notif-header-icon" aria-hidden="true">
+            <Icon name="bell" size={22} color="#ffffff" />
+          </div>
+          <div className="notif-header-copy">
+            <h1 className="notif-header-title">Notifications</h1>
+            <p className="notif-header-subtitle">
+              {unreadCount > 0
+                ? `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`
+                : "You're all caught up"}
+            </p>
+          </div>
+        </div>
 
         {unreadCount > 0 && (
-          <span className="notif-clear-text">
-            {unreadCount} unread
-          </span>
+          <button
+            type="button"
+            className="notif-clear-text"
+            onClick={handleMarkAllRead}
+            disabled={markingAllRead}
+          >
+            {markingAllRead ? 'Marking...' : 'Mark all as read'}
+          </button>
         )}
       </header>
+
+      {markAllError && (
+        <p className="notif-action-error" role="alert">
+          {markAllError}
+        </p>
+      )}
 
       <main
         className={`notif-content-body ${

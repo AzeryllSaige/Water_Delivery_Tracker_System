@@ -101,6 +101,7 @@ export default function Profile() {
                   src={profileAvatar}
                   alt={`${fullName} profile`}
                   className="profile-avatar-img"
+                  onError={() => setProfileAvatar('')}
                 />
               ) : (
                 <Icon name="user" size={48} color="#0b6e99" />

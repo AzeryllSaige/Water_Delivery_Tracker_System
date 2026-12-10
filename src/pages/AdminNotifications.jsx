@@ -152,6 +152,7 @@ export default function AdminNotifications() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState(null)
+  const [markingAllRead, setMarkingAllRead] = useState(false)
 
   const loadData = useCallback(async () => {
     try {
@@ -220,6 +221,43 @@ export default function AdminNotifications() {
     }
   }
 
+  async function handleMarkAllRead() {
+    const unreadNotifications = notifications.filter((item) => !item.isRead)
+    if (unreadNotifications.length === 0) return
+
+    setMarkingAllRead(true)
+    setError('')
+
+    const results = await Promise.allSettled(
+      unreadNotifications.map((item) =>
+        markNotificationAsRead(item.notificationId)
+      )
+    )
+    const successfulIds = new Set(
+      unreadNotifications
+        .filter((_, index) => results[index].status === 'fulfilled')
+        .map((item) => item.notificationId)
+    )
+    const failedCount = results.filter(
+      (result) => result.status === 'rejected'
+    ).length
+
+    setNotifications((current) =>
+      current.map((item) =>
+        successfulIds.has(item.notificationId)
+          ? { ...item, isRead: true }
+          : item
+      )
+    )
+    if (failedCount > 0) {
+      setError(
+        `Couldn't mark ${failedCount} notification${failedCount === 1 ? '' : 's'} as read. Please try again.`
+      )
+    }
+
+    setMarkingAllRead(false)
+  }
+
   const newFeedbackCount = feedback.filter(
     (item) => item.status?.toLowerCase() === 'new'
   ).length
@@ -235,27 +273,19 @@ export default function AdminNotifications() {
 
   return (
     <div className="screen with-nav admin-screen admin-notifications-screen">
-      <header className="admin-brand-header">
-        <div className="admin-brand-header-top">
-          <button
-            type="button"
-            className="admin-notifications-back"
-            onClick={() => navigate('/admin')}
-            aria-label="Back to dashboard"
-          >
-            <Icon name="arrow-left" size={20} />
-          </button>
+      <header className="admin-brand-header admin-notifications-header">
+        <button
+          type="button"
+          className="admin-notifications-back"
+          onClick={() => navigate('/admin')}
+          aria-label="Back to dashboard"
+        >
+          <Icon name="arrow-left" size={20} />
+        </button>
 
-          <div className="admin-brand">
-            <div className="admin-drop-badge">
-              <Icon name="droplet" size={19} color="#FFFFFF" />
-            </div>
-
-            <div>
-              <h1>AquaTrack</h1>
-              <p>Admin Center</p>
-            </div>
-          </div>
+        <div className="admin-notifications-heading">
+          <h1>Notifications and Feedback</h1>
+          <p>Manage customer updates and feedback submissions</p>
         </div>
       </header>
 
@@ -344,10 +374,22 @@ export default function AdminNotifications() {
             </small>
           </div>
 
-          <button type="button" onClick={loadData} disabled={loading}>
-            <Icon name="refresh-cw" size={14} />
-            Refresh
-          </button>
+          <div className="admin-notifications-toolbar-actions">
+            {isNotificationsTab && unreadNotificationCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                disabled={markingAllRead || loading || updatingId !== null}
+              >
+                <Icon name="check-check" size={14} />
+                {markingAllRead ? 'Marking...' : 'Mark all as read'}
+              </button>
+            )}
+            <button type="button" onClick={loadData} disabled={loading}>
+              <Icon name="refresh-cw" size={14} />
+              Refresh
+            </button>
+          </div>
         </section>
 
         {error && (
@@ -397,6 +439,7 @@ export default function AdminNotifications() {
                   key={item.notificationId}
                   item={item}
                   updating={
+                    markingAllRead ||
                     updatingId === `notification-${item.notificationId}`
                   }
                   onMarkRead={handleMarkRead}
