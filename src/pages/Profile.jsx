@@ -5,39 +5,140 @@ import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import ReceiptHistoryCard from '../components/ReceiptHistoryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { getMyReceipts, getProfile } from '../services/api.js'
+import {
+  getMyReceipts,
+  getProfile,
+  getProfilePictureUrl,
+} from '../services/api.js'
 import './ProfilePage.css'
+
+const resolveAvatarUrl = (path) => {
+  if (!path || typeof path !== 'string') return ''
+
+  if (
+    path.startsWith('data:') ||
+    path.startsWith('http://') ||
+    path.startsWith('https://')
+  ) {
+    return path
+  }
+
+  return getProfilePictureUrl(path)
+}
 
 export default function Profile() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+
   const [profile, setProfile] = useState(null)
+  const [profileAvatar, setProfileAvatar] = useState('')
   const [receipts, setReceipts] = useState([])
   const [receiptLoading, setReceiptLoading] = useState(true)
   const [receiptError, setReceiptError] = useState('')
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
+  // Load customer profile and preserve saved profile picture.
   useEffect(() => {
+    let isMounted = true
+
     const loadProfile = async () => {
+      const identityId =
+        user?.id ?? user?.userId ?? user?.customerId ?? 'current'
+
+      let savedPhoto = ''
+
+      try {
+        const saved = localStorage.getItem(
+          `aquatrack_profile_${identityId}`
+        )
+
+        if (saved) {
+          const parsed = JSON.parse(saved)
+
+          savedPhoto =
+            parsed.photoUrl ||
+            parsed.avatarUrl ||
+            parsed.profilePicture ||
+            ''
+        }
+      } catch (error) {
+        console.error('Could not restore customer profile photo:', error)
+      }
+
+      const currentPhoto =
+        user?.avatarUrl ||
+        user?.profilePicture ||
+        user?.photoUrl ||
+        user?.profilePhoto ||
+        user?.profilePicturePath ||
+        ''
+
+      const existingPhoto = currentPhoto || savedPhoto
+
+      if (existingPhoto && isMounted) {
+        setProfileAvatar(resolveAvatarUrl(existingPhoto))
+      } else if (isMounted) {
+        setProfileAvatar('')
+      }
+
       try {
         const data = await getProfile()
+
+        if (!isMounted) return
+
         setProfile(data)
+
         const backendAvatar =
           data?.avatarUrl ||
           data?.profilePicture ||
           data?.photoUrl ||
           data?.profilePicturePath ||
           ''
-        if (backendAvatar) setProfileAvatar(backendAvatar)
+
+        const finalPhoto = backendAvatar || existingPhoto
+
+        if (finalPhoto) {
+          const imageUrl = resolveAvatarUrl(finalPhoto)
+
+          setProfileAvatar(imageUrl)
+
+          // Keep the saved customer photo available after refresh.
+          try {
+            const saved = localStorage.getItem(
+              `aquatrack_profile_${identityId}`
+            )
+
+            const existingData = saved ? JSON.parse(saved) : {}
+
+            localStorage.setItem(
+              `aquatrack_profile_${identityId}`,
+              JSON.stringify({
+                ...existingData,
+                photoUrl: imageUrl,
+                avatarUrl: imageUrl,
+                profilePicture: imageUrl,
+              })
+            )
+          } catch (error) {
+            console.error('Could not save customer profile photo:', error)
+          }
+        }
       } catch (error) {
         console.error('Failed to load profile:', error)
       }
     }
 
-    loadProfile()
-  }, [])
+    if (user) {
+      loadProfile()
+    }
 
+    return () => {
+      isMounted = false
+    }
+  }, [user])
+
+  // Load receipt history.
   const loadReceipts = async () => {
     try {
       setReceiptLoading(true)
@@ -64,31 +165,7 @@ export default function Profile() {
     }
   }
 
-  const fullName = profile
-    ? profile.fullName
-    : user?.name || 'Customer'
-  const [profileAvatar, setProfileAvatar] = useState(
-    user?.avatarUrl || user?.profilePicture || user?.photoUrl || ''
-  )
-
-  useEffect(() => {
-    const identityId =
-      user?.id ?? user?.userId ?? user?.customerId ?? 'current'
-    const saved = localStorage.getItem(`aquatrack_profile_${identityId}`)
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved)
-        setProfileAvatar(
-          parsed.photoUrl ||
-          parsed.avatarUrl ||
-          parsed.profilePicture ||
-          ''
-        )
-      } catch {
-        setProfileAvatar('')
-      }
-    }
-  }, [user])
+  const fullName = profile?.fullName || user?.name || 'Customer'
 
   return (
     <div className="screen with-nav profile-screen">
@@ -96,13 +173,20 @@ export default function Profile() {
 
         <div className="profile-main-card">
           <div className="profile-main-header">
+
             <div className="profile-avatar-circle">
               {profileAvatar ? (
                 <img
+                  key={profileAvatar}
                   src={profileAvatar}
                   alt={`${fullName} profile`}
                   className="profile-avatar-img"
-                  onError={() => setProfileAvatar('')}
+                  onError={() => {
+                    console.error(
+                      'Unable to load customer profile picture:',
+                      profileAvatar
+                    )
+                  }}
                 />
               ) : (
                 <Icon name="user" size={48} color="#0b6e99" />
@@ -111,8 +195,9 @@ export default function Profile() {
 
             <div className="profile-heading-copy">
               <h1 className="profile-user-name">
-                {profile?.fullName || user?.name || 'Customer'}
+                {fullName}
               </h1>
+
               <p className="profile-user-since">
                 ID: AT-8B421 · Customer since Jan 2025
               </p>
@@ -129,14 +214,20 @@ export default function Profile() {
 
           <section className="profile-section profile-personal-section">
             <h2 className="profile-group-title">Contact details</h2>
+
             <div className="profile-contact-list">
+
               <div className="profile-info-card profile-contact-card">
                 <div className="profile-info-row">
                   <div className="profile-info-icon">
                     <Icon name="phone" size={18} color="#0b6e99" />
                   </div>
+
                   <div className="profile-info-text">
-                    <span className="profile-info-label">Mobile number</span>
+                    <span className="profile-info-label">
+                      Mobile number
+                    </span>
+
                     <span className="profile-info-value">
                       {profile?.phoneNumber || 'No mobile number provided'}
                     </span>
@@ -149,24 +240,30 @@ export default function Profile() {
                   <div className="profile-info-icon">
                     <Icon name="map-pin" size={18} color="#0b6e99" />
                   </div>
+
                   <div className="profile-info-text">
                     <span className="profile-info-label">Location</span>
+
                     <span className="profile-info-value">
                       {profile?.address || 'No address provided'}
                     </span>
                   </div>
                 </div>
               </div>
+
             </div>
           </section>
         </div>
 
         <div className="profile-layout">
+
           <div className="profile-column profile-primary-column">
             <section className="profile-section profile-history-section">
               <div className="profile-settings-group">
                 <h2 className="profile-group-title">Orders</h2>
+
                 <div className="profile-settings-list">
+
                   <button
                     className="profile-settings-item profile-view-orders-card"
                     onClick={() => navigate('/order-history')}
@@ -174,14 +271,17 @@ export default function Profile() {
                     <div className="profile-settings-icon blue-bg">
                       <Icon name="cart" size={18} color="#0b6e99" />
                     </div>
+
                     <div className="profile-settings-text">
                       <span className="profile-settings-label">
                         View All Orders
                       </span>
+
                       <span className="profile-settings-sub">
                         View your previous and completed orders
                       </span>
                     </div>
+
                     <Icon name="chevron-right" size={18} color="#cbd5e1" />
                   </button>
 
@@ -191,15 +291,18 @@ export default function Profile() {
                     error={receiptError}
                     onRetry={loadReceipts}
                   />
+
                 </div>
               </div>
             </section>
           </div>
 
           <div className="profile-column profile-secondary-column">
+
             <section className="profile-section profile-settings-section">
               <div className="profile-settings-group">
                 <h2 className="profile-group-title">Account</h2>
+
                 <div className="profile-settings-list">
                   <button
                     className="profile-settings-item"
@@ -208,14 +311,17 @@ export default function Profile() {
                     <div className="profile-settings-icon blue-bg">
                       <Icon name="lock" size={18} color="#0b6e99" />
                     </div>
+
                     <div className="profile-settings-text">
                       <span className="profile-settings-label">
                         Change password
                       </span>
+
                       <span className="profile-settings-sub">
                         Update your password
                       </span>
                     </div>
+
                     <Icon name="chevron-right" size={18} color="#cbd5e1" />
                   </button>
                 </div>
@@ -225,7 +331,9 @@ export default function Profile() {
             <section className="profile-section profile-preferences-section">
               <div className="profile-settings-group">
                 <h2 className="profile-group-title">Preferences</h2>
+
                 <div className="profile-settings-list">
+
                   <button
                     className="profile-settings-item profile-language-item"
                     onClick={() => navigate('/profile/language')}
@@ -233,12 +341,17 @@ export default function Profile() {
                     <div className="profile-settings-icon blue-bg">
                       <Icon name="globe" size={18} color="#0b6e99" />
                     </div>
+
                     <div className="profile-settings-text">
-                      <span className="profile-settings-label">Language</span>
+                      <span className="profile-settings-label">
+                        Language
+                      </span>
+
                       <span className="profile-settings-sub">
                         {user?.language || 'English'}
                       </span>
                     </div>
+
                     <Icon name="chevron-right" size={18} color="#cbd5e1" />
                   </button>
 
@@ -249,14 +362,20 @@ export default function Profile() {
                     <div className="profile-settings-icon blue-bg">
                       <Icon name="moon" size={18} color="#0b6e99" />
                     </div>
+
                     <div className="profile-settings-text">
-                      <span className="profile-settings-label">Dark mode</span>
+                      <span className="profile-settings-label">
+                        Dark mode
+                      </span>
+
                       <span className="profile-settings-sub">
                         Switch the app appearance
                       </span>
                     </div>
+
                     <Icon name="chevron-right" size={18} color="#cbd5e1" />
                   </button>
+
                 </div>
               </div>
             </section>
@@ -264,6 +383,7 @@ export default function Profile() {
             <section className="profile-section profile-support-section">
               <div className="profile-settings-group">
                 <h2 className="profile-group-title">Support</h2>
+
                 <div className="profile-settings-list">
                   <button
                     className="profile-settings-item"
@@ -272,16 +392,19 @@ export default function Profile() {
                     <div className="profile-settings-icon blue-bg">
                       <Icon name="mail" size={18} color="#0b6e99" />
                     </div>
+
                     <div className="profile-settings-text">
                       <span className="profile-settings-label">
                         Send feedback
                       </span>
                     </div>
+
                     <Icon name="chevron-right" size={18} color="#cbd5e1" />
                   </button>
                 </div>
               </div>
             </section>
+
           </div>
         </div>
 
@@ -294,6 +417,7 @@ export default function Profile() {
         >
           Log out
         </button>
+
       </div>
 
       {showLogoutConfirmation && (

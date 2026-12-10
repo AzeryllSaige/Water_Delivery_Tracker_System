@@ -102,13 +102,6 @@
   font-weight: 800;
 }
 
-.admin-notifications-intro p {
-  margin: 5px 0 0;
-  color: #668397;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .admin-notifications-toolbar {
   display: flex;
   align-items: center;
@@ -257,10 +250,10 @@
 }
 
 .admin-notification-feedback {
-  margin: 12px 0;
+  margin: 9px 0;
   color: #526d7c;
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -353,7 +346,6 @@ body.dark-mode .admin-notifications-message strong {
   color: #e2f2f8;
 }
 
-body.dark-mode .admin-notifications-intro p,
 body.dark-mode .admin-notifications-toolbar small,
 body.dark-mode .admin-notification-customer small,
 body.dark-mode .admin-notification-reference small,
@@ -508,18 +500,18 @@ body.dark-mode .screen.admin-screen.admin-notifications-screen > .admin-notifica
 }
 
 .screen.admin-screen.admin-notifications-screen .admin-notifications-intro {
-  gap: 14px;
-  margin: 0 0 18px;
-  padding: 18px;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+}
+
+.screen.admin-screen.admin-notifications-screen .admin-notifications-intro-icon {
+  width: 36px;
+  height: 36px;
 }
 
 .screen.admin-screen.admin-notifications-screen .admin-notifications-intro strong {
-  font-size: 16px;
-}
-
-.screen.admin-screen.admin-notifications-screen .admin-notifications-intro p {
   font-size: 14px;
-  line-height: 1.55;
 }
 
 .screen.admin-screen.admin-notifications-screen .admin-notifications-toolbar {
@@ -541,12 +533,12 @@ body.dark-mode .screen.admin-screen.admin-notifications-screen > .admin-notifica
 }
 
 .screen.admin-screen.admin-notifications-screen .admin-notifications-list {
-  gap: 14px;
+  gap: 10px;
   margin: 0;
 }
 
 .screen.admin-screen.admin-notifications-screen .admin-notification-card {
-  padding: 18px;
+  padding: 14px;
   border-radius: 16px;
   box-shadow: 0 3px 12px rgba(21, 56, 75, 0.05);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
@@ -647,20 +639,6 @@ body.dark-mode .screen.admin-screen.admin-notifications-screen .admin-notificati
     min-height: 42px;
     gap: 5px;
     padding: 7px 8px;
-    font-size: 12px;
-  }
-
-  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro {
-    gap: 10px;
-    margin-bottom: 14px;
-    padding: 14px;
-  }
-
-  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro strong {
-    font-size: 14px;
-  }
-
-  .screen.admin-screen.admin-notifications-screen .admin-notifications-intro p {
     font-size: 12px;
   }
 

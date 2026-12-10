@@ -18,8 +18,10 @@ function formatDate(value) {
   if (Number.isNaN(date.getTime())) return 'Date unavailable'
 
   return date.toLocaleString('en-PH', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   })
 }
 
@@ -45,7 +47,7 @@ function FeedbackCard({ item, updating, onMarkReviewed }) {
 
       <div className="admin-notification-reference">
         <span>{item.category || 'General Feedback'}</span>
-        <small>{item.reference || 'No reference'}</small>
+        {item.reference && <small>{item.reference}</small>}
       </div>
 
       <p className="admin-notification-feedback">{item.message}</p>
@@ -115,7 +117,6 @@ function OrderNotificationCard({ item, updating, onMarkRead }) {
 
       <div className="admin-notification-reference">
         <span>{category}</span>
-        <small>{item.type || 'Notification'}</small>
       </div>
 
       <p className="admin-notification-feedback">{item.message}</p>
@@ -136,8 +137,6 @@ function OrderNotificationCard({ item, updating, onMarkRead }) {
             {updating ? 'Updating...' : 'Mark Read'}
           </button>
         )}
-
-        {item.isRead && <small>Read</small>}
       </div>
     </article>
   )
@@ -285,7 +284,7 @@ export default function AdminNotifications() {
 
         <div className="admin-notifications-heading">
           <h1>Notifications and Feedback</h1>
-          <p>Manage customer updates and feedback submissions</p>
+          <p>Order updates and customer feedback</p>
         </div>
       </header>
 
@@ -347,15 +346,9 @@ export default function AdminNotifications() {
           <div>
             <strong>
               {isNotificationsTab
-                ? 'Order & Payment Updates'
+                ? 'Orders & Payments'
                 : 'Customer Feedback'}
             </strong>
-
-            <p>
-              {isNotificationsTab
-                ? 'Stay updated when customers confirm orders, cancel orders, or make partial and full payments.'
-                : 'Review suggestions, concerns, and messages sent by your customers.'}
-            </p>
           </div>
         </section>
 
@@ -369,8 +362,8 @@ export default function AdminNotifications() {
 
             <small>
               {isNotificationsTab
-                ? `${unreadNotificationCount} unread notifications`
-                : `${newFeedbackCount} new submissions waiting for review`}
+                ? `${unreadNotificationCount} unread`
+                : `${newFeedbackCount} new`}
             </small>
           </div>
 
@@ -382,7 +375,7 @@ export default function AdminNotifications() {
                 disabled={markingAllRead || loading || updatingId !== null}
               >
                 <Icon name="check-check" size={14} />
-                {markingAllRead ? 'Marking...' : 'Mark all as read'}
+                {markingAllRead ? 'Marking...' : 'Mark all read'}
               </button>
             )}
             <button type="button" onClick={loadData} disabled={loading}>

@@ -1,0 +1,403 @@
+.screen.with-nav.rider-profile-screen .rider-profile-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 1006px);
+  max-width: 1006px;
+  padding: 0 0 20px;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-content > * {
+  flex-shrink: 0;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-overview,
+.screen.with-nav.rider-profile-screen .profile-account-card,
+.screen.with-nav.rider-profile-screen .settings-card {
+  overflow: hidden;
+  border: 1px solid #DCE7ED;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(27, 62, 84, 0.04);
+}
+
+.screen.with-nav.rider-profile-screen .profile-summary {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 112px;
+  height: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  margin: 0;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 0;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.screen.with-nav.rider-profile-screen .avatar-stack {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  margin: 0;
+  border: 2px solid #E3F0F6;
+  border-radius: 50%;
+  background: #E8F3F8;
+}
+
+.screen.with-nav.rider-profile-screen .avatar-stack img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.screen.with-nav.rider-profile-screen .name-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 0;
+}
+
+.screen.with-nav.rider-profile-screen .rider-name {
+  max-width: 100%;
+  overflow: hidden;
+  margin: 0;
+  color: #102A3A;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen.with-nav.rider-profile-screen .profile-account-label {
+  color: #64788A;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.screen.with-nav.rider-profile-screen .availability-badge {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 1px 0 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #E2F6EC;
+}
+
+.screen.with-nav.rider-profile-screen .availability-badge.inactive {
+  background: #EDF1F4;
+}
+
+.screen.with-nav.rider-profile-screen .availability-badge .status-text {
+  color: #16804A;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.screen.with-nav.rider-profile-screen .availability-badge.inactive .status-text {
+  color: #64748B;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-edit-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 8px 4px 8px 10px;
+  color: #0B6E99;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-edit-link:hover {
+  color: #09597C;
+  text-decoration: underline;
+}
+
+.screen.with-nav.rider-profile-screen .profile-details {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  overflow: visible;
+  margin: 0;
+  padding: 13px 0 0;
+  border-top: 1px solid #E2EBF0;
+}
+
+.screen.with-nav.rider-profile-screen .profile-details .profile-section-title,
+.screen.with-nav.rider-profile-screen .rider-profile-group > .profile-section-title,
+.screen.with-nav.rider-profile-screen .settings-section > .profile-section-title {
+  margin: 0 16px 7px;
+  color: #61798B;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.45px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.screen.with-nav.rider-profile-screen .details-card {
+  width: 100%;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.screen.with-nav.rider-profile-screen .detail-row {
+  min-height: 62px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+}
+
+.screen.with-nav.rider-profile-screen .detail-row + .detail-row {
+  border-top: 1px solid #E2EBF0;
+}
+
+.screen.with-nav.rider-profile-screen .detail-icon,
+.screen.with-nav.rider-profile-screen .edit-icon-bg,
+.screen.with-nav.rider-profile-screen .icon-wrap {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #E6F2F8;
+}
+
+.screen.with-nav.rider-profile-screen .detail-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.screen.with-nav.rider-profile-screen .detail-label {
+  color: #60798B;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.screen.with-nav.rider-profile-screen .detail-value {
+  overflow-wrap: anywhere;
+  color: #17314B;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-group {
+  width: 100%;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-group > .profile-section-title,
+.screen.with-nav.rider-profile-screen .settings-section > .profile-section-title {
+  margin: 0 0 8px;
+}
+
+.screen.with-nav.rider-profile-screen .profile-account-card {
+  border-radius: 16px;
+}
+
+.screen.with-nav.rider-profile-screen .edit-account-row {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.screen.with-nav.rider-profile-screen .edit-icon-bg {
+  border-radius: 12px;
+}
+
+.screen.with-nav.rider-profile-screen .edit-title {
+  color: #17314B;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.screen.with-nav.rider-profile-screen .edit-subtitle {
+  color: #64788A;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.screen.with-nav.rider-profile-screen .rider-profile-settings {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.screen.with-nav.rider-profile-screen .settings-section {
+  min-width: 0;
+}
+
+.screen.with-nav.rider-profile-screen .settings-card {
+  border-radius: 16px;
+}
+
+.screen.with-nav.rider-profile-screen .settings-row {
+  min-height: 64px;
+  padding: 10px 16px;
+}
+
+.screen.with-nav.rider-profile-screen .settings-row .icon-wrap {
+  border-radius: 12px;
+}
+
+.screen.with-nav.rider-profile-screen .settings-divider {
+  height: 1px;
+  margin: 0 16px;
+  background: #E2EBF0;
+}
+
+.screen.with-nav.rider-profile-screen .btn-logout {
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid #DCE7ED;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #C62828;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .rider-profile-overview,
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-summary,
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-account-card,
+body.dark-mode .screen.with-nav.rider-profile-screen .settings-card,
+body.dark-mode .screen.with-nav.rider-profile-screen .btn-logout {
+  border-color: #263B4A;
+  background: #182733;
+  box-shadow: none;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-summary {
+  border: 0;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-details,
+body.dark-mode .screen.with-nav.rider-profile-screen .detail-row + .detail-row {
+  border-color: #263B4A;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .settings-divider {
+  background: #263B4A;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .rider-name,
+body.dark-mode .screen.with-nav.rider-profile-screen .detail-value,
+body.dark-mode .screen.with-nav.rider-profile-screen .edit-title,
+body.dark-mode .screen.with-nav.rider-profile-screen .row-title {
+  color: #EDF5FA;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-account-label,
+body.dark-mode .screen.with-nav.rider-profile-screen .detail-label,
+body.dark-mode .screen.with-nav.rider-profile-screen .edit-subtitle,
+body.dark-mode .screen.with-nav.rider-profile-screen .row-subtitle,
+body.dark-mode .screen.with-nav.rider-profile-screen .profile-section-title {
+  color: #A9BDCA;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .detail-icon,
+body.dark-mode .screen.with-nav.rider-profile-screen .edit-icon-bg,
+body.dark-mode .screen.with-nav.rider-profile-screen .icon-wrap {
+  background: #203B4B;
+}
+
+body.dark-mode .screen.with-nav.rider-profile-screen .rider-profile-edit-link {
+  color: #7DD3FC;
+}
+
+@media (max-width: 520px) {
+  .screen.with-nav.rider-profile-screen .rider-profile-content {
+    gap: 14px;
+  }
+
+  .screen.with-nav.rider-profile-screen .profile-summary {
+    min-height: 96px;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .screen.with-nav.rider-profile-screen .avatar-stack {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+  }
+
+  .screen.with-nav.rider-profile-screen .rider-name {
+    font-size: 18px;
+  }
+
+  .screen.with-nav.rider-profile-screen .rider-profile-edit-link {
+    font-size: 12px;
+  }
+
+  .screen.with-nav.rider-profile-screen .detail-row {
+    min-height: 58px;
+    padding: 9px 13px;
+  }
+
+  .screen.with-nav.rider-profile-screen .profile-details .profile-section-title {
+    margin-right: 13px;
+    margin-left: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.with-nav.rider-profile-screen .profile-summary {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .screen.with-nav.rider-profile-screen .avatar-stack {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+  }
+
+  .screen.with-nav.rider-profile-screen .rider-name {
+    font-size: 16px;
+  }
+
+  .screen.with-nav.rider-profile-screen .rider-profile-edit-link {
+    padding-left: 4px;
+    font-size: 11px;
+  }
+}

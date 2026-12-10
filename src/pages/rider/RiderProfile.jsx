@@ -9,6 +9,7 @@ import Modal from '../../components/Modal.jsx'
 import { formatProfileAddress } from '../../services/api.js'
 import { useI18n } from '../../i18n.jsx'
 import { applyTheme, getSavedTheme, persistTheme } from '../../utils/theme.js'
+import './RiderProfile.css'
 
 export default function RiderProfile() {
   const { user, logout } = useAuth()
@@ -98,231 +99,229 @@ export default function RiderProfile() {
       <StatusBar />
 
       <main className="rider-profile-content">
-        <header className="rider-profile-header">
-          <h1 className="profile-title">Rider Profile</h1>
-          <Link to="/rider" className="droplet-logo" aria-label="Rider dashboard">
-            <Icon name="droplet" size={20} color="#0b7aad" />
-          </Link>
-        </header>
+        <section className="rider-profile-overview" aria-label="Rider profile">
+          <div className="profile-summary">
+            <div className="avatar-stack">
+              {user?.profilePhoto || user?.profilePicturePath ? (
+                <img
+                  src={user.profilePhoto || user.profilePicturePath}
+                  alt={`${user?.fullName || user?.name || 'Rider'} profile`}
+                />
+              ) : (
+                <Icon name="user" size={38} color="#0b6e99" />
+              )}
+            </div>
 
-        <section className="profile-summary" aria-label="Rider account">
-          <div className="avatar-stack">
-            {user?.profilePhoto || user?.profilePicturePath ? (
-              <img
-                src={user.profilePhoto || user.profilePicturePath}
-                alt="Rider profile"
-              />
-            ) : (
-              <Icon name="droplet" size={28} color="#0b7aad" />
-            )}
+            <div className="name-info">
+              <h1 className="rider-name">
+                {displayValue(user?.fullName || user?.name)}
+              </h1>
+              <span className="profile-account-label">Rider account</span>
+              <span className={`availability-badge${isActive ? '' : ' inactive'}`}>
+                <span className={`status-dot ${isActive ? 'active' : 'inactive'}`} />
+                <span className="status-text">
+                  {isActive ? 'Active' : 'Inactive'}
+                </span>
+              </span>
+            </div>
+
+            <Link to="/rider/edit-rider" className="rider-profile-edit-link">
+              Edit profile
+            </Link>
           </div>
 
-          <div className="name-info">
-            <h2 className="rider-name">
-              {displayValue(user?.fullName || user?.name)}
+          <section
+            className="profile-details"
+            aria-labelledby="personal-information-title"
+          >
+            <h2 className="profile-section-title" id="personal-information-title">
+              Personal information
             </h2>
-            <span className="profile-account-label">Rider account</span>
-            <span className={`availability-badge${isActive ? '' : ' inactive'}`}>
-              <span className={`status-dot ${isActive ? 'active' : 'inactive'}`} />
-              <span className="status-text">
-                {isActive ? 'Active' : 'Inactive'}
+
+            <div className="details-card">
+              {profileDetails.map((detail) => (
+                <div className="detail-row" key={detail.label}>
+                  <span className="detail-icon">
+                    <Icon name={detail.icon} size={18} color="#0b6e99" />
+                  </span>
+
+                  <span className="detail-copy">
+                    <span className="detail-label">{detail.label}</span>
+                    <span className="detail-value">{detail.value}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </section>
+
+        <section className="rider-profile-group" aria-labelledby="rider-orders-title">
+          <h2 className="profile-section-title" id="rider-orders-title">Orders</h2>
+          <div className="profile-account-card">
+            <Link to="/rider/delivery-history" className="edit-account-row">
+              <span className="edit-icon-bg">
+                <Icon name="cart" size={18} color="#0b6e99" />
               </span>
-            </span>
+
+              <span className="edit-text">
+                <span className="edit-title">Delivery history</span>
+                <span className="edit-subtitle">
+                  View your completed deliveries
+                </span>
+              </span>
+
+              <Icon name="chevron-right" size={18} color="#94a3b8" />
+            </Link>
+          </div>
+        </section>
+
+        <section className="rider-profile-group" aria-labelledby="rider-account-title">
+          <h2 className="profile-section-title" id="rider-account-title">Account</h2>
+          <div className="profile-account-card">
+            <Link to="/rider/edit-rider" className="edit-account-row">
+              <span className="edit-icon-bg">
+                <Icon name="user" size={18} color="#0b6e99" />
+              </span>
+
+              <span className="edit-text">
+                <span className="edit-title">Edit account</span>
+                <span className="edit-subtitle">
+                  Name, address, and contact number
+                </span>
+              </span>
+
+              <Icon name="chevron-right" size={18} color="#94a3b8" />
+            </Link>
           </div>
         </section>
 
         <section
-          className="profile-details"
-          aria-labelledby="personal-information-title"
+          className="rider-profile-settings"
+          aria-label="Application settings"
         >
-          <h2 className="profile-section-title" id="personal-information-title">
-            Personal information
-          </h2>
-
-          <div className="details-card">
-            {profileDetails.map((detail) => (
-              <div className="detail-row" key={detail.label}>
-                <span className="detail-icon">
-                  <Icon name={detail.icon} size={15} color="#0b7aad" />
-                </span>
-
-                <span className="detail-copy">
-                  <span className="detail-label">{detail.label}</span>
-                  <span className="detail-value">{detail.value}</span>
-                </span>
+          <section className="settings-section">
+            <h2 className="profile-section-title">Preferences</h2>
+            <div className="settings-card">
+              <div className="settings-row">
+                <div className="row-left">
+                  <div className="icon-wrap">
+                    <Icon name="moon" size={20} color="#0b6e99" />
+                  </div>
+                  <div className="text-group">
+                    <h3 className="row-title">Dark mode</h3>
+                    <p className="row-subtitle">Switch app appearance</p>
+                  </div>
+                </div>
+                <Toggle
+                  checked={darkMode}
+                  label="Dark mode"
+                  onChange={(checked) => {
+                    setDarkMode(checked)
+                    persistTheme(checked)
+                  }}
+                />
               </div>
-            ))}
-          </div>
 
-          <section
-            className="profile-account-section"
-            aria-labelledby="profile-account-title"
-          >
-            <h2 className="profile-section-title" id="profile-account-title">
-              Account
-            </h2>
+              <div className="settings-divider" />
 
-            <div className="profile-account-card">
-              <Link to="/rider/edit-rider" className="edit-account-row">
-                <span className="edit-icon-bg">
-                  <Icon name="user" size={18} color="#0b7aad" />
-                </span>
-
-                <span className="edit-text">
-                  <span className="edit-title">Edit account</span>
-                  <span className="edit-subtitle">
-                    Name, address, and contact number
-                  </span>
-                </span>
-
+              <button
+                type="button"
+                className="settings-row with-chevron"
+                onClick={() => setLanguageOpen((open) => !open)}
+                aria-label={`Change language, current language ${languageLabel}`}
+                aria-expanded={languageOpen}
+              >
+                <div className="row-left">
+                  <div className="icon-wrap">
+                    <Icon name="globe" size={20} color="#0b6e99" />
+                  </div>
+                  <div className="text-group">
+                    <h3 className="row-title">Language</h3>
+                    <p className="row-subtitle">{languageLabel}</p>
+                  </div>
+                </div>
                 <Icon name="chevron-right" size={18} color="#94a3b8" />
-              </Link>
+              </button>
 
-              <Link to="/rider/delivery-history" className="edit-account-row">
-                <span className="edit-icon-bg">
-                  <Icon name="cart" size={18} color="#0b7aad" />
-                </span>
-
-                <span className="edit-text">
-                  <span className="edit-title">Delivery history</span>
-                  <span className="edit-subtitle">
-                    View your completed deliveries
-                  </span>
-                </span>
-
-                <Icon name="chevron-right" size={18} color="#94a3b8" />
-              </Link>
+              {languageOpen && (
+                <div
+                  className="rider-language-options"
+                  role="radiogroup"
+                  aria-label="Language"
+                >
+                  {languages.map((item) => (
+                    <button
+                      type="button"
+                      key={item.code}
+                      className={`rider-language-option ${
+                        language === item.code ? 'active' : ''
+                      }`}
+                      role="radio"
+                      aria-checked={language === item.code}
+                      onClick={() => handleLanguageChange(item.code)}
+                    >
+                      <span>{item.label}</span>
+                      {language === item.code && (
+                        <Icon name="check" size={18} color="#0b6e99" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
-          <section
-            className="rider-profile-settings"
-            aria-label="Application settings"
-          >
-            <section className="settings-section">
-              <h2 className="profile-section-title">Appearance</h2>
-              <div className="settings-card">
-                <div className="settings-row">
-                  <div className="row-left">
-                    <div className="icon-wrap">
-                      <Icon name="moon" size={20} color="#0b7aad" />
-                    </div>
-                    <div className="text-group">
-                      <h3 className="row-title">Dark mode</h3>
-                      <p className="row-subtitle">Switch app appearance</p>
-                    </div>
+          <section className="settings-section">
+            <h2 className="profile-section-title">Notifications</h2>
+            <div className="settings-card">
+              <div className="settings-row">
+                <div className="row-left">
+                  <div className="icon-wrap">
+                    <Icon name="bell" size={22} color="#0b6e99" />
                   </div>
-                  <Toggle
-                    checked={darkMode}
-                    label="Dark mode"
-                    onChange={(checked) => {
-                      setDarkMode(checked)
-                      persistTheme(checked)
-                    }}
-                  />
+                  <div className="text-group">
+                    <h3 className="row-title">Push Notifications</h3>
+                    <p className="row-subtitle">New order and alerts</p>
+                  </div>
                 </div>
-
-                <div className="settings-divider" />
-
-                <button
-                  type="button"
-                  className="settings-row with-chevron"
-                  onClick={() => setLanguageOpen((open) => !open)}
-                  aria-label={`Change language, current language ${languageLabel}`}
-                  aria-expanded={languageOpen}
-                >
-                  <div className="row-left">
-                    <div className="icon-wrap">
-                      <Icon name="globe" size={20} color="#0b7aad" />
-                    </div>
-                    <div className="text-group">
-                      <h3 className="row-title">Language</h3>
-                      <p className="row-subtitle">{languageLabel}</p>
-                    </div>
-                  </div>
-                  <Icon name="chevron-right" size={18} color="#94a3b8" />
-                </button>
-
-                {languageOpen && (
-                  <div
-                    className="rider-language-options"
-                    role="radiogroup"
-                    aria-label="Language"
-                  >
-                    {languages.map((item) => (
-                      <button
-                        type="button"
-                        key={item.code}
-                        className={`rider-language-option ${
-                          language === item.code ? 'active' : ''
-                        }`}
-                        role="radio"
-                        aria-checked={language === item.code}
-                        onClick={() => handleLanguageChange(item.code)}
-                      >
-                        <span>{item.label}</span>
-                        {language === item.code && (
-                          <Icon name="check" size={18} color="#0b7aad" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <Toggle
+                  checked={pushNotifications}
+                  label="Push notifications"
+                  onChange={handlePushChange}
+                />
               </div>
-            </section>
 
-            <section className="settings-section">
-              <h2 className="profile-section-title">Notifications</h2>
-              <div className="settings-card">
-                <div className="settings-row">
-                  <div className="row-left">
-                    <div className="icon-wrap">
-                      <Icon name="bell" size={22} color="#0b7aad" />
-                    </div>
-                    <div className="text-group">
-                      <h3 className="row-title">Push Notifications</h3>
-                      <p className="row-subtitle">New order and alerts</p>
-                    </div>
+              <div className="settings-divider" />
+
+              <div className="settings-row">
+                <div className="row-left">
+                  <div className="icon-wrap">
+                    <Icon name="mail" size={20} color="#0b6e99" />
                   </div>
-                  <Toggle
-                    checked={pushNotifications}
-                    label="Push notifications"
-                    onChange={handlePushChange}
-                  />
-                </div>
-
-                <div className="settings-divider" />
-
-                <div className="settings-row">
-                  <div className="row-left">
-                    <div className="icon-wrap">
-                      <Icon name="mail" size={20} color="#0b7aad" />
-                    </div>
-                    <div className="text-group">
-                      <h3 className="row-title">Email Digests</h3>
-                      <p className="row-subtitle">Daily summary at 8:00 PM</p>
-                    </div>
+                  <div className="text-group">
+                    <h3 className="row-title">Email Digests</h3>
+                    <p className="row-subtitle">Daily summary at 8:00 PM</p>
                   </div>
-                  <Toggle
-                    checked={emailDigests}
-                    label="Email digests"
-                    onChange={handleEmailChange}
-                  />
                 </div>
+                <Toggle
+                  checked={emailDigests}
+                  label="Email digests"
+                  onChange={handleEmailChange}
+                />
               </div>
-            </section>
+            </div>
           </section>
-
-          <button
-            className="btn-logout"
-            onClick={() => {
-              setLogoutError('')
-              setShowLogoutConfirmation(true)
-            }}
-          >
-            Log out
-          </button>
         </section>
+
+        <button
+          className="btn-logout"
+          onClick={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(true)
+          }}
+        >
+          Log out
+        </button>
       </main>
 
       {showLogoutConfirmation && (

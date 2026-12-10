@@ -533,3 +533,315 @@ body.dark-mode .admin-settings-profile.is-editing .admin-settings-save-btn {
   background: #7dd3fc;
   color: #0f172a;
 }
+
+.screen.admin-screen.admin-settings-screen > .admin-profile-card,
+.screen.admin-screen.admin-settings-screen > .admin-settings-feedback,
+.screen.admin-screen.admin-settings-screen > .admin-account-settings-list,
+.screen.admin-screen.admin-settings-screen > .admin-settings-logout {
+  width: min(100%, 1006px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-card {
+  overflow: hidden;
+  margin-bottom: 18px;
+  border: 1px solid #DCE7ED;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(27, 62, 84, 0.04);
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-card-header {
+  min-height: 108px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-avatar {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid #E3F0F6;
+  border-radius: 50%;
+  background: #E8F3F8;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-identity {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-identity h2 {
+  max-width: 100%;
+  overflow: hidden;
+  margin: 0;
+  color: #102A3A;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-role {
+  width: fit-content;
+  margin: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #E6F2F8;
+  color: #0B6E99;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-edit-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 8px 4px 8px 10px;
+  background: transparent;
+  color: #0B6E99;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-edit-link:hover {
+  color: #09597C;
+  text-decoration: underline;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-personal {
+  padding-top: 13px;
+  border-top: 1px solid #E2EBF0;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-personal h2,
+.screen.admin-screen.admin-settings-screen .admin-settings-group > h2 {
+  margin: 0 16px 7px;
+  color: #61798B;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.45px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-row {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-row + .admin-profile-detail-row {
+  border-top: 1px solid #E2EBF0;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #E6F2F8;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-copy > span {
+  color: #60798B;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-profile-detail-copy > strong {
+  overflow-wrap: anywhere;
+  color: #17314B;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-feedback {
+  margin-bottom: 14px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-account-settings-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-group > h2 {
+  margin: 0 0 8px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-group-card {
+  overflow: hidden;
+  border: 1px solid #DCE7ED;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(27, 62, 84, 0.04);
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-group-card .admin-account-setting-row {
+  min-height: 64px;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-group-card .admin-account-setting-row + .admin-account-setting-row {
+  border-top: 1px solid #E2EBF0;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-account-setting-icon {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-radius: 12px;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-account-setting-copy strong {
+  color: #17314B;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-account-setting-copy small {
+  color: #64788A;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-settings-screen .admin-settings-logout {
+  min-height: 48px;
+  margin-top: 16px;
+  margin-bottom: 12px;
+  border: 1px solid #DCE7ED;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #C62828;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-card,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-settings-group-card,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-settings-logout {
+  border-color: #263B4A;
+  background: #182733;
+  box-shadow: none;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-personal,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-detail-row + .admin-profile-detail-row,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-settings-group-card .admin-account-setting-row + .admin-account-setting-row {
+  border-color: #263B4A;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-identity h2,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-detail-copy > strong,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-account-setting-copy strong {
+  color: #EDF5FA;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-personal h2,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-detail-copy > span,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-settings-group > h2,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-account-setting-copy small {
+  color: #A9BDCA;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-detail-icon,
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-account-setting-icon {
+  background: #203B4B;
+}
+
+body.dark-mode .screen.admin-screen.admin-settings-screen .admin-profile-edit-link {
+  color: #7DD3FC;
+}
+
+@media (max-width: 520px) {
+  .screen.admin-screen.admin-settings-screen > .admin-profile-card,
+  .screen.admin-screen.admin-settings-screen > .admin-account-settings-list,
+  .screen.admin-screen.admin-settings-screen > .admin-settings-logout {
+    width: 100%;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-card-header {
+    min-height: 96px;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-avatar {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-identity h2 {
+    font-size: 18px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-edit-link {
+    font-size: 12px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-detail-row {
+    min-height: 58px;
+    padding: 9px 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen.admin-screen.admin-settings-screen .admin-profile-card-header {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-avatar {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-identity h2 {
+    font-size: 16px;
+  }
+
+  .screen.admin-screen.admin-settings-screen .admin-profile-edit-link {
+    padding-left: 4px;
+    font-size: 11px;
+  }
+}

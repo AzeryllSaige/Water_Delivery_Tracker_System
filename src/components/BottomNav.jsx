@@ -166,7 +166,7 @@ export default function BottomNav() {
       label: 'Notifications',
       badgeKey: 'notifications',
     },
-    { to: '/admin/settings', icon: 'settings', label: 'Settings' },
+    { to: '/admin/settings', icon: 'user', label: 'Profile' },
   ]
 
   const items =

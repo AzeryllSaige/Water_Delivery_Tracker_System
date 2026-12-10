@@ -64,6 +64,25 @@ const settingsRows = [
   },
 ]
 
+const settingsGroups = [
+  {
+    title: 'Administration',
+    rows: [settingsRows[0], settingsRows[5]],
+  },
+  {
+    title: 'Store',
+    rows: [settingsRows[1], settingsRows[2]],
+  },
+  {
+    title: 'Security',
+    rows: [settingsRows[3]],
+  },
+  {
+    title: 'Preferences',
+    rows: [settingsRows[4]],
+  },
+]
+
 function SettingsRow({ row, onNavigate }) {
   return (
     <button
@@ -322,6 +341,8 @@ export default function AdminSettings() {
 
   const displayedPicture =
     previewPicture || getProfilePictureUrl(profilePicturePath)
+  const profileAddress =
+    formatProfileAddress({ ...user, ...form }) || 'Not provided'
 
   const savedProfileRows = savedSummary
     ? summaryFields.map(([key, label]) => ({
@@ -336,21 +357,89 @@ export default function AdminSettings() {
 
   return (
     <div className="screen with-nav admin-screen admin-settings-screen">
-      <header className="admin-page-header">
-        <button
-          className="admin-back-btn"
-          onClick={() => navigate('/admin')}
-          aria-label="Back to dashboard"
-        >
-          <Icon name="arrow-left" size={19} color="#0B6E99" />
-        </button>
+      {!editing && (
+        <section className="admin-profile-card" aria-label="Administrator profile">
+          <div className="admin-profile-card-header">
+            <span className="admin-profile-avatar">
+              {displayedPicture ? (
+                <img
+                  src={displayedPicture}
+                  alt="Administrator profile"
+                />
+              ) : (
+                <Icon name="user" size={38} color="#0B6E99" />
+              )}
+            </span>
 
-        <h1>Admin Settings</h1>
-      </header>
+            <div className="admin-profile-identity">
+              <h2>
+                {loading
+                  ? 'Loading account...'
+                  : form.fullName || user?.name || 'Admin'}
+              </h2>
+              <span className="admin-profile-role">Administrator</span>
+            </div>
 
-      <section className={`admin-settings-profile${editing ? ' is-editing' : ''}`}>
-        <div className={`admin-settings-edit-photo-card${editing ? ' is-editing' : ''}`}>
-          {editing && <h2 className="admin-settings-edit-section-title">Profile Photo</h2>}
+            <button
+              type="button"
+              className="admin-profile-edit-link"
+              onClick={() => {
+                setError('')
+                setSuccess('')
+                setEditing(true)
+              }}
+            >
+              Edit profile
+            </button>
+          </div>
+
+          <section
+            className="admin-profile-personal"
+            aria-labelledby="admin-profile-personal-title"
+          >
+            <h2 id="admin-profile-personal-title">Personal information</h2>
+            {[
+              {
+                label: 'Email address',
+                value: form.email || user?.email || 'Not provided',
+                icon: 'mail',
+              },
+              {
+                label: 'Phone number',
+                value: form.phoneNumber || user?.phoneNumber || 'Not provided',
+                icon: 'phone',
+              },
+              {
+                label: 'Location',
+                value: profileAddress,
+                icon: 'map-pin',
+              },
+            ].map((detail) => (
+              <div className="admin-profile-detail-row" key={detail.label}>
+                <span className="admin-profile-detail-icon">
+                  <Icon name={detail.icon} size={18} color="#0B6E99" />
+                </span>
+                <span className="admin-profile-detail-copy">
+                  <span>{detail.label}</span>
+                  <strong>{detail.value}</strong>
+                </span>
+              </div>
+            ))}
+          </section>
+        </section>
+      )}
+
+      {!editing && error && (
+        <div className="admin-settings-feedback error">{error}</div>
+      )}
+      {!editing && success && (
+        <div className="admin-settings-feedback success">{success}</div>
+      )}
+
+      {editing && (
+        <section className="admin-settings-profile is-editing">
+        <div className="admin-settings-edit-photo-card is-editing">
+          <h2 className="admin-settings-edit-section-title">Profile Photo</h2>
           <div className="admin-settings-picture-wrapper">
             {displayedPicture ? (
               <img
@@ -364,69 +453,33 @@ export default function AdminSettings() {
               </span>
             )}
 
-            {editing && (
-              <>
-                <button
-                  type="button"
-                  className="admin-settings-picture-edit"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading || saving || loading}
-                  aria-label="Upload profile picture"
-                  title="Upload profile picture"
-                >
-                  <Icon name="camera" size={16} color="#FFFFFF" />
-                </button>
+            <button
+              type="button"
+              className="admin-settings-picture-edit"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading || saving || loading}
+              aria-label="Upload profile picture"
+              title="Upload profile picture"
+            >
+              <Icon name="camera" size={16} color="#FFFFFF" />
+            </button>
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  onChange={handlePictureSelection}
-                  disabled={uploading || saving || loading}
-                />
-              </>
-            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              onChange={handlePictureSelection}
+              disabled={uploading || saving || loading}
+            />
           </div>
-          {editing && (
-            <p className="admin-settings-edit-photo-hint">
-              Tap the camera icon to update your photo.
-            </p>
-          )}
+          <p className="admin-settings-edit-photo-hint">
+            Tap the camera icon to update your photo.
+          </p>
         </div>
-
-        {!editing && loading ? (
-          <strong>Loading account...</strong>
-        ) : !editing && (
-          <>
-            <strong>{form.fullName || user?.name || 'Admin'}</strong>
-            <span className="admin-settings-email">
-              {form.email || user?.email || ''}
-            </span>
-            <span className="admin-settings-email">
-              Location: {formatProfileAddress(user) || 'Not provided'}
-            </span>
-            <span className="admin-settings-role">Administrator</span>
-          </>
-        )}
 
         {uploading && (
           <small>Uploading picture...</small>
-        )}
-
-        {!editing && (
-          <button
-            type="button"
-            className="admin-settings-edit-btn"
-            onClick={() => {
-              setError('')
-              setSuccess('')
-              setEditing(true)
-            }}
-          >
-            <Icon name="edit-2" size={16} />
-            Edit My Account
-          </button>
         )}
 
         {error && (
@@ -539,18 +592,26 @@ export default function AdminSettings() {
             </footer>
           </section>
         )}
-      </section>
+        </section>
+      )}
 
       <section
         className="admin-account-settings-list"
         aria-label="Admin settings"
       >
-        {settingsRows.map((row) => (
-          <SettingsRow
-            key={row.title}
-            row={row}
-            onNavigate={navigate}
-          />
+        {settingsGroups.map((group) => (
+          <section className="admin-settings-group" key={group.title}>
+            <h2>{group.title}</h2>
+            <div className="admin-settings-group-card">
+              {group.rows.map((row) => (
+                <SettingsRow
+                  key={row.title}
+                  row={row}
+                  onNavigate={navigate}
+                />
+              ))}
+            </div>
+          </section>
         ))}
       </section>
 
