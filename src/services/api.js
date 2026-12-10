@@ -1063,3 +1063,35 @@ export async function uploadStoreLogo(file) {
 export function getStoreLogoUrl(path) {
   return backendFileUrl(path)
 }
+
+
+// ===============================
+// CUSTOMER FEEDBACK
+// ===============================
+
+export async function submitFeedback(feedbackData) {
+  return await apiRequest('/Feedback', {
+    method: 'POST',
+    body: JSON.stringify({
+      category: feedbackData.category,
+      message: feedbackData.message,
+    }),
+  })
+}
+
+// ===============================
+// ADMIN FEEDBACK
+// ===============================
+
+export async function getAdminFeedback() {
+  return await apiArrayRequest('/Feedback', {
+    method: 'GET',
+  })
+}
+
+export async function updateFeedbackStatus(feedbackId, status) {
+  return await apiRequest(`/Feedback/${feedbackId}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+  })
+}

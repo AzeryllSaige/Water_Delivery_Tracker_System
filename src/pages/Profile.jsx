@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import Modal from '../components/Modal.jsx'
 import ReceiptHistoryCard from '../components/ReceiptHistoryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getMyReceipts, getProfile } from '../services/api.js'
@@ -13,6 +14,8 @@ export default function Profile() {
   const [receipts, setReceipts] = useState([])
   const [receiptLoading, setReceiptLoading] = useState(true)
   const [receiptError, setReceiptError] = useState('')
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -52,8 +55,12 @@ export default function Profile() {
   }, [])
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+    try {
+      await logout()
+      navigate('/login')
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
   }
 
   const fullName = profile
@@ -278,11 +285,32 @@ export default function Profile() {
 
         <button
           className="profile-logout-btn"
-          onClick={handleLogout}
+          onClick={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(true)
+          }}
         >
           Log out
         </button>
       </div>
+
+      {showLogoutConfirmation && (
+        <Modal
+          title="Are you sure you want to log out?"
+          icon="info"
+          overlayClassName="logout-confirm-overlay"
+          cardClassName="logout-confirm-card"
+          buttonLabel="Yes"
+          onClose={handleLogout}
+          secondaryLabel="No"
+          onSecondary={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(false)
+          }}
+        >
+          {logoutError || 'You will be signed out of your account.'}
+        </Modal>
+      )}
     </div>
   )
 }

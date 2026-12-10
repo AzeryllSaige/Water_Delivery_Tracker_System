@@ -54,3 +54,115 @@
 .admin-detail-screen .admin-update-submit {
   max-width: 100%;
 }
+
+.screen.admin-screen.admin-detail-screen {
+  --order-detail-ink: #0F172A;
+  --order-detail-muted: #475569;
+}
+
+body.dark-mode .screen.admin-screen.admin-detail-screen {
+  --order-detail-ink: #F1F5F9;
+  --order-detail-muted: #CBD5E1;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-title h1 {
+  color: var(--order-detail-ink);
+  font-size: 23px;
+  line-height: 1.3;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-title p {
+  color: var(--order-detail-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-header > .admin-status-badge {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-card h2 {
+  color: var(--order-detail-ink);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-card > p {
+  color: var(--order-detail-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-top > span {
+  color: var(--order-detail-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-top > strong {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-top small {
+  font-size: 12px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-bottom > div > span {
+  color: var(--order-detail-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-bottom strong {
+  color: var(--order-detail-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-item-copy strong,
+.screen.admin-screen.admin-detail-screen .admin-item-price {
+  color: var(--order-detail-ink);
+  font-size: 14px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-item-copy span {
+  color: var(--order-detail-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-delivery-row {
+  color: var(--order-detail-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-delivery-row strong {
+  color: var(--order-detail-ink);
+  font-size: 14px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-timeline-copy strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-timeline-copy span {
+  color: var(--order-detail-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-cancelled-alert strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-cancelled-alert p {
+  font-size: 13px;
+  line-height: 1.45;
+}

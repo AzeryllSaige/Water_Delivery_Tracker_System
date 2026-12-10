@@ -34,6 +34,7 @@ import FeedbackSubmitted from './pages/FeedbackSubmitted.jsx'
 import AboutAquaTrack from './pages/AboutAquaTrack.jsx'
 
 import AdminDashboard from './pages/AdminDashboard.jsx'
+import AdminNotifications from './pages/AdminNotifications.jsx'
 import AdminOrders from './pages/AdminOrders.jsx'
 import AdminOrderDetails from './pages/AdminOrderDetails.jsx'
 import AdminCustomers from './pages/AdminCustomers.jsx'
@@ -133,6 +134,7 @@ export default function App() {
 
   const isCustomerSession =
     String(user?.role ?? user?.accountType ?? '').toLowerCase() === 'customer'
+
   const showProfileCompletionBanner = isCustomerSession && showNav
 
   return (
@@ -144,7 +146,6 @@ export default function App() {
               {showProfileCompletionBanner && <ProfileCompletionBanner />}
 
               <Routes>
-
                 {/* PUBLIC ROUTES */}
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
@@ -187,6 +188,7 @@ export default function App() {
 
                 {/* ADMIN ROUTES */}
                 <Route path="/admin" element={adminOnly(<AdminDashboard />)} />
+                <Route path="/admin/notifications" element={adminOnly(<AdminNotifications />)} />
                 <Route path="/admin/orders" element={adminOnly(<AdminOrders />)} />
                 <Route path="/admin/orders/:orderId" element={adminOnly(<AdminOrderDetails />)} />
                 <Route path="/admin/customers" element={adminOnly(<AdminCustomers />)} />
@@ -216,15 +218,11 @@ export default function App() {
 
                 {/* UNKNOWN ROUTES */}
                 <Route path="*" element={<Navigate to="/login" replace />} />
-
               </Routes>
 
               {showNav && <BottomNav />}
-
               {showNav && user?.role === 'customer' && <ChatWidget />}
-
               <SessionTimeout />
-
             </PhoneFrame>
           </AdminStoreProvider>
         </AdminUsersProvider>

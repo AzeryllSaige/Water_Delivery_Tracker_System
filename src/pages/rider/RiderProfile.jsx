@@ -1,17 +1,25 @@
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
+import Modal from '../../components/Modal.jsx'
 
 export default function RiderProfile() {
   const { user, logout } = useAuth()
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
   const isActive = user?.isActive ?? true
 
   const handleLogout = async () => {
-    await logout()
+    try {
+      await logout()
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
   }
 
   const displayValue = (value) => value?.trim() || 'Not provided'
@@ -154,7 +162,13 @@ export default function RiderProfile() {
         </Link>
 
         {/* Logout Button */}
-        <button className="btn-logout" onClick={handleLogout}>
+        <button
+          className="btn-logout"
+          onClick={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(true)
+          }}
+        >
           Log out
         </button>
 
@@ -163,6 +177,24 @@ export default function RiderProfile() {
           Delivery History
         </Link>
       </section>
+
+      {showLogoutConfirmation && (
+        <Modal
+          title="Are you sure you want to log out?"
+          icon="info"
+          overlayClassName="logout-confirm-overlay"
+          cardClassName="logout-confirm-card"
+          buttonLabel="Yes"
+          onClose={handleLogout}
+          secondaryLabel="No"
+          onSecondary={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(false)
+          }}
+        >
+          {logoutError || 'You will be signed out of your account.'}
+        </Modal>
+      )}
 
       <BottomNav />
     </div>
