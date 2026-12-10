@@ -14,17 +14,20 @@ export default function RiderDashboard() {
 
   const [activeDelivery, setActiveDelivery] = useState(null)
   const [upNext, setUpNext] = useState(null)
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState([])
   const [assignedCount, setAssignedCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const riderName = user?.fullName || user?.name || 'Rider'
   const firstName = riderName.trim().split(/\s+/)[0] || 'Rider'
+
   const riderPhoto =
     user?.profilePhoto ||
     user?.profilePicturePath ||
     user?.avatar ||
     user?.photoUrl
+
   const isActiveRider = user?.isActive ?? true
 
   useEffect(() => {
@@ -39,22 +42,32 @@ export default function RiderDashboard() {
         const allOrders = Array.isArray(orders) ? orders : []
 
         const activeOrders = allOrders.filter(
-          (order) => order.status !== 'delivered'
+          (order) =>
+            order.status !== 'completed' &&
+            order.status !== 'cancelled'
         )
 
-        const currentDelivery = activeOrders.find(
-          (order) => order.status === 'out_for_delivery'
-        ) || null
+        const currentDelivery =
+          activeOrders.find(
+            (order) => order.status === 'out_for_delivery'
+          ) || null
 
-        const upcomingOrder = activeOrders.find(
-          (order) =>
-            order.status === 'pending' ||
-            order.status === 'preparing'
-        ) || null
+        const upcomingOrder =
+          activeOrders.find(
+            (order) =>
+              order.status === 'accepted' ||
+              order.status === 'pending' ||
+              order.status === 'preparing'
+          ) || null
+
+        const waitingOrders = activeOrders.filter(
+          (order) => order.status === 'delivered'
+        )
 
         if (isMounted) {
           setActiveDelivery(currentDelivery)
           setUpNext(upcomingOrder)
+          setAwaitingConfirmation(waitingOrders)
           setAssignedCount(activeOrders.length)
         }
       } catch (err) {
@@ -70,8 +83,16 @@ export default function RiderDashboard() {
 
     loadDashboard()
 
+    // Refresh dashboard periodically for customer confirmation updates.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadDashboard()
+      }
+    }, 10000)
+
     return () => {
       isMounted = false
+      clearInterval(interval)
     }
   }, [])
 
@@ -107,33 +128,45 @@ export default function RiderDashboard() {
         <div className="rider-profile-summary">
           <div className="rider-info">
             <div className="avatar-frame">
-              {riderPhoto
-                ? (
-                  <img
-                    src={riderPhoto}
-                    alt={riderName}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      borderRadius: 'inherit',
-                      objectFit: 'cover',
-                    }}
-                  />
-                )
-                : <Icon name="user" size={22} color="#fff" />}
+              {riderPhoto ? (
+                <img
+                  src={riderPhoto}
+                  alt={riderName}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: 'inherit',
+                    objectFit: 'cover',
+                  }}
+                />
+              ) : (
+                <Icon name="user" size={22} color="#fff" />
+              )}
             </div>
 
             <div className="identity-block">
               <h1 className="rider-title">Rider Dashboard</h1>
-              <p className="rider-greeting">Welcome back, {firstName}</p>
+              <p className="rider-greeting">
+                Welcome back, {firstName}
+              </p>
+
               <div className="online-status">
-                <div className={`status-dot ${isActiveRider ? 'active' : 'inactive'}`} />
+                <div
+                  className={`status-dot ${
+                    isActiveRider ? 'active' : 'inactive'
+                  }`}
+                />
+
                 <span
                   className="status-text"
-                  style={{ color: isActiveRider ? '#00a896' : '#64748b' }}
+                  style={{
+                    color: isActiveRider ? '#00a896' : '#64748b',
+                  }}
                 >
                   {isActiveRider ? 'ACTIVE' : 'INACTIVE'}
-                  {user?.vehicleType ? ` · ${user.vehicleType}` : ' RIDER ACCOUNT'}
+                  {user?.vehicleType
+                    ? ` · ${user.vehicleType}`
+                    : ' RIDER ACCOUNT'}
                 </span>
               </div>
             </div>
@@ -165,6 +198,7 @@ export default function RiderDashboard() {
           </div>
         )}
 
+        {/* ACTIVE DELIVERY */}
         {!error && activeDelivery && (
           <div className="active-delivery-card">
             <div className="card-header">
@@ -189,11 +223,15 @@ export default function RiderDashboard() {
                 <span className="spec-item">
                   {activeDelivery.location}
                 </span>
+
                 <span className="divider">·</span>
+
                 <span className="spec-item">
                   {activeDelivery.items}
                 </span>
+
                 <span className="divider">·</span>
+
                 <span className="spec-time">
                   {activeDelivery.time}
                 </span>
@@ -207,13 +245,18 @@ export default function RiderDashboard() {
                   alt="Map preview"
                   className="dashboard-map-image"
                 />
+
                 <div className="eta-banner">
                   <div className="eta-left">
-                    <span className="eta-main">Delivery in progress</span>
+                    <span className="eta-main">
+                      Delivery in progress
+                    </span>
+
                     <span className="eta-distance">
                       Route preview only
                     </span>
                   </div>
+
                   <div className="live-indicator">
                     <Icon name="map-pin" size={16} color="#fff" />
                     <span className="live-text">MAP</span>
@@ -247,17 +290,22 @@ export default function RiderDashboard() {
             <Icon name="truck" size={48} color="#cbd5e1" />
             <p className="empty-text">No active delivery</p>
             <p className="empty-sub">
-              An order marked Out for Delivery will appear here
+              An order marked Out for Delivery will appear here.
             </p>
           </div>
         )}
 
+        {/* UPCOMING / ACCEPTED ORDER */}
         {!error && upNext && (
           <Link
             to={`/rider/job-details/${upNext.id}`}
             className="up-next-container"
           >
-            <span className="up-next-label">Up Next</span>
+            <span className="up-next-label">
+              {upNext.status === 'accepted'
+                ? 'Accepted Order'
+                : 'Up Next'}
+            </span>
 
             <div className="up-next-card">
               <div className="next-left">
@@ -277,11 +325,55 @@ export default function RiderDashboard() {
           </Link>
         )}
 
-        {!error && !upNext && assignedCount > 0 && !activeDelivery && (
-          <p className="empty-sub">
-            No upcoming orders at the moment.
-          </p>
+        {/* WAITING FOR CUSTOMER CONFIRMATION */}
+        {!error && awaitingConfirmation.length > 0 && (
+          <div style={{ marginTop: '20px' }}>
+            <span className="up-next-label">
+              Waiting for Customer Confirmation
+            </span>
+
+            {awaitingConfirmation.map((order) => (
+              <Link
+                key={order.id}
+                to={`/rider/job-details/${order.id}`}
+                className="up-next-container"
+                style={{ display: 'block', marginTop: '10px' }}
+              >
+                <div
+                  className="up-next-card"
+                  style={{
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                  }}
+                >
+                  <div className="next-left">
+                    <span className="next-order">
+                      #{order.id} · {order.customer}
+                    </span>
+
+                    <span className="next-meta">
+                      Delivery reported. Awaiting customer confirmation.
+                    </span>
+                  </div>
+
+                  <div className="status-badge">
+                    <span>Delivered</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
         )}
+
+        {!error &&
+          !upNext &&
+          assignedCount > 0 &&
+          !activeDelivery &&
+          awaitingConfirmation.length === 0 && (
+            <p className="empty-sub">
+              No upcoming orders at the moment.
+            </p>
+          )}
       </main>
 
       <BottomNav />

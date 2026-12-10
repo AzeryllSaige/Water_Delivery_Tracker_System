@@ -1,3 +1,4 @@
+
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
@@ -8,6 +9,7 @@ export default function BottomNav() {
   const customerItems = [
     { to: '/home', icon: 'home', label: 'Home' },
     { to: '/orders/new', icon: 'cart', label: 'Orders' },
+    { to: '/messages', icon: 'message-circle', label: 'Messages' },
     { to: '/notifications', icon: 'bell', label: 'Notifications' },
     { to: '/profile', icon: 'user', label: 'Profile' },
   ]
@@ -15,6 +17,7 @@ export default function BottomNav() {
   const riderItems = [
     { to: '/rider', icon: 'home', label: 'Home' },
     { to: '/rider/orders', icon: 'cart', label: 'Orders' },
+    { to: '/rider/messages', icon: 'message-circle', label: 'Messages' },
     { to: '/rider/profile', icon: 'user', label: 'Profile' },
     { to: '/rider/settings', icon: 'settings', label: 'Settings' },
   ]
@@ -39,9 +42,12 @@ export default function BottomNav() {
       aria-label="Primary navigation"
     >
       <div className="nav-brand" aria-label="AquaTrack">
-        <span className="nav-brand-icon"><Icon name="droplet" size={20} color="#fff" /></span>
+        <span className="nav-brand-icon">
+          <Icon name="droplet" size={20} color="#fff" />
+        </span>
         <span>AquaTrack</span>
       </div>
+
       {items.map((item) => (
         <NavLink
           key={item.to}

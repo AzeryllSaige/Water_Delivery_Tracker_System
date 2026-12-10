@@ -10,10 +10,14 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
 
   useEffect(() => {
     let isMounted = true
+    let isFirstLoad = true
 
     async function loadOrders() {
       try {
-        setLoading(true)
+        if (isFirstLoad && isMounted) {
+          setLoading(true)
+        }
+
         setError('')
 
         const data = await api.getRiderActiveOrders()
@@ -28,14 +32,22 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
       } finally {
         if (isMounted) {
           setLoading(false)
+          isFirstLoad = false
         }
       }
     }
 
     loadOrders()
 
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadOrders()
+      }
+    }, 10000)
+
     return () => {
       isMounted = false
+      clearInterval(interval)
     }
   }, [])
 
@@ -80,8 +92,9 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
               <h3 className="job-title">
                 #{order.id} · {order.customer}
               </h3>
-              <span className={`status-badge ${order.statusClass}`}>
-                {order.statusLabel}
+
+              <span className={`status-badge ${order.statusClass || ''}`}>
+                {order.statusLabel || order.status}
               </span>
             </div>
 
@@ -89,6 +102,25 @@ export default function ActiveOrdersPanel({ onSelectOrder }) {
               {order.location} · {order.items} · {order.time || order.date}
             </p>
           </button>
+
+          {order.status === 'delivered' && (
+            <div
+              style={{
+                padding: '10px 12px',
+                marginTop: '8px',
+                borderRadius: '8px',
+                background: '#eff6ff',
+                color: '#1d4ed8',
+                fontSize: '12px',
+              }}
+            >
+              <strong>Awaiting Customer Confirmation</strong>
+              <p style={{ margin: '4px 0 0' }}>
+                The customer must confirm receipt before this order
+                moves to Completed.
+              </p>
+            </div>
+          )}
 
           <div className="job-action">
             {order.status === 'out_for_delivery' ? (

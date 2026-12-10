@@ -1,5 +1,9 @@
 
 import {
+  HubConnectionBuilder,
+  LogLevel,
+} from '@microsoft/signalr'
+import {
   findDemoAccount,
   getDemoToken,
   getDemoUserFromToken,
@@ -542,7 +546,6 @@ export async function createOrder(orderData) {
   })
 }
 
-// Submit another GCash payment toward an existing order.
 export async function submitAdditionalPayment(orderId, paymentData) {
   return await apiRequest(`/Orders/${orderId}/payments`, {
     method: 'POST',
@@ -578,7 +581,6 @@ export async function updateOrderStatus(orderId, status) {
   })
 }
 
-// Admin verification for a specific payment transaction.
 export async function updatePaymentStatus(
   orderId,
   paymentStatus,
@@ -612,6 +614,13 @@ export async function confirmPickup(orderId) {
   })
 }
 
+// CUSTOMER: CONFIRM DELIVERY RECEIPT
+export async function confirmDelivery(orderId) {
+  return await apiRequest(`/Orders/${orderId}/confirm-delivery`, {
+    method: 'PUT',
+  })
+}
+
 // ===============================
 // CURRENT CUSTOMER ORDER
 // ===============================
@@ -628,7 +637,9 @@ export async function getCurrentOrder() {
     'processing',
     'preparing',
     'ready for pickup',
+    'accepted',
     'out for delivery',
+    'delivered',
   ])
 
   const order = (Array.isArray(orders) ? orders : [])
@@ -759,6 +770,7 @@ export async function markNotificationAsRead(notificationId) {
 
 function formatRiderOrder(order) {
   const rawStatus = order.status || 'Pending'
+  const normalizedStatus = rawStatus.toLowerCase()
 
   const statusMap = {
     pending: {
@@ -776,21 +788,36 @@ function formatRiderOrder(order) {
       statusClass: 'preparing',
       statusLabel: 'Preparing',
     },
+    accepted: {
+      status: 'accepted',
+      statusClass: 'accepted',
+      statusLabel: 'Accepted',
+    },
     'out for delivery': {
       status: 'out_for_delivery',
       statusClass: 'out-for-delivery',
-      statusLabel: 'Out for delivery',
+      statusLabel: 'Out for Delivery',
     },
     delivered: {
       status: 'delivered',
       statusClass: 'delivered',
-      statusLabel: 'Delivered',
+      statusLabel: 'Awaiting Customer Confirmation',
+    },
+    completed: {
+      status: 'completed',
+      statusClass: 'completed',
+      statusLabel: 'Completed',
+    },
+    cancelled: {
+      status: 'cancelled',
+      statusClass: 'cancelled',
+      statusLabel: 'Cancelled',
     },
   }
 
   const status =
-    statusMap[rawStatus.toLowerCase()] || {
-      status: rawStatus.toLowerCase().replaceAll(' ', '_'),
+    statusMap[normalizedStatus] || {
+      status: normalizedStatus.replaceAll(' ', '_'),
       statusClass: 'preparing',
       statusLabel: rawStatus,
     }
@@ -801,10 +828,15 @@ function formatRiderOrder(order) {
 
   return {
     id: order.orderId,
+    orderId: order.orderId,
     customer: order.customerName || 'Customer',
+    customerName: order.customerName || 'Customer',
     phone: order.customerPhoneNumber || '',
+    customerPhoneNumber: order.customerPhoneNumber || '',
     location: order.address || 'No delivery address',
+    address: order.address || '',
     items: `${order.gallons} Gallons`,
+    gallons: order.gallons,
     time: validDate
       ? orderDate.toLocaleString([], {
           dateStyle: 'medium',
@@ -818,6 +850,7 @@ function formatRiderOrder(order) {
           year: 'numeric',
         })
       : 'Date unavailable',
+    orderDate: order.orderDate,
     paymentMethod: order.paymentMethod || '',
     paymentStatus: order.paymentStatus || 'Not Required',
     totalAmount: order.totalAmount,
@@ -846,31 +879,60 @@ export async function getRiderOrderById(orderId) {
   return formatRiderOrder(order)
 }
 
+// RIDER: ACCEPT ASSIGNED ORDER
+export async function acceptRiderOrder(orderId) {
+  return await apiRequest(`/Orders/rider/my-orders/${orderId}/accept`, {
+    method: 'PUT',
+  })
+}
+
+// RIDER: START DELIVERY
+export async function startRiderDelivery(orderId) {
+  return await apiRequest(`/Orders/rider/my-orders/${orderId}/start-delivery`, {
+    method: 'PUT',
+  })
+}
+
+// RIDER: GET ACTIVE ORDERS
 export async function getRiderActiveOrders() {
   const orders = await getRiderAllOrders()
-  return orders.filter((order) => order.status !== 'delivered')
+
+  return orders.filter(
+    (order) =>
+      order.status !== 'completed' &&
+      order.status !== 'cancelled'
+  )
 }
 
+// RIDER: GET COMPLETED ORDERS
 export async function getRiderCompletedOrders() {
   const orders = await getRiderAllOrders()
-  return orders.filter((order) => order.status === 'delivered')
+
+  return orders.filter((order) => order.status === 'completed')
 }
 
+// RIDER: GET CURRENT ACTIVE DELIVERY
 export async function getRiderActiveDelivery() {
   const orders = await getRiderAllOrders()
-  return orders.find((order) => order.status === 'out_for_delivery') || null
+
+  return orders.find(
+    (order) => order.status === 'out_for_delivery'
+  ) || null
 }
 
+// RIDER: GET UPCOMING ORDERS
 export async function getRiderUpcomingOrders() {
   const orders = await getRiderAllOrders()
 
   return orders.filter(
     (order) =>
       order.status === 'pending' ||
-      order.status === 'preparing'
+      order.status === 'preparing' ||
+      order.status === 'accepted'
   )
 }
 
+// RIDER: MARK ORDER AS DELIVERED
 export async function markRiderOrderDelivered(orderId) {
   return await apiRequest(`/Orders/rider/my-orders/${orderId}/deliver`, {
     method: 'PUT',
@@ -1176,7 +1238,6 @@ export function getStoreLogoUrl(path) {
   return backendFileUrl(path)
 }
 
-
 // ===============================
 // CUSTOMER FEEDBACK
 // ===============================
@@ -1205,5 +1266,101 @@ export async function updateFeedbackStatus(feedbackId, status) {
   return await apiRequest(`/Feedback/${feedbackId}/status`, {
     method: 'PUT',
     body: JSON.stringify({ status }),
+  })
+}
+
+// ===============================
+// CUSTOMER - RIDER CHAT
+// ===============================
+
+export async function getChatMessages(orderId) {
+  if (!orderId) {
+    throw new Error('Order ID is required.')
+  }
+
+  return await apiArrayRequest(
+    `/Chat/orders/${encodeURIComponent(orderId)}/messages`,
+    { method: 'GET' }
+  )
+}
+
+export async function createOrderChatConnection(orderId, onMessage) {
+  if (!orderId) {
+    throw new Error('Order ID is required.')
+  }
+
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token) {
+    throw new Error('Please log in to access chat.')
+  }
+
+  if (isMockToken(token) || isDemoToken(token)) {
+    throw new Error('Order chat requires a real backend account.')
+  }
+
+  const hubUrl = `${API_BASE_URL.replace(/\/api\/?$/, '')}/hubs/chat`
+
+  const connection = new HubConnectionBuilder()
+    .withUrl(hubUrl, {
+      accessTokenFactory: () => {
+        const currentToken = sessionStorage.getItem(TOKEN_KEY)
+
+        if (!currentToken) {
+          throw new Error('Your login session has expired.')
+        }
+
+        return currentToken
+      },
+    })
+    .withAutomaticReconnect()
+    .configureLogging(LogLevel.Warning)
+    .build()
+
+  connection.on('ReceiveMessage', (message) => {
+    if (typeof onMessage === 'function') {
+      onMessage(message)
+    }
+  })
+
+  connection.onreconnected(async () => {
+    await connection.invoke('JoinOrder', Number(orderId))
+  })
+
+  await connection.start()
+
+  try {
+    await connection.invoke('JoinOrder', Number(orderId))
+  } catch (error) {
+    await connection.stop()
+    throw error
+  }
+
+  return connection
+}
+
+export async function sendOrderChatMessage(connection, orderId, message) {
+  if (!connection) {
+    throw new Error('Chat connection is not available.')
+  }
+
+  if (!message?.trim()) {
+    throw new Error('Please enter a message.')
+  }
+
+  if (message.trim().length > 2000) {
+    throw new Error('Message cannot exceed 2000 characters.')
+  }
+
+  await connection.invoke(
+    'SendMessage',
+    Number(orderId),
+    message.trim()
+  )
+}
+
+export async function getChatConversations() {
+  return await apiArrayRequest('/Chat/conversations', {
+    method: 'GET',
   })
 }
