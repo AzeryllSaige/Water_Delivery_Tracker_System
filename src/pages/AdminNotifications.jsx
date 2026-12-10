@@ -338,7 +338,7 @@ export default function AdminNotifications() {
         <section className="admin-notifications-intro">
           <div className="admin-notifications-intro-icon">
             <Icon
-              name={isNotificationsTab ? 'bell' : 'message-square'}
+              name={isNotificationsTab ? 'bell' : 'message'}
               size={21}
               color="#0B6E99"
             />

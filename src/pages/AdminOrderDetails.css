@@ -166,3 +166,105 @@ body.dark-mode .screen.admin-screen.admin-detail-screen {
   font-size: 13px;
   line-height: 1.45;
 }
+
+.screen.admin-screen.admin-detail-screen .admin-detail-header {
+  min-height: 82px;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0B6E99 0%, #09597C 100%);
+  box-shadow: 0 8px 20px rgba(11, 110, 153, 0.15);
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-header .admin-back-btn {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-header .admin-back-btn:hover {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-title h1,
+.screen.admin-screen.admin-detail-screen .admin-detail-title p {
+  color: #FFFFFF;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-header > .admin-status-badge {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #FFFFFF;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  color: #09597C;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-detail-card {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-color: #DCE7ED;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-card {
+  padding: 18px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-top {
+  padding-bottom: 12px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-bottom {
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-meta-bottom > div {
+  gap: 5px;
+}
+
+.screen.admin-screen.admin-detail-screen .admin-status-completed {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+body.dark-mode .screen.admin-screen.admin-detail-screen .admin-detail-header {
+  background: linear-gradient(135deg, #075779 0%, #06445F 100%);
+}
+
+body.dark-mode .screen.admin-screen.admin-detail-screen .admin-detail-card {
+  border-color: var(--line-dark);
+}
+
+@media (max-width: 520px) {
+  .screen.admin-screen.admin-detail-screen .admin-detail-header {
+    min-height: 76px;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 12px;
+  }
+
+  .screen.admin-screen.admin-detail-screen .admin-detail-title h1 {
+    font-size: 20px;
+  }
+
+  .screen.admin-screen.admin-detail-screen .admin-detail-title p {
+    font-size: 13px;
+  }
+
+  .screen.admin-screen.admin-detail-screen .admin-detail-header > .admin-status-badge {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .screen.admin-screen.admin-detail-screen .admin-detail-card {
+    margin-bottom: 10px;
+    padding: 13px;
+  }
+}

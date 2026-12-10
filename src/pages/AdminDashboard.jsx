@@ -237,10 +237,11 @@ export default function AdminDashboard() {
 
                 <span className="admin-recent-copy">
                   <strong>#{order.id}</strong>
-                  <span>{order.customerName}</span>
-                  <span>{order.timeLabel}</span>
+                  <span className="admin-recent-customer">
+                    {order.customerName}
+                  </span>
 
-                  <span>
+                  <span className="admin-recent-summary">
                     {order.gallons}{' '}
                     {order.gallons === 1 ? 'gallon' : 'gallons'}
                     {' · '}

@@ -58,6 +58,32 @@
   margin: 0;
 }
 
+.screen.admin-screen.admin-dashboard-screen .admin-recent-copy {
+  gap: 3px;
+}
+
+.screen.admin-screen.admin-dashboard-screen .admin-recent-copy strong {
+  color: #102A3A;
+  font-size: 15px;
+}
+
+.screen.admin-screen.admin-dashboard-screen .admin-recent-copy .admin-recent-customer {
+  color: #1F3E52;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-dashboard-screen .admin-recent-copy .admin-recent-summary {
+  color: #526579;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.screen.admin-screen.admin-dashboard-screen .admin-recent-meta > span:last-child {
+  color: #102A3A;
+  font-size: 13px;
+}
+
 .screen.admin-screen.admin-dashboard-screen .admin-greeting h2 {
   font-size: 24px;
 }
@@ -79,6 +105,19 @@ body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-greeting h2 {
 body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-brand p,
 body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-greeting p {
   color: rgba(255, 255, 255, 0.88);
+}
+
+body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-recent-copy strong,
+body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-recent-meta > span:last-child {
+  color: var(--ink-dark);
+}
+
+body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-recent-copy .admin-recent-customer {
+  color: #DCE7EF;
+}
+
+body.dark-mode .screen.admin-screen.admin-dashboard-screen .admin-recent-copy .admin-recent-summary {
+  color: var(--muted-dark);
 }
 
 @media (min-width: 700px) {
