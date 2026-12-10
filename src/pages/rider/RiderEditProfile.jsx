@@ -389,6 +389,26 @@ export default function RiderEditProfile() {
             </div>
           </section>
 
+          <footer className="edit-rider-footer">
+            <button
+              type="button"
+              className="footer-btn cancel-btn"
+              onClick={handleCancel}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              className="footer-btn save-btn"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </footer>
+
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -396,27 +416,6 @@ export default function RiderEditProfile() {
           )}
         </section>
       </main>
-
-      {/* Footer Actions */}
-      <footer className="edit-rider-footer">
-        <button
-          type="button"
-          className="footer-btn cancel-btn"
-          onClick={handleCancel}
-          disabled={saving}
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          className="footer-btn save-btn"
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? 'Saving...' : 'Save Changes'}
-        </button>
-      </footer>
 
       <BottomNav />
 

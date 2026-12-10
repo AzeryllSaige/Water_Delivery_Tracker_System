@@ -50,7 +50,7 @@ export default function DeliveryHistory() {
 
   if (loading) {
     return (
-      <div className="screen with-nav">
+      <div className="screen with-nav rider-history-screen">
         <StatusBar />
         <div className="center-loading">
           <div className="spinner dark" />
@@ -61,29 +61,41 @@ export default function DeliveryHistory() {
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-history-screen">
       <StatusBar />
 
-      <header className="history-header">
+      <div className="history-top-row">
         <Link
           to="/rider/profile"
           className="history-back"
           aria-label="Back to profile"
         >
-          <Icon name="chevron-left" size={20} color="#141a29" />
+          <Icon name="chevron-left" size={20} color="currentColor" />
         </Link>
-        <h1 className="profile-title">Delivery History</h1>
-      </header>
+        <header className="history-header">
+          <div className="history-heading-copy">
+            <h1 className="page-title">Delivery History</h1>
+            <p className="page-subtitle">Your completed deliveries</p>
+          </div>
+          <Link to="/rider" className="history-droplet" aria-label="Rider dashboard">
+            <Icon name="droplet" size={20} color="#0b7aad" />
+          </Link>
+        </header>
+      </div>
 
       <main className="delivery-history-content">
         <section className="history-summary" aria-label="Delivery totals">
-          <div>
-            <span>Delivered</span>
-            <strong>{gallonsDelivered} Gallons</strong>
+          <div className="history-total">
+            <span className="history-total-copy">
+              <span>Delivered</span>
+              <strong>{gallonsDelivered} Gallons</strong>
+            </span>
           </div>
-          <div>
-            <span>Total jobs</span>
-            <strong>{deliveries.length} Orders</strong>
+          <div className="history-total">
+            <span className="history-total-copy">
+              <span>Total jobs</span>
+              <strong>{deliveries.length} Orders</strong>
+            </span>
           </div>
         </section>
 
