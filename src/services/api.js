@@ -7,12 +7,21 @@ import {
   requestDemoApi,
 } from './demoApi.js'
 import {
+  findMockAccount,
+  getMockToken,
+  getMockUserFromToken,
+  isMockToken,
+  requestMockApi,
+  saveMockProfilePicture,
+} from '../mocks/mockAuthAndOrders.js'
+import {
   API_BASE_URL,
   ALLOW_DEMO_MODE,
   backendFileUrl,
 } from '../config.js'
 
 const TOKEN_KEY = 'aquatrack_token'
+const MOCK_MODE_ENABLED = import.meta.env.VITE_USE_MOCK === 'true'
 const DEMO_AUTH_ENABLED =
   ALLOW_DEMO_MODE && import.meta.env.VITE_DEMO_AUTH !== 'false'
 
@@ -44,6 +53,21 @@ async function apiRequest(endpoint, options = {}) {
     (options.method || 'GET').toUpperCase() === 'POST'
 
   const token = isLoginRequest ? null : sessionStorage.getItem(TOKEN_KEY)
+
+  if (!isLoginRequest && isMockToken(token)) {
+    if (!MOCK_MODE_ENABLED) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      throw new Error('Mock authentication is disabled. Please log in again.')
+    }
+
+    const user = getMockUserFromToken(token)
+    if (!user) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      throw new Error('Mock session is invalid. Please log in again.')
+    }
+
+    return await requestMockApi(endpoint, options, user)
+  }
 
   if (!isLoginRequest && isDemoToken(token)) {
     if (!DEMO_AUTH_ENABLED) {
@@ -140,6 +164,15 @@ function formatUser(profile) {
   }
 }
 
+function formatMockUser(profile) {
+  return {
+    ...formatUser(profile),
+    ...(profile.vehicleType ? { vehicleType: profile.vehicleType } : {}),
+    ...(profile.licensePlate ? { licensePlate: profile.licensePlate } : {}),
+    ...(profile.shiftStatus ? { shiftStatus: profile.shiftStatus } : {}),
+  }
+}
+
 // ===============================
 // PROFILE
 // ===============================
@@ -149,6 +182,21 @@ export async function getProfile() {
 }
 
 export async function login(email, password) {
+  if (MOCK_MODE_ENABLED && email.trim().toLowerCase().endsWith('@aquatrack.demo')) {
+    const mockUser = findMockAccount(email, password)
+    if (!mockUser) {
+      sessionStorage.removeItem(TOKEN_KEY)
+      throw new Error('Invalid email or password.')
+    }
+
+    const token = getMockToken(mockUser)
+    sessionStorage.setItem(TOKEN_KEY, token)
+    return {
+      token,
+      user: formatMockUser(mockUser),
+    }
+  }
+
   const demoUser = findDemoAccount(email, password)
 
   try {
@@ -199,7 +247,7 @@ export async function restoreSession() {
 
   try {
     const profile = await apiRequest('/Profile/me')
-    return formatUser(profile)
+    return isMockToken(token) ? formatMockUser(profile) : formatUser(profile)
   } catch {
     sessionStorage.removeItem(TOKEN_KEY)
     return null
@@ -231,7 +279,7 @@ export async function updateRiderProfile(profile) {
     }),
   })
 
-  return formatUser(response)
+  return isMockToken(token) ? formatMockUser(response) : formatUser(response)
 }
 
 export async function updateProfile(email, updates) {
@@ -268,12 +316,25 @@ export async function updateProfile(email, updates) {
 export async function uploadProfilePicture(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token || isDemoToken(token)) {
+  if (!token || isDemoToken(token) || (isMockToken(token) && !MOCK_MODE_ENABLED)) {
     throw new Error('Please log in using your administrator account.')
   }
 
   if (!file) {
     throw new Error('Please select a profile picture.')
+  }
+
+  if (isMockToken(token)) {
+    const user = getMockUserFromToken(token)
+    if (!user) throw new Error('Mock session is invalid. Please log in again.')
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('Could not read the selected profile picture.'))
+      reader.readAsDataURL(file)
+    })
+    return saveMockProfilePicture(dataUrl, user)
   }
 
   const formData = new FormData()
@@ -302,6 +363,7 @@ export async function uploadProfilePicture(file) {
 }
 
 export function getProfilePictureUrl(path) {
+  if (path?.startsWith('data:')) return path
   return backendFileUrl(path)
 }
 
@@ -757,7 +819,11 @@ function formatRiderOrder(order) {
         })
       : 'Date unavailable',
     paymentMethod: order.paymentMethod || '',
+    paymentStatus: order.paymentStatus || 'Not Required',
     totalAmount: order.totalAmount,
+    borrowedContainerCount: order.borrowedContainerCount ?? 0,
+    jugStyle: order.jugStyle || '',
+    waterType: order.waterType || '',
     latitude: order.latitude,
     longitude: order.longitude,
     ...status,
@@ -816,6 +882,13 @@ export async function markRiderOrderDelivered(orderId) {
 // ===============================
 
 export async function getPaymentSettings() {
+  if (isMockToken(sessionStorage.getItem(TOKEN_KEY))) {
+    if (!MOCK_MODE_ENABLED) {
+      throw new Error('Mock authentication is disabled. Please log in again.')
+    }
+    return await apiRequest('/PaymentSettings', { method: 'GET' })
+  }
+
   if (isDemoToken(sessionStorage.getItem(TOKEN_KEY))) {
     return null
   }
@@ -871,6 +944,31 @@ export async function updatePaymentSettings({
 
   if (!gCashMobileNumber?.trim()) {
     throw new Error('GCash mobile number is required.')
+  }
+
+  if (isMockToken(token)) {
+    if (!MOCK_MODE_ENABLED) {
+      throw new Error('Mock authentication is disabled. Please log in again.')
+    }
+
+    let qrCodePath
+    if (qrCode) {
+      qrCodePath = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(new Error('Could not read the selected GCash QR code.'))
+        reader.readAsDataURL(qrCode)
+      })
+    }
+
+    return await apiRequest('/PaymentSettings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        gCashAccountName: gCashAccountName.trim(),
+        gCashMobileNumber: gCashMobileNumber.trim(),
+        ...(qrCodePath ? { qrCodePath } : {}),
+      }),
+    })
   }
 
   const formData = new FormData()
@@ -1027,12 +1125,25 @@ export async function updateStoreOperatingHours(operatingHours) {
 export async function uploadStoreLogo(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token || isDemoToken(token)) {
+  if (!token || isDemoToken(token) || (isMockToken(token) && !MOCK_MODE_ENABLED)) {
     throw new Error('Please log in using your administrator account.')
   }
 
   if (!file) {
     throw new Error('Please select a store logo.')
+  }
+
+  if (isMockToken(token)) {
+    const logoPath = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('Could not read the selected store logo.'))
+      reader.readAsDataURL(file)
+    })
+    return await apiRequest('/StoreSettings/logo', {
+      method: 'PUT',
+      body: JSON.stringify({ logoPath }),
+    })
   }
 
   const formData = new FormData()
@@ -1061,5 +1172,6 @@ export async function uploadStoreLogo(file) {
 }
 
 export function getStoreLogoUrl(path) {
+  if (path?.startsWith('data:')) return path
   return backendFileUrl(path)
 }
