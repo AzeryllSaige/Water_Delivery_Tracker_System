@@ -1,21 +1,206 @@
-# Water Delivery Tracker
+# AquaTrack – Water Delivery Tracker System (Frontend)
 
-## Run locally
+AquaTrack is a web-based water refill ordering and delivery tracking system designed to make ordering water more convenient for customers and improve the daily operations of a water refilling station.
 
-1. Configure the API in the sibling `water_delivery-api` folder:
-   - Provide `ConnectionStrings:DefaultConnection` and `Jwt:SecretKey` through .NET user secrets or environment variables.
-   - Set `EmailSettings` through user secrets if using email verification or password reset.
-   - The HTTP launch profile listens at `http://localhost:5181`.
-2. Start the API with `dotnet run --launch-profile http` from the backend folder.
-3. Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to the API's `/api` URL (default: `http://localhost:5181/api`).
-4. Run `npm install` and `npm run dev` from this folder. Vite's default origin (`http://localhost:5173`) is allowed by the API.
+Customers can order water gallons for pickup or delivery, choose cash or GCash payment, communicate with riders, and monitor delivery progress. Administrators can manage customers, orders, riders, payments, and system settings through a centralized dashboard.
 
-The API uses bearer JWTs for authenticated requests. Login stores the token for subsequent API calls. Configure additional local frontend origins with the backend `Cors:AllowedOrigins` setting; the default also allows ports 5174 and 5175.
+## Project Overview
 
-## Local demo authentication
+- **Project Name:** AquaTrack
+- **Project Type:** Web Application
+- **Frontend Framework:** React
+- **Build Tool:** Vite
+- **Language:** JavaScript
+- **Styling:** CSS
+- **Backend:** ASP.NET Core Web API (.NET 10)
+- **Database:** Microsoft SQL Server
 
-With the default `.env.example` setting `VITE_DEMO_AUTH=true`, the three demo accounts on the login screen can sign in during Vite development even if the API or database is unavailable. The frontend tries the live API first; only those exact demo credentials fall back when the API is unreachable, returns a database/server error, or rejects a demo account that is not present in the database. Demo sessions and orders stay in browser storage and are not written to the backend. Set `VITE_DEMO_AUTH=false` to require live API authentication. Demo authentication is disabled in production builds.
+## Main Features
 
-## Order integration
+### Customer
+- Customer registration and login
+- Profile management
+- Water gallon ordering
+- Pickup and delivery options
+- Cash and GCash payment options
+- GCash payment reference submission
+- Order history and status tracking
+- Rider communication through chat
+- Delivery tracking using a map
+- Notifications
+- Customer feedback
 
-The customer workflow uses `POST /api/Orders` to create orders and `GET /api/Orders/my-orders` to view and track them. The backend accepts `gallons`, `orderType`, `address`, `latitude`, `longitude`, `paymentMethod`, and optional `gCashReferenceNumber`; it returns the saved `order` with its ID, status, date, and calculated total. Order history, order details, cancellation, pickup confirmation, and receipt history use the same authenticated customer order data. Receipt entries are derived from order records because the backend does not expose a separate receipt resource. Admin and rider views use their role-protected order endpoints.
+### Rider
+- Rider dashboard
+- View assigned orders
+- Manage active and completed deliveries
+- View customer delivery information
+- Communicate with customers
+- Navigate to delivery locations
+- Update delivery status
+- Manage rider profile
+- Receive notifications
+
+### Administrator
+- Admin dashboard
+- Customer management
+- Rider management
+- Order management and rider assignment
+- Cash and GCash payment settings
+- GCash payment verification
+- Store profile and operating hours
+- Application settings
+- Security settings
+- Login history
+- Active session monitoring
+- Admin activity logs
+- Notifications
+
+## Requirements
+
+Install the following before running the project:
+
+- Node.js (compatible with the installed Vite version)
+- npm
+- Git
+- A running AquaTrack backend API
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/AzeryllSaige/Water_Delivery_Tracker_System.git
+```
+
+### 2. Open the frontend folder
+
+```bash
+cd Water_Delivery_Tracker_System
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the frontend root directory.
+
+Example:
+
+```env
+VITE_API_BASE_URL=http://localhost:5181/api
+```
+
+The frontend API service must read this variable using `import.meta.env.VITE_API_BASE_URL`. If the project currently uses a hardcoded API URL, configure the API service to use this variable before relying on the `.env` setting.
+
+For deployment, replace the local API address with the deployed backend URL.
+
+### 5. Run the development server
+
+```bash
+npm run dev
+```
+
+Open the URL displayed in your terminal. The default Vite address is:
+
+```text
+http://localhost:5173
+```
+
+### 6. Build for production
+
+```bash
+npm run build
+```
+
+### 7. Preview the production build
+
+```bash
+npm run preview
+```
+
+## Environment Variables
+
+Create a `.env.example` file in the frontend root directory:
+
+```env
+VITE_API_BASE_URL=http://localhost:5181/api
+```
+
+Copy `.env.example` to `.env` and configure the appropriate API address.
+
+Do not commit private credentials or production secrets.
+
+## Backend Connection
+
+The frontend communicates with the AquaTrack backend through REST API endpoints.
+
+**Local backend address:**
+
+```text
+http://localhost:5181/api
+```
+
+The backend must be running for API-dependent features such as authentication, ordering, payment settings, notifications, and rider management.
+
+## Repository Structure
+
+```text
+Water_Delivery_Tracker_System/
+│
+├── public/
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── pages/
+│   ├── services/
+│   ├── utils/
+│   ├── App.jsx
+│   └── index.css
+│
+├── .env.example
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+## Test Accounts
+
+Use the demo accounts provided by the project administrator or instructor.
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | Add demo admin email | Add demo password |
+| Customer | Add demo customer email | Add demo password |
+| Rider | Add demo rider email | Add demo password |
+
+For security, use dedicated demo accounts rather than personal or production accounts. Do not publish real user credentials.
+
+## Deployment
+
+The frontend can be deployed separately from the backend using a static web hosting provider such as Vercel or Netlify.
+
+Before deployment:
+
+1. Deploy the backend API.
+2. Configure the production API URL.
+3. Set the required frontend environment variables.
+4. Build the frontend using `npm run build`.
+5. Deploy the generated `dist` folder.
+6. Configure the frontend domain in the backend CORS settings.
+
+## Source Code
+
+**GitHub Repository:**
+
+https://github.com/AzeryllSaige/Water_Delivery_Tracker_System
+
+## Developer Notes
+
+AquaTrack is designed to improve the accessibility and convenience of water refill ordering while helping water refilling stations organize their ordering, payment, and delivery operations.
+
