@@ -14823,7 +14823,6 @@ body.dark-mode .profile-main-card .profile-contact-card + .profile-contact-card 
   font-weight: 700;
 }
 
-.rider-profile-screen .profile-details > .profile-section-title,
 .rider-profile-screen .details-card {
   margin-left: -4px;
 }
