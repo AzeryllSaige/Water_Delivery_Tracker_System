@@ -1,0 +1,9 @@
+.edit-rider-screen .profile-photo-upload-feedback.success {
+  width: 100%;
+  padding: 10px;
+  color: #15803d;
+  background: #f0fdf4;
+  border-radius: 9px;
+  font-size: 13px;
+  text-align: left;
+}

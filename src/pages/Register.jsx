@@ -7,6 +7,7 @@ import Modal from '../components/Modal.jsx'
 import PrivacyNotice from '../components/PrivacyNotice.jsx'
 import * as api from '../services/api.js'
 import { isEmail, isStrongPassword } from '../utils/validators.js'
+import './Register.css'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -16,7 +17,9 @@ export default function Register() {
     email: '',
     password: '',
     phoneNumber: '',
-    address: '',
+    barangay: '',
+    municipality: '',
+    province: '',
   })
 
   const [code, setCode] = useState('')
@@ -94,7 +97,9 @@ export default function Register() {
       !form.email.trim() ||
       !form.password ||
       !form.phoneNumber.trim() ||
-      !form.address.trim()
+      !form.barangay.trim() ||
+      !form.municipality.trim() ||
+      !form.province.trim()
     ) {
       setError('Please fill in all fields.')
       return
@@ -136,7 +141,9 @@ export default function Register() {
         email: form.email,
         password: form.password,
         phoneNumber: form.phoneNumber,
-        address: form.address,
+        barangay: form.barangay,
+        municipality: form.municipality,
+        province: form.province,
         code: code,
       })
 
@@ -248,17 +255,29 @@ export default function Register() {
             />
           </div>
 
-          {/* ADDRESS */}
-          <div className="field">
-            <label htmlFor="address">Address</label>
-            <input
-              id="address"
-              className="reg-input"
-              placeholder="Your delivery address"
-              autoComplete="street-address"
-              value={form.address}
-              onChange={update('address')}
-            />
+          {/* LOCATION */}
+          <div className="field register-address-section">
+            <label aria-hidden="true">Address</label>
+            <div className="register-address-fields">
+              {[
+                ['barangay', 'Barangay', 'address-level3'],
+                ['municipality', 'Municipality', 'address-level2'],
+                ['province', 'Province', 'address-level1'],
+              ].map(([field, label, autoComplete]) => (
+                <div className="field" key={field}>
+                  <label htmlFor={field}>{label}</label>
+                  <input
+                    id={field}
+                    className="reg-input"
+                    placeholder={`Enter your ${label.toLowerCase()}`}
+                    autoComplete={autoComplete}
+                    value={form[field]}
+                    onChange={update(field)}
+                    required
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* PASSWORD */}

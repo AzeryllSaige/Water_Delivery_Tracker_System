@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
+import Modal from './Modal.jsx'
 import { getProfilePictureUrl } from '../services/api.js'
 
 function readStoredSidebarProfilePhoto(user) {
@@ -36,9 +37,15 @@ export default function BottomNav() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [failedPhoto, setFailedPhoto] = useState('')
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+    try {
+      await logout()
+      navigate('/login')
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
   }
 
   const customerItems = [
@@ -159,12 +166,32 @@ export default function BottomNav() {
         <button
           type="button"
           className="sidebar-sign-out"
-          onClick={handleLogout}
+          onClick={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(true)
+          }}
         >
           <Icon name="log-out" size={18} />
           <span>Sign Out</span>
         </button>
       </div>
+      {showLogoutConfirmation && (
+        <Modal
+          title="Are you sure you want to log out?"
+          icon="info"
+          overlayClassName="logout-confirm-overlay"
+          cardClassName="logout-confirm-card"
+          buttonLabel="Yes"
+          onClose={handleLogout}
+          secondaryLabel="No"
+          onSecondary={() => {
+            setLogoutError('')
+            setShowLogoutConfirmation(false)
+          }}
+        >
+          {logoutError || 'You will be signed out of your account.'}
+        </Modal>
+      )}
     </nav>
   )
 }

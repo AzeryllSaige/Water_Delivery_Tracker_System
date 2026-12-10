@@ -281,3 +281,255 @@
   font-size: 13px;
   margin: 8px 0;
 }
+
+.admin-settings-edit-photo-card:not(.is-editing) {
+  display: contents;
+}
+
+.screen.admin-screen .admin-settings-profile.is-editing {
+  align-items: stretch;
+  gap: 12px;
+  width: calc(100% - 32px);
+  max-width: 780px;
+  margin: 18px auto;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.admin-settings-edit-photo-card.is-editing,
+.admin-settings-profile.is-editing .admin-settings-edit-form {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce7ed;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(27, 62, 84, 0.04);
+}
+
+.admin-settings-edit-photo-card.is-editing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 22px;
+}
+
+.admin-settings-edit-section-title {
+  width: 100%;
+  margin: 0 0 7px;
+  color: #18334c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-settings-edit-photo-card .admin-settings-edit-section-title {
+  margin-bottom: 4px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-picture-wrapper {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+}
+
+.admin-settings-profile.is-editing .admin-settings-profile-picture,
+.admin-settings-profile.is-editing .admin-settings-picture-wrapper .admin-settings-avatar {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  background: #e8f3f8;
+}
+
+.admin-settings-profile.is-editing .admin-settings-picture-edit {
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  border-width: 2px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-picture-edit svg {
+  width: 12px;
+  height: 12px;
+}
+
+.admin-settings-edit-photo-hint {
+  margin: 8px 0 0;
+  color: #71849a;
+  font-size: 9px;
+}
+
+.admin-settings-edit-personal {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-settings-edit-personal > .admin-settings-edit-section-title {
+  margin-bottom: 7px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 18px 22px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-input-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid #e2ebf0;
+  color: inherit;
+}
+
+.admin-settings-input-icon {
+  display: flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e8f3f8;
+}
+
+.admin-settings-input-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.admin-settings-input-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-settings-profile.is-editing .admin-settings-input-label {
+  margin: 0;
+  color: #71849a;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-form input,
+.admin-settings-profile.is-editing .admin-settings-edit-form textarea {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid #d6e3eb;
+  border-radius: 6px;
+  outline: none;
+  background: #f8fafc;
+  color: #17314b;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-form textarea {
+  resize: vertical;
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-form input:focus,
+.admin-settings-profile.is-editing .admin-settings-edit-form textarea:focus {
+  border-color: #0b7aad;
+  box-shadow: 0 0 0 2px rgba(11, 122, 173, 0.12);
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-form input:disabled {
+  background: #f1f5f9;
+  color: #71849a;
+  cursor: not-allowed;
+}
+
+.admin-settings-profile.is-editing .admin-settings-input-content small {
+  color: #71849a;
+  font-size: 9px;
+}
+
+.admin-settings-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 5px;
+}
+
+.admin-settings-edit-actions button {
+  height: 44px;
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 1px solid #dce7ed;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.admin-settings-profile.is-editing .admin-settings-cancel-btn {
+  border-color: #dce7ed;
+  background: #fff;
+  color: #526b80;
+}
+
+.admin-settings-profile.is-editing .admin-settings-save-btn {
+  border-color: #0b7aad;
+  background: #0b7aad;
+  color: #fff;
+}
+
+.admin-settings-profile.is-editing .admin-settings-edit-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-photo-card,
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-form {
+  border-color: #334155;
+  background: #1e293b;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-section-title {
+  color: #e2e8f0;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-input-icon {
+  background: #16384a;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-form input,
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-form textarea {
+  border-color: #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-edit-form input:disabled {
+  background: #334155;
+  color: #94a3b8;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-cancel-btn {
+  border-color: #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+body.dark-mode .admin-settings-profile.is-editing .admin-settings-save-btn {
+  border-color: #7dd3fc;
+  background: #7dd3fc;
+  color: #0f172a;
+}

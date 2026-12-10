@@ -2,13 +2,48 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
+import StatusBar from '../components/StatusBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
+  compressProfilePicture,
   updateProfile,
   uploadProfilePicture,
   getProfilePictureUrl,
 } from '../services/api.js';
 import Modal from '../components/Modal.jsx';
+import './ProfilePhotoUploadFeedback.css';
+
+const summaryFields = [
+  ['fullName', 'Full Name'],
+  ['mobileNumber', 'Mobile Number'],
+  ['email', 'Email Address'],
+  ['barangay', 'Barangay'],
+  ['municipality', 'Municipality'],
+  ['province', 'Province'],
+  ['additionalNotes', 'Additional Notes'],
+  ['profilePhoto', 'Profile Photo'],
+];
+
+function CustomerEditField({ icon, label, value, onChange, type = 'text', disabled = false }) {
+  return (
+    <div className="input-field">
+      <div className="input-icon">
+        <Icon name={icon} size={21} color="#6b758c" />
+      </div>
+      <div className="input-content">
+        <label className="input-label">{label}</label>
+        <input
+          className="input-value"
+          type={type}
+          value={value}
+          onChange={onChange}
+          readOnly={disabled}
+          disabled={disabled}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function EditAccount() {
   const navigate = useNavigate();
@@ -38,23 +73,38 @@ export default function EditAccount() {
     province: user?.province || '',
     additionalNotes: user?.additionalNotes || '',
   });
+  const originalForm = useRef(form);
+  const originalPhoto = useRef(photoUrl || '');
 
   const [showModal, setShowModal] = useState(false);
+  const [savedSummary, setSavedSummary] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [photoSuccess, setPhotoSuccess] = useState('');
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState(null);
 
   useEffect(() => {
+    let loadedForm = { ...form };
+    originalPhoto.current = photoUrl || '';
     const saved = localStorage.getItem(profileStorageKey);
 
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setForm((prev) => ({ ...prev, ...parsed }));
+        loadedForm = { ...loadedForm, ...parsed };
+        setForm(loadedForm);
+        const savedPhoto =
+          parsed.photoUrl || parsed.avatarUrl || parsed.profilePicture || '';
+        if (savedPhoto) {
+          setPhotoUrl(savedPhoto);
+          originalPhoto.current = savedPhoto;
+        }
       } catch {
         // Ignore invalid stored profile data.
       }
     }
+    originalForm.current = loadedForm;
   }, [profileStorageKey]);
 
   const handlePhotoChange = async (event) => {
@@ -63,6 +113,7 @@ export default function EditAccount() {
     if (!file) return;
 
     setError('');
+    setPhotoSuccess('');
 
     if (!file.type.startsWith('image/')) {
       setError('Please select a valid image file.');
@@ -76,57 +127,55 @@ export default function EditAccount() {
       return;
     }
 
-    const temporaryPreview = URL.createObjectURL(file);
-    setPhotoUrl(temporaryPreview);
     setUploading(true);
 
     try {
-      const result = await uploadProfilePicture(file);
-
-      if (!result?.profilePicturePath) {
-        throw new Error('The server did not return the uploaded image path.');
-      }
-
-      const uploadedPhotoUrl = getProfilePictureUrl(
-        result.profilePicturePath
-      );
-
-      setPhotoUrl(uploadedPhotoUrl);
-      updateCustomerAvatar?.(uploadedPhotoUrl);
-
-      localStorage.setItem(
-        profileStorageKey,
-        JSON.stringify({
-          ...form,
-          photoUrl: uploadedPhotoUrl,
-          avatarUrl: uploadedPhotoUrl,
-          profilePicture: uploadedPhotoUrl,
-        })
-      );
+      const compressedPhoto = await compressProfilePicture(file);
+      setPhotoUrl(compressedPhoto);
+      setSelectedPhotoFile(file);
+      setPhotoSuccess('Profile picture uploaded successfully!');
     } catch (err) {
-      setError(err.message || 'Failed to upload profile picture.');
-      setPhotoUrl(
-        user?.avatarUrl ||
-        user?.profilePicture ||
-        user?.photoUrl ||
-        null
-      );
+      setError(err.message || 'Failed to process profile picture.');
     } finally {
       setUploading(false);
       event.target.value = '';
     }
   };
 
+  const handleCancel = () => {
+    setPhotoSuccess('');
+    navigate('/profile');
+  };
+
   const handleSave = async () => {
     setError('');
+    setPhotoSuccess('');
     setSaving(true);
 
     try {
+      let savedPhotoUrl = photoUrl;
+      if (selectedPhotoFile) {
+        setUploading(true);
+        try {
+          const result = await uploadProfilePicture(selectedPhotoFile);
+          if (!result?.profilePicturePath) {
+            throw new Error('The server did not return the uploaded image path.');
+          }
+          savedPhotoUrl = getProfilePictureUrl(result.profilePicturePath);
+        } finally {
+          setUploading(false);
+        }
+      }
+
       await updateProfile(user?.email || '', form);
 
       updateCustomerProfile?.({
         fullName: form.fullName,
         phoneNumber: form.mobileNumber,
+        barangay: form.barangay,
+        municipality: form.municipality,
+        province: form.province,
+        additionalNotes: form.additionalNotes,
         address: [
           form.barangay,
           form.municipality,
@@ -139,12 +188,29 @@ export default function EditAccount() {
         profileStorageKey,
         JSON.stringify({
           ...form,
-          photoUrl,
-          avatarUrl: photoUrl,
-          profilePicture: photoUrl,
+          photoUrl: savedPhotoUrl,
+          avatarUrl: savedPhotoUrl,
+          profilePicture: savedPhotoUrl,
         })
       );
 
+      if (selectedPhotoFile) {
+        updateCustomerAvatar?.(savedPhotoUrl);
+      }
+      setPhotoUrl(savedPhotoUrl);
+      setSelectedPhotoFile(null);
+
+      const savedProfile = { ...form, profilePhoto: savedPhotoUrl };
+      const changedFields = [
+        ...summaryFields
+          .filter(([field]) =>
+            field !== 'profilePhoto' &&
+            savedProfile[field] !== originalForm.current?.[field]
+          )
+          .map(([field]) => field),
+        ...(savedPhotoUrl !== originalPhoto.current ? ['profilePhoto'] : []),
+      ];
+      setSavedSummary({ profile: savedProfile, changedFields });
       setShowModal(true);
     } catch (err) {
       setError(err.message || 'Failed to save profile information.');
@@ -153,198 +219,202 @@ export default function EditAccount() {
     }
   };
 
+  const savedProfileRows = savedSummary
+    ? summaryFields.map(([key, label]) => ({
+      key,
+      label,
+      value: key === 'profilePhoto'
+        ? savedSummary.changedFields.includes(key) ? 'Updated' : 'No change'
+        : savedSummary.profile[key] || 'Not provided',
+      changed: savedSummary.changedFields.includes(key),
+    }))
+    : [];
+
   return (
-    <div className="screen with-nav profile-screen">
-      <div className="edit-header">
+    <div className="screen with-nav profile-screen edit-rider-screen customer-edit-account-screen">
+      <StatusBar />
+
+      <header className="edit-rider-header">
         <button
-          className="edit-back-btn"
-          onClick={() => navigate('/profile')}
+          type="button"
+          className="back-btn"
+          onClick={handleCancel}
           aria-label="Back"
         >
-          <Icon name="arrow-left" size={18} color="#0b6e99" />
+          <Icon name="arrow-left" size={19} color="#141a29" />
         </button>
-        <h1 className="edit-header-title">Edit Account</h1>
-      </div>
+        <h1 className="edit-rider-title">Edit Account</h1>
+      </header>
 
-      <div className="edit-scroll-content">
-        <div className="edit-avatar-section">
-          <div className="edit-avatar-wrapper">
-            {photoUrl ? (
-              <img
-                className="edit-avatar-img"
-                src={photoUrl}
-                alt="Profile"
+      <main className="edit-rider-content">
+        <section className="profile-photo-section">
+          <div className="photo-card">
+            <h2 className="section-title">Profile Photo</h2>
+            <div className="photo-preview">
+              <button
+                type="button"
+                className="avatar-placeholder customer-edit-avatar"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                aria-label={photoUrl ? 'Change profile photo' : 'Add profile photo'}
+              >
+                {photoUrl
+                  ? (
+                    <img
+                      src={photoUrl}
+                      alt=""
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                      }}
+                    />
+                  )
+                  : <Icon name="user" size={40} color="#6b758c" />}
+                <span className="camera-badge" aria-hidden="true">
+                  <Icon name="camera" size={16} color="#fff" />
+                </span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Choose profile photo"
+                onChange={handlePhotoChange}
+                disabled={uploading}
               />
-            ) : (
-              <div className="edit-avatar-circle">
-                <Icon name="user" size={48} color="#0b6e99" />
-              </div>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="edit-photo-input"
-              style={{ display: 'none' }}
-              onChange={handlePhotoChange}
-              disabled={uploading}
-            />
-
-            <button
-              type="button"
-              className="edit-change-photo"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-            >
-              {uploading ? 'Uploading...' : 'Change photo'}
-            </button>
+            </div>
+            <p className="photo-hint">
+              {uploading ? 'Uploading photo...' : 'Tap the camera icon to update your photo.'}
+            </p>
           </div>
-        </div>
+        </section>
+
+        {photoSuccess && (
+          <div className="profile-photo-upload-feedback success" role="status">
+            {photoSuccess}
+          </div>
+        )}
 
         {error && (
-          <p
-            role="alert"
-            style={{
-              color: '#dc2626',
-              fontSize: 13,
-              textAlign: 'center',
-              margin: '10px 16px',
-            }}
-          >
+          <p className="form-error" role="alert">
             {error}
           </p>
         )}
 
-        <form
-          className="edit-form-card"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <div className="edit-field">
-            <label className="edit-label">Customer ID</label>
-            <input
-              className="edit-input edit-input-disabled"
+        <section className="personal-info-section">
+          <h2 className="section-title">Personal Information</h2>
+          <form
+            className="info-card"
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <CustomerEditField
+              icon="id-card"
+              label="Customer ID"
               value={form.customerId}
-              readOnly
               disabled
             />
-          </div>
-
-          <div className="edit-field">
-            <label className="edit-label">Full name</label>
-            <input
-              className="edit-input"
+            <CustomerEditField
+              icon="user"
+              label="Full name"
               value={form.fullName}
-              onChange={(e) =>
-                setForm({ ...form, fullName: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
             />
-          </div>
-
-          <div className="edit-field">
-            <label className="edit-label">Mobile number</label>
-            <input
-              className="edit-input"
-              type="tel"
+            <CustomerEditField
+              icon="phone"
+              label="Mobile number"
               value={form.mobileNumber}
-              onChange={(e) =>
-                setForm({ ...form, mobileNumber: e.target.value })
-              }
+              type="tel"
+              onChange={(e) => setForm({ ...form, mobileNumber: e.target.value })}
             />
-          </div>
-
-          <div className="edit-field">
-            <label className="edit-label">Email</label>
-            <input
-              className="edit-input"
-              type="email"
+            <CustomerEditField
+              icon="mail"
+              label="Email"
               value={form.email}
-              onChange={(e) =>
-                setForm({ ...form, email: e.target.value })
-              }
+              type="email"
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
-          </div>
-
-          <div className="edit-field">
-            <label className="edit-label">Barangay</label>
-            <input
-              className="edit-input"
+            <CustomerEditField
+              icon="map-pin"
+              label="Barangay"
               value={form.barangay}
-              onChange={(e) =>
-                setForm({ ...form, barangay: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, barangay: e.target.value })}
             />
-          </div>
-
-          <div className="edit-field-row">
-            <div className="edit-field">
-              <label className="edit-label">Municipality</label>
-              <input
-                className="edit-input"
-                value={form.municipality}
-                onChange={(e) =>
-                  setForm({ ...form, municipality: e.target.value })
-                }
-              />
-            </div>
-
-            <div className="edit-field">
-              <label className="edit-label">Province</label>
-              <input
-                className="edit-input"
-                value={form.province}
-                onChange={(e) =>
-                  setForm({ ...form, province: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="edit-field">
-            <label className="edit-label">Additional notes</label>
-            <input
-              className="edit-input"
+            <CustomerEditField
+              icon="map-pin"
+              label="Municipality"
+              value={form.municipality}
+              onChange={(e) => setForm({ ...form, municipality: e.target.value })}
+            />
+            <CustomerEditField
+              icon="map-pin"
+              label="Province"
+              value={form.province}
+              onChange={(e) => setForm({ ...form, province: e.target.value })}
+            />
+            <CustomerEditField
+              icon="map-pin"
+              label="Additional notes"
               value={form.additionalNotes}
-              onChange={(e) =>
-                setForm({ ...form, additionalNotes: e.target.value })
-              }
+              onChange={(e) => setForm({ ...form, additionalNotes: e.target.value })}
             />
+
+          </form>
+
+          <footer className="edit-rider-footer">
+            <button
+              type="button"
+              className="footer-btn cancel-btn"
+              onClick={handleCancel}
+              disabled={saving || uploading}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              className="footer-btn save-btn"
+              onClick={handleSave}
+              disabled={saving || uploading}
+            >
+              {saving ? 'Saving...' : 'Save changes'}
+            </button>
+          </footer>
+        </section>
+      </main>
+
+      {showModal && (
+        <Modal
+          title="Saved Changes"
+          buttonLabel="Done"
+          overlayClassName="rider-save-modal-overlay"
+          cardClassName="rider-save-modal-card"
+          onClose={() => {
+            setShowModal(false);
+            navigate('/profile');
+          }}
+        >
+          <p className="rider-save-modal-subtitle">
+            Your customer profile details have been updated.
+          </p>
+          <div className="rider-save-modal-summary">
+            {savedProfileRows.map((row) => (
+              <div
+                className={`rider-save-modal-row${row.changed ? ' is-updated' : ''}`}
+                key={row.key}
+              >
+                <span className="rider-save-modal-label">{row.label}</span>
+                <strong className="rider-save-modal-value">{row.value}</strong>
+                {row.changed && (
+                  <span className="rider-save-modal-updated">Updated</span>
+                )}
+              </div>
+            ))}
           </div>
-        </form>
-
-        <div className="edit-actions">
-          <button
-            className="edit-btn-cancel"
-            onClick={() => navigate('/profile')}
-            disabled={saving || uploading}
-          >
-            Cancel
-          </button>
-
-          <button
-            className="edit-btn-save"
-            onClick={handleSave}
-            disabled={saving || uploading}
-          >
-            {saving ? 'Saving...' : 'Save changes'}
-          </button>
-        </div>
-
-        {showModal && (
-          <Modal
-            title="Account Updated"
-            buttonLabel="OK"
-            overlayClassName="account-updated-overlay"
-            cardClassName="account-updated-modal"
-            onClose={() => {
-              setShowModal(false);
-              navigate('/profile');
-            }}
-          >
-            Your profile information has been saved successfully.
-          </Modal>
-        )}
-      </div>
+        </Modal>
+      )}
     </div>
   );
 }

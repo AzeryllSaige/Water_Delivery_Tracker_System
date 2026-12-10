@@ -130,6 +130,39 @@ async function apiArrayRequest(endpoint, options = {}) {
 // USER FORMAT
 // ===============================
 
+export function formatProfileAddress(profile = {}) {
+  const address = String(profile.address || '').trim()
+  if (address) return address
+
+  return [
+    profile.barangay,
+    profile.municipality,
+    profile.province,
+    profile.additionalNotes,
+  ]
+    .map((part) => String(part || '').trim())
+    .filter(Boolean)
+    .join(', ')
+}
+
+export function getProfileAddressFields(profile = {}) {
+  const fields = {
+    barangay: String(profile.barangay || '').trim(),
+    municipality: String(profile.municipality || '').trim(),
+    province: String(profile.province || '').trim(),
+    additionalNotes: String(profile.additionalNotes || '').trim(),
+  }
+
+  if (
+    !Object.values(fields).some(Boolean) &&
+    String(profile.address || '').trim()
+  ) {
+    fields.additionalNotes = String(profile.address).trim()
+  }
+
+  return fields
+}
+
 function formatUser(profile) {
   const profilePicture =
     profile.profilePicturePath ||
@@ -156,7 +189,11 @@ function formatUser(profile) {
     fullName: profile.fullName,
     email: profile.email,
     phoneNumber: profile.phoneNumber || '',
-    address: profile.address || '',
+    address: formatProfileAddress(profile),
+    barangay: profile.barangay || '',
+    municipality: profile.municipality || '',
+    province: profile.province || '',
+    additionalNotes: profile.additionalNotes || '',
     licenseNumber: profile.licenseNumber || '',
     profilePicturePath: profile.profilePicturePath || '',
     avatarUrl: profile.avatarUrl || profilePicture,
@@ -177,12 +214,27 @@ function formatMockUser(profile) {
   }
 }
 
+function isAdminRole(role) {
+  const normalizedRole = String(role || '').trim().toLowerCase()
+  return normalizedRole === 'admin' || normalizedRole === 'administrator'
+}
+
+function getTokenUser(token) {
+  if (isMockToken(token)) return getMockUserFromToken(token)
+  if (isDemoToken(token)) return getDemoUserFromToken(token)
+  return null
+}
+
 // ===============================
 // PROFILE
 // ===============================
 
 export async function getProfile() {
-  return await apiRequest('/Profile/me', { method: 'GET' })
+  const profile = await apiRequest('/Profile/me', { method: 'GET' })
+  return {
+    ...profile,
+    address: formatProfileAddress(profile),
+  }
 }
 
 export async function login(email, password) {
@@ -273,13 +325,44 @@ export async function updateRiderProfile(profile) {
     throw new Error('You are not logged in. Please login again.')
   }
 
+  const locationFields = getProfileAddressFields(profile)
   const response = await apiRequest('/Profile/me', {
     method: 'PUT',
     body: JSON.stringify({
       fullName: profile.fullName,
       phoneNumber: profile.phoneNumber,
-      address: profile.address || '',
+      ...locationFields,
+      address: formatProfileAddress({ ...locationFields, address: '' }),
       licenseNumber: profile.licenseNumber,
+    }),
+  })
+
+  return isMockToken(token) ? formatMockUser(response) : formatUser(response)
+}
+
+export async function updateAdminProfile(profile) {
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token) {
+    throw new Error('You are not logged in. Please login again.')
+  }
+
+  const user = getTokenUser(token)
+  if ((isMockToken(token) || isDemoToken(token)) && !user) {
+    throw new Error('Your session is invalid. Please log in again.')
+  }
+  if (user && !isAdminRole(user.role ?? user.accountType)) {
+    throw new Error('Please log in using your administrator account.')
+  }
+
+  const locationFields = getProfileAddressFields(profile)
+  const response = await apiRequest('/Profile/me', {
+    method: 'PUT',
+    body: JSON.stringify({
+      fullName: profile.fullName,
+      phoneNumber: profile.phoneNumber,
+      ...locationFields,
+      address: formatProfileAddress({ ...locationFields, address: '' }),
     }),
   })
 
@@ -299,6 +382,7 @@ export async function updateProfile(email, updates) {
     updates.province,
     updates.additionalNotes,
   ]
+    .map((part) => String(part || '').trim())
     .filter(Boolean)
     .join(', ')
 
@@ -308,6 +392,10 @@ export async function updateProfile(email, updates) {
       fullName: updates.fullName,
       phoneNumber: updates.mobileNumber,
       address,
+      barangay: String(updates.barangay || '').trim(),
+      municipality: String(updates.municipality || '').trim(),
+      province: String(updates.province || '').trim(),
+      additionalNotes: String(updates.additionalNotes || '').trim(),
     }),
   })
 
@@ -317,19 +405,69 @@ export async function updateProfile(email, updates) {
   }
 }
 
-function readProfilePictureDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result)
-      } else {
-        reject(new Error('Could not read the selected profile picture.'))
-      }
+async function readProfilePictureDataUrl(file) {
+  const imageUrl = URL.createObjectURL(file)
+
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const loadedImage = new Image()
+      loadedImage.onload = () => resolve(loadedImage)
+      loadedImage.onerror = () => reject(new Error('Could not read the selected profile picture.'))
+      loadedImage.src = imageUrl
+    })
+    const maxDimension = 512
+    const scale = Math.min(
+      1,
+      maxDimension / image.width,
+      maxDimension / image.height
+    )
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
+
+    const context = canvas.getContext('2d')
+    if (!context) {
+      throw new Error('Could not process the selected profile picture.')
     }
-    reader.onerror = () => reject(new Error('Could not read the selected profile picture.'))
-    reader.readAsDataURL(file)
-  })
+
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const compressedImage = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob)
+          } else {
+            reject(new Error('Could not compress the selected profile picture.'))
+          }
+        },
+        'image/jpeg',
+        0.82
+      )
+    })
+
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result)
+        } else {
+          reject(new Error('Could not read the selected profile picture.'))
+        }
+      }
+      reader.onerror = () => reject(new Error('Could not read the selected profile picture.'))
+      reader.readAsDataURL(compressedImage)
+    })
+  } finally {
+    URL.revokeObjectURL(imageUrl)
+  }
+}
+
+export async function compressProfilePicture(file) {
+  if (!file) {
+    throw new Error('Please select a profile picture.')
+  }
+
+  return await readProfilePictureDataUrl(file)
 }
 
 export async function uploadProfilePicture(file) {
@@ -361,7 +499,8 @@ export async function uploadProfilePicture(file) {
     }
 
     const user = getDemoUserFromToken(token)
-    if (String(user?.role ?? user?.accountType ?? '').toLowerCase() !== 'customer') {
+    const role = String(user?.role ?? user?.accountType ?? '').toLowerCase()
+    if (role !== 'customer' && !isAdminRole(role)) {
       throw new Error('Please log in using your administrator account.')
     }
 
@@ -420,9 +559,15 @@ export async function verifyRegistration({
   email,
   password,
   phoneNumber,
-  address,
+  barangay,
+  municipality,
+  province,
   code,
 }) {
+  const normalizedBarangay = String(barangay || '').trim()
+  const normalizedMunicipality = String(municipality || '').trim()
+  const normalizedProvince = String(province || '').trim()
+
   return await apiRequest('/Auth/verify-registration', {
     method: 'POST',
     body: JSON.stringify({
@@ -430,7 +575,14 @@ export async function verifyRegistration({
       email: email.trim(),
       password,
       phoneNumber: phoneNumber.trim(),
-      address: address.trim(),
+      barangay: normalizedBarangay,
+      municipality: normalizedMunicipality,
+      province: normalizedProvince,
+      address: [
+        normalizedBarangay,
+        normalizedMunicipality,
+        normalizedProvince,
+      ].filter(Boolean).join(', '),
       code: code.trim(),
     }),
   })

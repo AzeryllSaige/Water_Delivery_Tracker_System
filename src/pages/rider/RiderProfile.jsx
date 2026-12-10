@@ -6,6 +6,7 @@ import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
+import { formatProfileAddress } from '../../services/api.js'
 
 export default function RiderProfile() {
   const { user, logout } = useAuth()
@@ -32,7 +33,7 @@ export default function RiderProfile() {
     { label: 'License plate number', value: displayValue(user?.licensePlate), icon: 'id-card' },
     { label: 'Vehicle type', value: displayValue(user?.vehicleType), icon: 'bike' },
     { label: 'Account status', value: isActive ? 'Active' : 'Inactive', icon: 'check' },
-    { label: 'Address', value: displayValue(user?.address), icon: 'map-pin' },
+    { label: 'Address', value: displayValue(formatProfileAddress(user)), icon: 'map-pin' },
   ]
 
   return (

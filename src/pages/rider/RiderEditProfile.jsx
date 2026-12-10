@@ -6,7 +6,13 @@ import StatusBar from '../../components/StatusBar.jsx'
 import BottomNav from '../../components/BottomNav.jsx'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
+import {
+  compressProfilePicture,
+  formatProfileAddress,
+  getProfileAddressFields,
+} from '../../services/api.js'
 import { isEmail } from '../../utils/validators.js'
+import '../ProfilePhotoUploadFeedback.css'
 
 const summaryFields = [
   ['fullName', 'Full Name'],
@@ -15,9 +21,12 @@ const summaryFields = [
   ['licenseNumber', 'License Number'],
   ['licensePlate', 'License Plate Number'],
   ['vehicleType', 'Vehicle Type'],
+  ['barangay', 'Barangay'],
+  ['municipality', 'Municipality'],
+  ['province', 'Province'],
+  ['additionalNotes', 'Additional Notes'],
   ['isActive', 'Account Status'],
   ['profilePhoto', 'Profile Photo'],
-  ['address', 'Address'],
 ]
 
 export default function RiderEditProfile() {
@@ -27,6 +36,8 @@ export default function RiderEditProfile() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [photoSuccess, setPhotoSuccess] = useState('')
+  const [photoProcessing, setPhotoProcessing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [savedSummary, setSavedSummary] = useState(null)
   const photoInput = useRef(null)
@@ -42,12 +53,16 @@ export default function RiderEditProfile() {
     licensePlate: '',
     vehicleType: '',
     isActive: true,
-    address: '',
+    barangay: '',
+    municipality: '',
+    province: '',
+    additionalNotes: '',
   })
 
   // Load real user information from the backend profile.
   useEffect(() => {
     if (user) {
+      const locationFields = getProfileAddressFields(user)
       const loadedFormData = {
         fullName: user.fullName || user.name || '',
         email: user.email || '',
@@ -56,7 +71,7 @@ export default function RiderEditProfile() {
         licensePlate: user.licensePlate || '',
         vehicleType: user.vehicleType || '',
         isActive: user.isActive ?? true,
-        address: user.address || '',
+        ...locationFields,
       }
       const loadedPhoto = user.profilePhoto || user.profilePicturePath || ''
       setFormData(loadedFormData)
@@ -73,36 +88,39 @@ export default function RiderEditProfile() {
     }))
   }
 
-  const handlePhotoChange = (event) => {
+  const handlePhotoChange = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
 
     if (!file) return
+
+    setPhotoError('')
+    setPhotoSuccess('')
 
     if (!file.type.startsWith('image/')) {
       setPhotoError('Please choose an image file.')
       return
     }
 
-    const reader = new FileReader()
-
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProfilePhoto(reader.result)
-        setPhotoError('')
-      } else {
-        setPhotoError('Unable to load the selected photo. Please try another image.')
-      }
+    setPhotoProcessing(true)
+    try {
+      setProfilePhoto(await compressProfilePicture(file))
+      setPhotoSuccess('Profile picture uploaded successfully!')
+    } catch (error) {
+      setPhotoError(error.message || 'Unable to process the selected photo.')
+    } finally {
+      setPhotoProcessing(false)
     }
-
-    reader.onerror = () => {
-      setPhotoError('Unable to load the selected photo. Please try another image.')
-    }
-
-    reader.readAsDataURL(file)
   }
 
   const handleSave = async () => {
+    setPhotoSuccess('')
+    const locationFields = {
+      barangay: formData.barangay.trim(),
+      municipality: formData.municipality.trim(),
+      province: formData.province.trim(),
+      additionalNotes: formData.additionalNotes.trim(),
+    }
     const profileToSave = {
       fullName: formData.fullName.trim(),
       email: formData.email.trim(),
@@ -111,7 +129,8 @@ export default function RiderEditProfile() {
       licensePlate: formData.licensePlate.trim(),
       vehicleType: formData.vehicleType.trim(),
       isActive: formData.isActive,
-      address: formData.address.trim(),
+      ...locationFields,
+      address: formatProfileAddress({ ...locationFields, address: '' }),
       profilePhoto,
     }
 
@@ -153,6 +172,7 @@ export default function RiderEditProfile() {
   }
 
   const handleCancel = () => {
+    setPhotoSuccess('')
     navigate('/rider/profile')
   }
 
@@ -164,7 +184,7 @@ export default function RiderEditProfile() {
         ? savedSummary.profile.isActive ? 'Active' : 'Inactive'
         : key === 'profilePhoto'
           ? savedSummary.changedFields.includes(key) ? 'Updated' : 'No change'
-          : savedSummary.profile[key] || 'Not provided',
+          : String(savedSummary.profile[key] || '').trim() || 'Not provided',
       changed: savedSummary.changedFields.includes(key),
     }))
     : []
@@ -175,7 +195,11 @@ export default function RiderEditProfile() {
 
       {/* Header */}
       <header className="edit-rider-header">
-        <Link to="/rider/profile" className="back-btn">
+        <Link
+          to="/rider/profile"
+          className="back-btn"
+          onClick={() => setPhotoSuccess('')}
+        >
           <Icon name="chevron-left" size={19} color="#141a29" />
         </Link>
         <h1 className="edit-rider-title">Edit Rider</h1>
@@ -192,6 +216,7 @@ export default function RiderEditProfile() {
                 type="button"
                 className="avatar-placeholder"
                 onClick={() => photoInput.current?.click()}
+                disabled={photoProcessing || saving}
                 aria-label={profilePhoto ? 'Change profile photo' : 'Add profile photo'}
                 style={{
                   border: 0,
@@ -224,6 +249,7 @@ export default function RiderEditProfile() {
                 hidden
                 aria-label="Choose profile photo"
                 onChange={handlePhotoChange}
+                disabled={photoProcessing || saving}
               />
             </div>
             <p className="photo-hint">
@@ -236,6 +262,12 @@ export default function RiderEditProfile() {
             )}
           </div>
         </section>
+
+        {photoSuccess && (
+          <div className="profile-photo-upload-feedback success" role="status">
+            {photoSuccess}
+          </div>
+        )}
 
         {/* Personal Information Section */}
         <section className="personal-info-section">
@@ -350,23 +382,31 @@ export default function RiderEditProfile() {
               </div>
             </div>
 
-            {/* Address */}
-            <div className="input-field">
-              <div className="input-icon">
-                <Icon name="map-pin" size={21} color="#6b758c" />
+            {[
+              ['barangay', 'Barangay'],
+              ['municipality', 'Municipality'],
+              ['province', 'Province'],
+              ['additionalNotes', 'Additional notes'],
+            ].map(([field, label]) => (
+              <div className="input-field" key={field}>
+                <div className="input-icon">
+                  <Icon name="map-pin" size={21} color="#6b758c" />
+                </div>
+                <div className="input-content">
+                  <label className="input-label" htmlFor={`rider-${field}`}>
+                    {label}
+                  </label>
+                  <input
+                    id={`rider-${field}`}
+                    type="text"
+                    value={formData[field]}
+                    onChange={(e) => handleInputChange(field, e.target.value)}
+                    className="input-value"
+                    placeholder={label}
+                  />
+                </div>
               </div>
-
-              <div className="input-content">
-                <label className="input-label">Address</label>
-                <input
-                  type="text"
-                  value={formData.address}
-                  onChange={(e) => handleInputChange('address', e.target.value)}
-                  className="input-value"
-                  placeholder="Home Address"
-                />
-              </div>
-            </div>
+            ))}
           </div>
 
           <section className="account-status-section">
@@ -394,7 +434,7 @@ export default function RiderEditProfile() {
               type="button"
               className="footer-btn cancel-btn"
               onClick={handleCancel}
-              disabled={saving}
+              disabled={saving || photoProcessing}
             >
               Cancel
             </button>
@@ -403,9 +443,9 @@ export default function RiderEditProfile() {
               type="button"
               className="footer-btn save-btn"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || photoProcessing}
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving...' : photoProcessing ? 'Preparing photo...' : 'Save Changes'}
             </button>
           </footer>
 
