@@ -119,6 +119,233 @@
   background: #b91c1c;
 }
 
+/* =========================================
+   GCASH PAYMENT SUMMARY
+========================================= */
+
+.order-payment-balance {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.payment-verified-amount {
+  color: #059669 !important;
+}
+
+.payment-balance-due {
+  color: #dc2626 !important;
+}
+
+.payment-status-text {
+  text-transform: capitalize;
+}
+
+.payment-status-text.verified {
+  color: #059669;
+}
+
+.payment-status-text.underpaid,
+.payment-status-text.pending {
+  color: #d97706;
+}
+
+.payment-status-text.rejected {
+  color: #dc2626;
+}
+
+/* =========================================
+   GCASH TRANSACTION HISTORY
+========================================= */
+
+.order-payment-transactions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.order-payment-transaction {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.order-payment-transaction-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.order-payment-transaction-header > strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.order-payment-transaction-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.order-payment-transaction-status.verified {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.order-payment-transaction-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.order-payment-transaction .order-details-row {
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.order-payment-transaction .order-details-row strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.order-payment-rejection {
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 12px;
+}
+
+.order-payment-empty {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* =========================================
+   ADDITIONAL GCASH PAYMENT FORM
+========================================= */
+
+.order-additional-payment-card {
+  border: 1px solid #bae6fd;
+}
+
+.order-additional-payment-description {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.order-additional-payment-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.order-additional-payment-balance span {
+  color: #475569;
+  font-size: 13px;
+}
+
+.order-additional-payment-balance strong {
+  color: #dc2626;
+  font-size: 19px;
+}
+
+.order-additional-payment-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.order-additional-payment-card form label {
+  margin-top: 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.order-additional-payment-card form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.order-additional-payment-card form input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.order-additional-payment-card form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.order-additional-payment-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.order-additional-payment-button:hover:not(:disabled) {
+  background: #0369a1;
+}
+
+.order-additional-payment-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.order-payment-feedback {
+  margin: 5px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.order-payment-feedback.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.order-payment-feedback.success {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+/* =========================================
+   ANIMATIONS AND RESPONSIVE
+========================================= */
+
 @keyframes orderDialogFadeIn {
   from {
     opacity: 0;
@@ -157,5 +384,9 @@
 
   .order-dialog-actions button {
     width: 100%;
+  }
+
+  .order-payment-transaction {
+    padding: 12px;
   }
 }

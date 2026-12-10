@@ -36,6 +36,16 @@ function getStatusClass(status) {
     .replace(/\s+/g, '-')
 }
 
+function getValue(object, ...keys) {
+  for (const key of keys) {
+    if (object?.[key] !== undefined && object?.[key] !== null) {
+      return object[key]
+    }
+  }
+
+  return undefined
+}
+
 export default function OrderDetails() {
   const { orderId } = useParams()
   const navigate = useNavigate()
@@ -45,6 +55,12 @@ export default function OrderDetails() {
   const [error, setError] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
   const [dialog, setDialog] = useState(null)
+
+  const [paymentReference, setPaymentReference] = useState('')
+  const [paymentAmount, setPaymentAmount] = useState('')
+  const [paymentLoading, setPaymentLoading] = useState(false)
+  const [paymentMessage, setPaymentMessage] = useState('')
+  const [paymentError, setPaymentError] = useState('')
 
   function goBackToOrderHistory() {
     navigate('/order-history')
@@ -123,7 +139,58 @@ export default function OrderDetails() {
     }
   }
 
-  // LOADING
+  async function handleAdditionalPayment(event) {
+    event.preventDefault()
+
+    if (paymentLoading) return
+
+    setPaymentError('')
+    setPaymentMessage('')
+
+    const reference = paymentReference.trim()
+    const amount = Number(paymentAmount)
+
+    if (!/^\d{13}$/.test(reference)) {
+      setPaymentError('Please enter a valid 13-digit GCash reference number.')
+      return
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError('Enter a valid payment amount.')
+      return
+    }
+
+    if (amount > outstandingBalance) {
+      setPaymentError(
+        `The amount cannot exceed the outstanding balance of ${formatMoney(outstandingBalance)}.`
+      )
+      return
+    }
+
+    try {
+      setPaymentLoading(true)
+
+      await api.submitAdditionalPayment(orderId, {
+        gCashReferenceNumber: reference,
+        submittedAmount: amount,
+      })
+
+      setPaymentReference('')
+      setPaymentAmount('')
+      setPaymentMessage(
+        'Your additional payment was submitted. Please wait for admin verification.'
+      )
+
+      await loadOrder()
+    } catch (err) {
+      setPaymentError(
+        err.message || 'Unable to submit payment. Please try again.'
+      )
+    } finally {
+      setPaymentLoading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="screen order-details-page">
@@ -135,7 +202,6 @@ export default function OrderDetails() {
     )
   }
 
-  // ERROR
   if (error || !order) {
     return (
       <div className="screen order-details-page">
@@ -152,39 +218,78 @@ export default function OrderDetails() {
           <h2>Unable to Load Order</h2>
           <p>{error || 'Order not found.'}</p>
 
-          <button onClick={loadOrder}>
-            Try Again
-          </button>
+          <button onClick={loadOrder}>Try Again</button>
         </div>
       </div>
     )
   }
 
-  // ORDER DATA
-  const id = order.orderId ?? order.OrderId ?? order.id
-  const status = order.status ?? order.Status ?? 'Pending'
-  const gallons = order.gallons ?? order.Gallons ?? 0
-  const orderType = order.orderType ?? order.OrderType ?? ''
-  const address = order.address ?? order.Address ?? ''
-  const paymentMethod = order.paymentMethod ?? order.PaymentMethod ?? ''
-  const totalAmount = order.totalAmount ?? order.TotalAmount ?? 0
-  const orderDate = order.orderDate ?? order.OrderDate ?? order.createdAt
+  const id = getValue(order, 'orderId', 'OrderId', 'id')
+  const status = getValue(order, 'status', 'Status') || 'Pending'
+  const gallons = getValue(order, 'gallons', 'Gallons') || 0
+  const orderType = getValue(order, 'orderType', 'OrderType') || ''
+  const address = getValue(order, 'address', 'Address') || ''
+  const paymentMethod = getValue(order, 'paymentMethod', 'PaymentMethod') || ''
+  const totalAmount = Number(
+    getValue(order, 'totalAmount', 'TotalAmount') || 0
+  )
+  const orderDate = getValue(order, 'orderDate', 'OrderDate', 'createdAt')
+  const paymentStatus =
+    getValue(order, 'paymentStatus', 'PaymentStatus') || 'Pending'
+
+  const transactions =
+    getValue(order, 'paymentTransactions', 'PaymentTransactions') || []
 
   const isDelivery = orderType.toLowerCase() === 'delivery'
   const isPickup = orderType.toLowerCase() === 'pickup'
+  const isGCash = paymentMethod.toLowerCase() === 'gcash'
 
   const deliveryFee = isDelivery ? 30 : 0
   const subtotal = Number(gallons) * 25
 
+  const verifiedAmountFromTransactions = transactions
+    .filter((transaction) => {
+      const transactionStatus = getValue(
+        transaction,
+        'paymentStatus',
+        'PaymentStatus'
+      )
+
+      return String(transactionStatus || '').toLowerCase() === 'verified'
+    })
+    .reduce((sum, transaction) => {
+      return sum + Number(
+        getValue(transaction, 'receivedAmount', 'ReceivedAmount') || 0
+      )
+    }, 0)
+
+  const verifiedAmount = Number(
+    getValue(order, 'verifiedAmount', 'VerifiedAmount') ??
+    verifiedAmountFromTransactions
+  )
+
+  const outstandingBalance = Math.max(
+    0,
+    Number(
+      getValue(order, 'outstandingBalance', 'OutstandingBalance') ??
+      totalAmount - verifiedAmount
+    )
+  )
+
+  const canSubmitAdditionalPayment =
+    isGCash &&
+    outstandingBalance > 0 &&
+    status !== 'Cancelled'
+
   const canCancel = status === 'Pending'
 
   const canConfirmPickup =
-    isPickup && status === 'Ready for Pickup'
+    isPickup &&
+    status === 'Ready for Pickup' &&
+    (!isGCash || outstandingBalance <= 0)
 
   return (
     <div className="screen order-details-page">
-
-      {/* BACK BUTTON */}
       <button
         className="order-details-back"
         onClick={goBackToOrderHistory}
@@ -193,21 +298,17 @@ export default function OrderDetails() {
         Back to Order History
       </button>
 
-      {/* HEADER */}
       <div className="order-details-header">
         <div>
           <h1>Order Details</h1>
           <p>Order #{id}</p>
         </div>
 
-        <span
-          className={`order-details-status ${getStatusClass(status)}`}
-        >
+        <span className={`order-details-status ${getStatusClass(status)}`}>
           {status}
         </span>
       </div>
 
-      {/* ORDER INFORMATION */}
       <div className="order-details-card">
         <div className="order-details-section-title">
           <Icon name="clipboard-list" />
@@ -235,7 +336,6 @@ export default function OrderDetails() {
         </div>
       </div>
 
-      {/* WATER ORDER */}
       <div className="order-details-card">
         <div className="order-details-section-title">
           <Icon name="droplet" />
@@ -248,7 +348,7 @@ export default function OrderDetails() {
           </div>
 
           <div className="order-details-product-info">
-            <strong>Galloon of Drinking Water</strong>
+            <strong>Gallon of Drinking Water</strong>
             <span>{gallons} gallons × ₱25.00</span>
           </div>
 
@@ -256,7 +356,6 @@ export default function OrderDetails() {
         </div>
       </div>
 
-      {/* DELIVERY INFORMATION */}
       {isDelivery && (
         <div className="order-details-card">
           <div className="order-details-section-title">
@@ -266,14 +365,11 @@ export default function OrderDetails() {
 
           <div className="order-details-address">
             <span>Delivery Address</span>
-            <strong>
-              {address || 'No delivery address provided.'}
-            </strong>
+            <strong>{address || 'No delivery address provided.'}</strong>
           </div>
         </div>
       )}
 
-      {/* PICKUP INFORMATION */}
       {isPickup && (
         <div className="order-details-card">
           <div className="order-details-section-title">
@@ -282,15 +378,12 @@ export default function OrderDetails() {
           </div>
 
           <p className="order-details-pickup-text">
-            Your order will be picked up at the store.
-            Please wait until your order is marked
-            <strong> Ready for Pickup </strong>
-            before visiting.
+            Your order will be picked up at the store. Please wait until your
+            order is marked <strong>Ready for Pickup</strong> before visiting.
           </p>
         </div>
       )}
 
-      {/* PAYMENT */}
       <div className="order-details-card">
         <div className="order-details-section-title">
           <Icon name="wallet" />
@@ -318,12 +411,216 @@ export default function OrderDetails() {
           <span>Total Amount</span>
           <strong>{formatMoney(totalAmount)}</strong>
         </div>
+
+        {isGCash && (
+          <div className="order-payment-balance">
+            <div className="order-details-row">
+              <span>Verified Payments</span>
+              <strong className="payment-verified-amount">
+                {formatMoney(verifiedAmount)}
+              </strong>
+            </div>
+
+            <div className="order-details-row">
+              <span>Outstanding Balance</span>
+              <strong className={outstandingBalance > 0 ? 'payment-balance-due' : 'payment-verified-amount'}>
+                {formatMoney(outstandingBalance)}
+              </strong>
+            </div>
+
+            <div className="order-details-row">
+              <span>Payment Status</span>
+              <strong className={`payment-status-text ${getStatusClass(paymentStatus)}`}>
+                {paymentStatus}
+              </strong>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* ACTIONS */}
+      {isGCash && (
+        <div className="order-details-card">
+          <div className="order-details-section-title">
+            <Icon name="receipt" />
+            <h2>GCash Payment Transactions</h2>
+          </div>
+
+          {transactions.length > 0 ? (
+            <div className="order-payment-transactions">
+              {transactions.map((transaction, index) => {
+                const transactionId = getValue(
+                  transaction,
+                  'paymentTransactionId',
+                  'PaymentTransactionId'
+                )
+
+                const reference = getValue(
+                  transaction,
+                  'gCashReferenceNumber',
+                  'GCashReferenceNumber'
+                )
+
+                const submitted = getValue(
+                  transaction,
+                  'submittedAmount',
+                  'SubmittedAmount'
+                )
+
+                const received = getValue(
+                  transaction,
+                  'receivedAmount',
+                  'ReceivedAmount'
+                )
+
+                const transactionStatus = getValue(
+                  transaction,
+                  'paymentStatus',
+                  'PaymentStatus'
+                ) || 'Pending'
+
+                const submittedAt = getValue(
+                  transaction,
+                  'submittedAt',
+                  'SubmittedAt'
+                )
+
+                const rejectionReason = getValue(
+                  transaction,
+                  'rejectionReason',
+                  'RejectionReason'
+                )
+
+                return (
+                  <div
+                    className="order-payment-transaction"
+                    key={transactionId ?? index}
+                  >
+                    <div className="order-payment-transaction-header">
+                      <strong>Payment #{index + 1}</strong>
+                      <span className={`order-payment-transaction-status ${getStatusClass(transactionStatus)}`}>
+                        {transactionStatus}
+                      </span>
+                    </div>
+
+                    <div className="order-details-row">
+                      <span>GCash Reference</span>
+                      <strong>{reference || 'Not available'}</strong>
+                    </div>
+
+                    <div className="order-details-row">
+                      <span>Submitted Amount</span>
+                      <strong>{formatMoney(submitted)}</strong>
+                    </div>
+
+                    {received !== undefined && received !== null && (
+                      <div className="order-details-row">
+                        <span>Received Amount</span>
+                        <strong>{formatMoney(received)}</strong>
+                      </div>
+                    )}
+
+                    <div className="order-details-row">
+                      <span>Date Submitted</span>
+                      <strong>{formatDate(submittedAt)}</strong>
+                    </div>
+
+                    {rejectionReason && (
+                      <p className="order-payment-rejection">
+                        Rejection reason: {rejectionReason}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="order-payment-empty">
+              No GCash payment transactions found.
+            </p>
+          )}
+        </div>
+      )}
+
+      {canSubmitAdditionalPayment && (
+        <div className="order-details-card order-additional-payment-card">
+          <div className="order-details-section-title">
+            <Icon name="wallet" />
+            <h2>Submit Additional Payment</h2>
+          </div>
+
+          <p className="order-additional-payment-description">
+            Your order still has an unpaid balance. Submit another GCash
+            payment to complete your order payment.
+          </p>
+
+          <div className="order-additional-payment-balance">
+            <span>Remaining balance</span>
+            <strong>{formatMoney(outstandingBalance)}</strong>
+          </div>
+
+          <form onSubmit={handleAdditionalPayment}>
+            <label htmlFor="additional-payment-amount">
+              Amount Paid (₱)
+            </label>
+
+            <input
+              id="additional-payment-amount"
+              type="number"
+              min="0.01"
+              max={outstandingBalance}
+              step="0.01"
+              placeholder="Enter amount paid"
+              value={paymentAmount}
+              onChange={(event) => setPaymentAmount(event.target.value)}
+              required
+              disabled={paymentLoading}
+            />
+
+            <label htmlFor="additional-payment-reference">
+              GCash Reference Number
+            </label>
+
+            <input
+              id="additional-payment-reference"
+              type="text"
+              inputMode="numeric"
+              maxLength={13}
+              placeholder="Enter 13-digit reference number"
+              value={paymentReference}
+              onChange={(event) => {
+                setPaymentReference(
+                  event.target.value.replace(/\D/g, '').slice(0, 13)
+                )
+              }}
+              required
+              disabled={paymentLoading}
+            />
+
+            {paymentError && (
+              <p className="order-payment-feedback error">
+                {paymentError}
+              </p>
+            )}
+
+            {paymentMessage && (
+              <p className="order-payment-feedback success">
+                {paymentMessage}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="order-additional-payment-button"
+              disabled={paymentLoading}
+            >
+              {paymentLoading ? 'Submitting Payment...' : 'Submit GCash Payment'}
+            </button>
+          </form>
+        </div>
+      )}
+
       {(canCancel || canConfirmPickup) && (
         <div className="order-details-actions">
-
           {canCancel && (
             <button
               className="order-details-cancel-button"
@@ -361,11 +658,9 @@ export default function OrderDetails() {
               Confirm Pickup
             </button>
           )}
-
         </div>
       )}
 
-      {/* COMPLETED / CANCELLED MESSAGE */}
       {['Delivered', 'Picked Up', 'Cancelled'].includes(status) && (
         <div className="order-details-completed">
           <Icon name="check-circle" />
@@ -377,7 +672,6 @@ export default function OrderDetails() {
         </div>
       )}
 
-      {/* CUSTOM CONFIRMATION MODAL */}
       {dialog && (
         <div
           className="order-dialog-overlay"
@@ -413,13 +707,8 @@ export default function OrderDetails() {
               />
             </div>
 
-            <h2 id="order-dialog-title">
-              {dialog.title}
-            </h2>
-
-            <p id="order-dialog-message">
-              {dialog.message}
-            </p>
+            <h2 id="order-dialog-title">{dialog.title}</h2>
+            <p id="order-dialog-message">{dialog.message}</p>
 
             <div className="order-dialog-actions">
               {dialog.type === 'confirm' ? (
@@ -436,9 +725,7 @@ export default function OrderDetails() {
                   <button
                     type="button"
                     className={`order-dialog-primary ${
-                      dialog.action === 'cancel'
-                        ? 'danger'
-                        : ''
+                      dialog.action === 'cancel' ? 'danger' : ''
                     }`}
                     onClick={handleDialogConfirm}
                     disabled={actionLoading}
@@ -461,7 +748,6 @@ export default function OrderDetails() {
           </div>
         </div>
       )}
-
     </div>
   )
 }

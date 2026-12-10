@@ -56,7 +56,7 @@ export default function RiderJobDetails() {
 
   if (loading) {
     return (
-      <div className="screen with-nav">
+      <div className="screen with-nav rider-job-details-screen">
         <StatusBar />
         <div className="center-loading">
           <span className="spinner" />
@@ -67,7 +67,7 @@ export default function RiderJobDetails() {
 
   if (error || !job) {
     return (
-      <div className="screen with-nav">
+      <div className="screen with-nav rider-job-details-screen">
         <StatusBar />
         <header className="job-details-header">
           <Link to="/rider/orders" className="back-btn">
@@ -90,7 +90,7 @@ export default function RiderJobDetails() {
   }
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-job-details-screen">
       <StatusBar />
 
       {/* Header */}
@@ -101,6 +101,7 @@ export default function RiderJobDetails() {
         <h1 className="job-details-title">Order #{job.id}</h1>
       </header>
 
+      <main className="rider-job-details-content">
       {/* Status Badge */}
       <div className={`job-status-badge ${job.statusClass}`}>
         <span>{job.statusLabel}</span>
@@ -150,7 +151,7 @@ export default function RiderJobDetails() {
 
         <div className="info-divider" />
 
-        <div className="info-row">
+        <div className="info-row info-row-total">
           <span className="info-label">Total Amount</span>
           <span className="info-value">
             ₱{Number(job.totalAmount || 0).toFixed(2)}
@@ -186,6 +187,7 @@ export default function RiderJobDetails() {
       </div>
 
       <div className="bottom-nav-spacer" />
+      </main>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+
 import './AdminOrderDetails.css'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -34,10 +35,6 @@ function isPickupOrder(orderType) {
 
   return normalizedType === 'pickup' || normalizedType === 'storepickup'
 }
-
-// ===============================
-// ORDER TIMELINE
-// ===============================
 
 function OrderTimeline({ status, dateLabel, isPickup }) {
   const steps = isPickup
@@ -316,6 +313,271 @@ function UpdateStatusSheet({ order, onClose, onUpdate, blockedReasons = {} }) {
 }
 
 // ===============================
+// INDIVIDUAL PAYMENT TRANSACTION
+// ===============================
+
+function PaymentTransactionCard({ transaction, onProcess }) {
+  const [receivedAmount, setReceivedAmount] = useState(
+    String(transaction.submittedAmount ?? '')
+  )
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const status = transaction.status || 'Pending'
+  const isPending = status.toLowerCase() === 'pending'
+
+  const handleProcess = async (paymentStatus) => {
+    try {
+      setSaving(true)
+      setError('')
+
+      const details = {
+        paymentTransactionId: transaction.id ?? null,
+      }
+
+      if (paymentStatus === 'Verified') {
+        const amount = Number(receivedAmount)
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          throw new Error('Enter a valid amount received.')
+        }
+
+        if (amount > Number(transaction.submittedAmount)) {
+          throw new Error(
+            'Received amount cannot exceed the submitted amount.'
+          )
+        }
+
+        details.receivedAmount = amount
+      }
+
+      if (paymentStatus === 'Rejected') {
+        details.rejectionReason = rejectionReason.trim() || null
+      }
+
+      await onProcess(paymentStatus, details)
+    } catch (err) {
+      setError(err.message || 'Failed to process payment.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div
+      style={{
+        border: '1px solid #E2E8F0',
+        borderRadius: '12px',
+        padding: '14px',
+        marginTop: '12px',
+        background: '#FFFFFF',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '10px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <strong>Payment Transaction</strong>
+
+        <span
+          style={{
+            fontSize: '12px',
+            fontWeight: 700,
+            padding: '5px 9px',
+            borderRadius: '20px',
+            background:
+              status === 'Verified'
+                ? '#DCFCE7'
+                : status === 'Rejected'
+                  ? '#FEE2E2'
+                  : '#FEF3C7',
+            color:
+              status === 'Verified'
+                ? '#166534'
+                : status === 'Rejected'
+                  ? '#991B1B'
+                  : '#92400E',
+          }}
+        >
+          {status}
+        </span>
+      </div>
+
+      <div style={{ marginTop: '12px', display: 'grid', gap: '9px' }}>
+        <div>
+          <span style={{ color: '#64748B', fontSize: '12px' }}>
+            GCash Reference Number
+          </span>
+          <strong
+            style={{
+              display: 'block',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {transaction.referenceNumber || 'No reference number'}
+          </strong>
+        </div>
+
+        <div>
+          <span style={{ color: '#64748B', fontSize: '12px' }}>
+            Submitted Amount
+          </span>
+          <strong style={{ display: 'block' }}>
+            {formatAdminAmount(transaction.submittedAmount)}
+          </strong>
+        </div>
+
+        {transaction.receivedAmount != null && (
+          <div>
+            <span style={{ color: '#64748B', fontSize: '12px' }}>
+              Actual Amount Received
+            </span>
+            <strong style={{ display: 'block' }}>
+              {formatAdminAmount(transaction.receivedAmount)}
+            </strong>
+          </div>
+        )}
+
+        {transaction.submittedAt && (
+          <div>
+            <span style={{ color: '#64748B', fontSize: '12px' }}>
+              Submitted At
+            </span>
+            <strong style={{ display: 'block' }}>
+              {formatDate(transaction.submittedAt)}
+            </strong>
+          </div>
+        )}
+
+        {transaction.verifiedAt && (
+          <div>
+            <span style={{ color: '#64748B', fontSize: '12px' }}>
+              Verified At
+            </span>
+            <strong style={{ display: 'block' }}>
+              {formatDate(transaction.verifiedAt)}
+            </strong>
+          </div>
+        )}
+
+        {transaction.rejectionReason && (
+          <div style={{ color: '#DC2626', fontSize: '13px' }}>
+            Rejection reason: {transaction.rejectionReason}
+          </div>
+        )}
+      </div>
+
+      {isPending && (
+        <div style={{ marginTop: '15px' }}>
+          <label
+            style={{
+              display: 'block',
+              fontSize: '13px',
+              fontWeight: 700,
+              marginBottom: '7px',
+            }}
+          >
+            Actual Amount Received (₱)
+          </label>
+
+          <input
+            type="number"
+            min="0.01"
+            max={transaction.submittedAmount}
+            step="0.01"
+            value={receivedAmount}
+            onChange={(event) => setReceivedAmount(event.target.value)}
+            disabled={saving}
+            placeholder="Enter actual amount received"
+            style={{
+              width: '100%',
+              padding: '11px',
+              border: '1px solid #CBD5E1',
+              borderRadius: '8px',
+              boxSizing: 'border-box',
+            }}
+          />
+
+          <label
+            style={{
+              display: 'block',
+              fontSize: '13px',
+              fontWeight: 700,
+              margin: '13px 0 7px',
+            }}
+          >
+            Rejection Reason (if rejecting)
+          </label>
+
+          <input
+            type="text"
+            value={rejectionReason}
+            onChange={(event) => setRejectionReason(event.target.value)}
+            disabled={saving}
+            placeholder="Optional rejection reason"
+            style={{
+              width: '100%',
+              padding: '11px',
+              border: '1px solid #CBD5E1',
+              borderRadius: '8px',
+              boxSizing: 'border-box',
+            }}
+          />
+
+          {error && (
+            <div
+              className="admin-status-error"
+              role="alert"
+              style={{ marginTop: '12px' }}
+            >
+              {error}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '14px',
+            }}
+          >
+            <button
+              type="button"
+              className="admin-update-submit"
+              style={{ flex: 1, margin: 0 }}
+              disabled={saving}
+              onClick={() => handleProcess('Verified')}
+            >
+              {saving ? 'Saving...' : 'Verify'}
+            </button>
+
+            <button
+              type="button"
+              className="admin-outline-btn"
+              style={{
+                flex: 1,
+                borderColor: '#DC2626',
+                color: '#DC2626',
+              }}
+              disabled={saving}
+              onClick={() => handleProcess('Rejected')}
+            >
+              {saving ? 'Saving...' : 'Reject'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ===============================
 // ADMIN ORDER DETAILS
 // ===============================
 
@@ -338,10 +600,7 @@ export default function AdminOrderDetails() {
   )
 
   const [isStatusSheetOpen, setStatusSheetOpen] = useState(false)
-  const [paymentSaving, setPaymentSaving] = useState(false)
-  const [paymentError, setPaymentError] = useState('')
 
-  // RIDER ASSIGNMENT STATES
   const [riders, setRiders] = useState([])
   const [selectedRiderId, setSelectedRiderId] = useState('')
   const [riderLoading, setRiderLoading] = useState(false)
@@ -349,7 +608,6 @@ export default function AdminOrderDetails() {
   const [riderError, setRiderError] = useState('')
   const [riderSuccess, setRiderSuccess] = useState('')
 
-  // LOAD ACTIVE RIDERS
   useEffect(() => {
     let active = true
 
@@ -384,7 +642,6 @@ export default function AdminOrderDetails() {
     }
   }, [orderId])
 
-  // KEEP SELECTED RIDER IN SYNC WITH ORDER
   useEffect(() => {
     if (order?.riderId) {
       setSelectedRiderId(String(order.riderId))
@@ -398,7 +655,6 @@ export default function AdminOrderDetails() {
       <div className="screen with-nav admin-screen">
         <div className="admin-missing-order">
           <h1>Order not found</h1>
-
           <p>This order could not be found in the loaded orders.</p>
 
           <button
@@ -416,22 +672,14 @@ export default function AdminOrderDetails() {
     await updateOrderStatus(order.id, status)
   }
 
-  const handlePaymentVerification = async (paymentStatus) => {
-    try {
-      setPaymentSaving(true)
-      setPaymentError('')
-
-      await updatePaymentStatus(order.id, paymentStatus)
-    } catch (error) {
-      setPaymentError(
-        error.message || 'Failed to update payment status.'
-      )
-    } finally {
-      setPaymentSaving(false)
-    }
+  const handlePaymentTransaction = async (paymentStatus, details) => {
+    await updatePaymentStatus(
+      order.id,
+      paymentStatus,
+      details
+    )
   }
 
-  // ASSIGN RIDER
   const handleAssignRider = async () => {
     if (!selectedRiderId) {
       setRiderError('Please select a rider.')
@@ -465,7 +713,6 @@ export default function AdminOrderDetails() {
       : order.status
 
   const gallons = Number(order.gallons ?? order.itemCount ?? 0)
-
   const deliveryInfo = order.deliveryInfo || {}
 
   const customerName =
@@ -499,15 +746,36 @@ export default function AdminOrderDetails() {
   const orderType = order.orderType || 'Not specified'
   const isPickup = isPickupOrder(orderType)
   const paymentMethod = order.paymentMethod || 'Not specified'
-
-  const gcashReferenceNumber =
-    order.gCashReferenceNumber ||
-    order.GCashReferenceNumber ||
-    order.gcashReferenceNumber ||
-    ''
-
   const isGCash = paymentMethod.toLowerCase() === 'gcash'
-  const paymentStatus = order.paymentStatus || 'Pending'
+
+  const paymentTransactions = order.paymentTransactions || []
+
+  const totalAmount = Number(order.totalAmount || 0)
+
+  const verifiedAmount = paymentTransactions.reduce(
+    (total, transaction) => {
+      if (transaction.status !== 'Verified') return total
+
+      return total + Number(
+        transaction.receivedAmount ??
+        transaction.submittedAmount ??
+        0
+      )
+    },
+    0
+  )
+
+  const outstandingBalance = Math.max(
+    0,
+    totalAmount - verifiedAmount
+  )
+
+  const isFullyPaid = isGCash
+    ? (
+        order.paymentStatus === 'Verified' ||
+        outstandingBalance <= 0.009
+      )
+    : true
 
   const assignedRider = riders.find(
     (rider) =>
@@ -520,8 +788,7 @@ export default function AdminOrderDetails() {
     order.rider ||
     'Not Assigned'
 
-  // Guard rails: stop the admin from moving an order forward when it makes
-  // no sense (no rider yet, or a GCash payment that is not verified).
+  // ORDER STATUS GUARDS
   const blockedReasons = {}
 
   if (!isPickup && !order.riderId) {
@@ -529,20 +796,19 @@ export default function AdminOrderDetails() {
     blockedReasons.Delivered = 'Assign a rider first.'
   }
 
-  if (isGCash && paymentStatus !== 'Verified') {
-    const reason =
-      paymentStatus === 'Rejected'
-        ? 'GCash payment was rejected.'
-        : 'Verify the GCash payment first.'
+  if (isGCash && !isFullyPaid) {
+    const reason = `GCash payment is not fully verified. Outstanding balance: ${formatAdminAmount(outstandingBalance)}.`
 
     blockedReasons['Out for Delivery'] =
       blockedReasons['Out for Delivery'] || reason
-    blockedReasons.Delivered = blockedReasons.Delivered || reason
+
+    blockedReasons.Delivered =
+      blockedReasons.Delivered || reason
+
     blockedReasons['Ready for Pickup'] = reason
     blockedReasons['Picked Up'] = reason
   }
 
-  // An order can only be finished from the step right before it.
   if (!isPickup && order.status !== 'Out for Delivery') {
     blockedReasons.Delivered =
       blockedReasons.Delivered || 'Set Out for Delivery first.'
@@ -628,7 +894,7 @@ export default function AdminOrderDetails() {
           </span>
 
           <strong>
-            {formatAdminAmount(order.totalAmount)}
+            {formatAdminAmount(totalAmount)}
             <small>Total</small>
           </strong>
         </div>
@@ -737,90 +1003,83 @@ export default function AdminOrderDetails() {
         </section>
       )}
 
-      {/* GCASH PAYMENT DETAILS */}
+      {/* GCASH PAYMENT TRANSACTIONS */}
       {isGCash && (
         <section className="admin-detail-card admin-delivery-card">
-          <h2>GCash Payment Details</h2>
+          <h2>GCash Payment Transactions</h2>
 
           <div className="admin-delivery-row">
             <Icon name="credit-card" size={16} />
             <strong>Payment Method: GCash</strong>
           </div>
 
-          <div className="admin-delivery-row">
-            <Icon name="receipt" size={16} />
-
-            <span>
-              Reference Number:{' '}
-              <strong>
-                {gcashReferenceNumber || 'No reference number submitted'}
-              </strong>
-            </span>
-          </div>
-
-          <div className="admin-delivery-row">
-            <Icon name="clock" size={16} />
-
-            <span>
-              Payment Verification:{' '}
-              <strong>{paymentStatus}</strong>
-            </span>
-          </div>
-
-          <p>
-            Please verify the reference number and payment in the GCash
-            account before confirming the payment.
-          </p>
-
-          {paymentError && (
-            <div className="admin-status-error" role="alert">
-              {paymentError}
+          <div
+            style={{
+              background: '#F1F5F9',
+              borderRadius: '10px',
+              padding: '14px',
+              marginTop: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '9px' }}>
+              <span>Total Order Amount</span>
+              <strong>{formatAdminAmount(totalAmount)}</strong>
             </div>
-          )}
 
-          {paymentStatus === 'Pending' && gcashReferenceNumber && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '9px' }}>
+              <span>Verified Payments</span>
+              <strong style={{ color: '#15803D' }}>
+                {formatAdminAmount(verifiedAmount)}
+              </strong>
+            </div>
+
             <div
               style={{
                 display: 'flex',
-                gap: '10px',
-                marginTop: '16px',
+                justifyContent: 'space-between',
+                paddingTop: '10px',
+                borderTop: '1px solid #CBD5E1',
               }}
             >
-              <button
-                type="button"
-                className="admin-update-submit"
-                style={{ flex: 1 }}
-                disabled={paymentSaving}
-                onClick={() => handlePaymentVerification('Verified')}
-              >
-                {paymentSaving ? 'Saving...' : 'Verify Payment'}
-              </button>
-
-              <button
-                type="button"
-                className="admin-outline-btn"
+              <strong>Outstanding Balance</strong>
+              <strong
                 style={{
-                  flex: 1,
-                  borderColor: '#DC2626',
-                  color: '#DC2626',
+                  color: outstandingBalance > 0.009 ? '#DC2626' : '#15803D',
                 }}
-                disabled={paymentSaving}
-                onClick={() => handlePaymentVerification('Rejected')}
               >
-                {paymentSaving ? 'Saving...' : 'Reject Payment'}
-              </button>
+                {formatAdminAmount(outstandingBalance)}
+              </strong>
             </div>
-          )}
+          </div>
 
-          {paymentStatus === 'Verified' && (
-            <p style={{ color: '#15803D', fontWeight: 600 }}>
-              Payment successfully verified.
+          {isFullyPaid ? (
+            <p style={{ color: '#15803D', fontWeight: 700 }}>
+              <Icon name="check-circle" size={15} inline />
+              {' '}Full payment verified. Order can proceed.
+            </p>
+          ) : (
+            <p style={{ color: '#B45309', fontWeight: 600 }}>
+              Partial or pending payment. Verify the remaining balance before
+              allowing pickup or delivery.
             </p>
           )}
 
-          {paymentStatus === 'Rejected' && (
-            <p style={{ color: '#DC2626', fontWeight: 600 }}>
-              Payment was rejected.
+          <h3 style={{ marginTop: '18px' }}>
+            Submitted Transactions ({paymentTransactions.length})
+          </h3>
+
+          {paymentTransactions.length > 0 ? (
+            paymentTransactions.map((transaction, index) => (
+              <PaymentTransactionCard
+                key={transaction.id ?? `payment-${index}`}
+                transaction={transaction}
+                onProcess={handlePaymentTransaction}
+              />
+            ))
+          ) : (
+            <p>
+              No payment transactions were returned for this order.
+              Refresh the order or check the backend response.
             </p>
           )}
         </section>
@@ -850,7 +1109,7 @@ export default function AdminOrderDetails() {
             </span>
 
             <strong className="admin-item-price">
-              {formatAdminAmount(order.totalAmount)}
+              {formatAdminAmount(totalAmount)}
             </strong>
           </div>
         </div>
@@ -914,6 +1173,7 @@ export default function AdminOrderDetails() {
               This order is finalized. Its status can no longer be changed.
             </p>
           </div>
+
           <button
             className="admin-outline-btn admin-locked-back-button"
             onClick={() => navigate(returnTo)}
@@ -923,7 +1183,7 @@ export default function AdminOrderDetails() {
         </>
       ) : (
         <button
-          className="admin-outline-btn admin-open-status"
+          className="admin-outline-btn admin-status-action"
           onClick={() => setStatusSheetOpen(true)}
         >
           Update Status

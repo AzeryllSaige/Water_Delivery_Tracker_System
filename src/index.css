@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --primary: #0b6e99;
   --primary-btn: #0c789a;
   --link: #007fa7;
@@ -824,6 +824,25 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid 
   .modal-card.account-created-modal {
     max-width: 358px;
   }
+}
+
+.modal-overlay.account-updated-overlay {
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.48);
+}
+
+.modal-card.account-updated-modal {
+  width: 100%;
+  max-width: 390px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 32px 24px 24px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.2);
 }
 
 .logout-btn { margin-top: 20px; background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 12px; }
@@ -9105,7 +9124,7 @@ body.dark-mode .admin-screen { background: #0F172A; }
 .admin-outline-btn { width: 100%; min-height: 40px; border: 1px solid #0B6E99; border-radius: 9999px; background: #FFFFFF; color: #0B6E99; font-size: 10px; font-weight: 700; }
 .admin-outline-btn:hover { background: #F0F8FC; }
 .admin-locked-back-button { margin-bottom: 12px; }
-.admin-open-status { margin: 0 0 12px; }
+.admin-status-action { margin: 16px 0 24px; }
 .admin-missing-order { display: grid; justify-items: center; gap: 14px; margin: 48px auto; text-align: center; }
 .admin-missing-order h1 { color: #0F172A; font-size: 17px; }
 
@@ -9276,7 +9295,7 @@ body.dark-mode .admin-update-submit:hover { background: #93C5FD; }
 }
 .admin-items-edit { color: #0B6E99; font-size: 8px; font-weight: 650; }
 .admin-item-row { grid-template-columns: 28px minmax(0, 1fr) auto 12px; }
-.admin-detail-screen .admin-open-status { min-height: 42px; border-width: 1.5px; }
+.admin-detail-screen .admin-status-action { min-height: 50px; border-width: 1px; }
 
 .admin-cancelled-alert {
   display: grid;
@@ -9336,28 +9355,11 @@ body.dark-mode .admin-timeline-row.cancelled .admin-timeline-node { border-color
 body.dark-mode .admin-timeline-row.cancelled .admin-timeline-node > .admin-cancelled-x { color: #0F172A; }
 body.dark-mode .admin-timeline-row.not-applicable .admin-timeline-node { border-color: #64748B; background: transparent; }
 
-.admin-detail-screen { padding-bottom: 86px; }
-.admin-detail-screen .admin-open-status {
-  position: fixed;
-  right: 16px;
-  bottom: calc(68px + env(safe-area-inset-bottom));
-  left: 16px;
-  z-index: 40;
-  width: auto;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-}
-@media (max-width: 360px) {
-  .admin-detail-screen .admin-open-status { right: 12px; left: 12px; }
-}
-@media (min-width: 900px) {
-  .phone-frame:not(.no-sidebar) > .admin-detail-screen .admin-open-status {
-    right: clamp(32px, 4vw, 72px);
-    left: calc(214.82px + clamp(32px, 4vw, 72px));
-  }
-  .phone-frame.no-sidebar > .admin-detail-screen .admin-open-status {
-    right: clamp(32px, 4vw, 72px);
-    left: clamp(32px, 4vw, 72px);
-  }
+.admin-detail-screen { padding-bottom: 24px; }
+.admin-detail-screen .admin-status-action {
+  position: static;
+  width: 100%;
+  box-shadow: none;
 }
 .admin-detail-screen .admin-detail-header { margin-bottom: 7px; }
 .admin-detail-screen .admin-cancelled-alert { margin-bottom: 6px; padding: 8px; }
@@ -9470,7 +9472,7 @@ body.dark-mode .admin-timeline-row.not-applicable .admin-timeline-node { border-
 .admin-customer-stat:first-child::before,
 .admin-customer-stat:last-child::before { width: 20px; height: 20px; flex: 0 0 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #E6F2F8; color: #0B6E99; font-size: 9px; font-weight: 800; }
 .admin-customer-stat:first-child::before { content: "#"; }
-.admin-customer-stat:last-child::before { content: "₱"; }
+.admin-customer-stat:last-child::before { content: "â‚±"; }
 .admin-customer-stat > strong { display: block; overflow: hidden; color: #0B6E99; font-size: 9px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .admin-customer-stat > span { display: block; color: #64748B; font-size: 7px; line-height: 1.2; }
 
@@ -10847,7 +10849,7 @@ body.dark-mode .admin-enable-confirm-toggle { background: #10B981; }
 .screen.admin-screen .admin-confirm-disable-btn,
 .screen.admin-screen .admin-confirm-enable-btn,
 .screen.admin-screen .admin-outline-btn,
-.screen.admin-screen .admin-open-status,
+.screen.admin-screen .admin-status-action,
 .screen.admin-screen .admin-view-all-orders,
 .screen.admin-screen .admin-settings-logout {
   min-height: 50px;
@@ -13965,5 +13967,685 @@ body.dark-mode .profile-main-card .profile-contact-card + .profile-contact-card 
 
   .rider-dashboard-screen .online-status .status-dot.active {
     animation: none;
+/* Rider job details layout */
+.screen.with-nav.rider-job-details-screen {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 24px;
+}
+
+.rider-job-details-screen .job-details-header {
+  position: relative;
+  width: calc(100% - 48px);
+  max-width: 1040px;
+  min-height: 64px;
+  height: auto;
+  margin: 12px auto 0;
+  justify-content: center;
+  padding: 12px 56px;
+  border: 1px solid #e5edf3;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.rider-job-details-screen .job-details-header .back-btn {
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  background: #f1f7fa;
+}
+
+.rider-job-details-content {
+  width: 100%;
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+}
+
+.rider-job-details-content .job-status-badge {
+  margin: 0 0 12px;
+}
+
+.rider-job-details-content .job-info-card {
+  margin: 0 0 20px;
+  padding: 8px 18px;
+  border-color: #e5edf3;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.rider-job-details-content .info-row {
+  gap: 12px;
+  min-height: 48px;
+}
+
+.rider-job-details-content .info-label {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.rider-job-details-content .info-value {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+
+.rider-job-details-content .info-row-total {
+  min-height: 56px;
+}
+
+.rider-job-details-content .info-row-total .info-label {
+  color: #334155;
+  font-weight: 700;
+}
+
+.rider-job-details-content .info-row-total .info-value {
+  color: #0b6e99;
+  font-size: 16px;
+}
+
+.rider-job-details-content > .job-action-buttons {
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.rider-job-details-content > .bottom-nav-spacer {
+  height: 0;
+}
+
+@media (max-width: 520px) {
+  .rider-job-details-screen .job-details-header {
+    width: calc(100% - 32px);
+  }
+
+  .rider-job-details-content {
+    padding: 16px 16px 24px;
+  }
+
+  .rider-job-details-content .job-info-card {
+    padding: 6px 14px;
+  }
+
+  .rider-job-details-content .info-row {
+    align-items: flex-start;
+    padding: 12px 0;
+  }
+
+  .rider-job-details-content .info-label,
+  .rider-job-details-content .info-value {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 900px) {
+  .rider-orders-screen .rider-orders-header {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 1120px;
+    height: auto;
+    min-height: 76px;
+    margin: 0 auto;
+    padding: 0 0 16px;
+    background: transparent;
+  }
+
+  .rider-orders-screen .rider-orders-header .page-title {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+
+  .rider-orders-screen .rider-orders-header .page-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .rider-orders-screen .filter-segment {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 1120px;
+    height: auto;
+    min-height: 52px;
+    margin: 0 auto;
+    padding: 0 0 16px;
+    background: transparent;
+    gap: 10px;
+  }
+
+  .rider-orders-screen .filter-tab {
+    min-width: 88px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .rider-orders-screen .orders-content {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 220px;
+    margin: 0 auto;
+    padding: 20px 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .rider-orders-screen .orders-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+
+  .rider-orders-screen .job-card {
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid #e5edf3;
+    border-radius: 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  }
+
+  .rider-orders-screen .job-header {
+    gap: 12px;
+  }
+
+  .rider-orders-screen .job-title {
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  .rider-orders-screen .job-info {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  .rider-orders-screen .job-action {
+    justify-content: flex-end;
+  }
+
+  .rider-orders-screen .job-action .btn-primary,
+  .rider-orders-screen .job-action .btn-outline {
+    width: auto;
+    min-width: 140px;
+    padding: 0 18px;
+  }
+}
+
+.rider-orders-screen .order-preview-sheet {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  border: 1px solid #e5edf3;
+  border-radius: 20px 20px 0 0;
+}
+
+.rider-orders-screen .sheet-grabber {
+  width: 40px;
+  height: 4px;
+  margin-bottom: 14px;
+}
+
+.rider-orders-screen .preview-kicker {
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.rider-orders-screen .preview-heading {
+  gap: 12px;
+}
+
+.rider-orders-screen .preview-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.rider-orders-screen .preview-heading .status-badge {
+  padding: 5px 9px;
+  font-size: 10px;
+}
+
+.rider-orders-screen .preview-customer {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.rider-orders-screen .preview-meta {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.rider-orders-screen .preview-actions {
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.rider-orders-screen .preview-actions button {
+  min-height: 44px;
+  height: auto;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+@media (min-width: 900px) {
+  .rider-orders-screen .order-preview-overlay {
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.48);
+  }
+
+  .rider-orders-screen .order-preview-sheet {
+    width: 100%;
+    max-width: 540px;
+    max-height: calc(100% - 48px);
+    padding: 28px;
+    border-radius: 20px;
+    box-shadow: 0 20px 56px rgba(15, 23, 42, 0.2);
+  }
+
+  .rider-orders-screen .sheet-grabber {
+    display: none;
+  }
+}
+
+.rider-navigation-screen {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.rider-navigation-screen .status-bar {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 0 0 44px;
+}
+
+.rider-navigation-screen .navigate-header {
+  position: relative;
+  inset: auto;
+  flex: 0 0 76px;
+}
+
+.rider-navigation-screen .navigation-map {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  padding: 16px;
+}
+
+.rider-navigation-screen .rider-real-map {
+  height: auto;
+  min-width: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+.rider-navigation-screen .navigation-card {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #e5edf3;
+}
+
+@media (min-width: 1200px) {
+  .rider-navigation-screen .navigation-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.8fr);
+    align-content: start;
+    align-items: start;
+    gap: 20px;
+    padding: 20px;
+  }
+}
+
+.rider-navigation-screen .navigation-card {
+  border-color: var(--line);
+  border-top: 4px solid var(--primary);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  padding: 0;
+}
+
+.rider-navigation-screen .navigation-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 110, 153, 0.045);
+}
+
+.rider-navigation-screen .navigation-card-heading .navigation-location {
+  gap: 4px;
+}
+
+.rider-navigation-screen .navigation-card-eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rider-navigation-screen .navigation-card-heading .navigation-location strong {
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rider-navigation-screen .navigation-card-heading .status-badge {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+.rider-navigation-screen .navigation-card-details {
+  margin: 0 20px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rider-navigation-screen .navigation-detail-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+}
+
+.rider-navigation-screen .navigation-detail-row + .navigation-detail-row {
+  border-top: 1px solid var(--line);
+}
+
+.rider-navigation-screen .navigation-detail-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rider-navigation-screen .navigation-detail-value {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rider-navigation-screen .navigation-card-actions {
+  display: grid;
+  gap: 10px;
+  padding: 0 20px 20px;
+}
+
+.rider-navigation-screen .navigation-card-actions.multiple {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rider-navigation-screen .navigation-card-actions.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rider-navigation-screen .navigation-card-actions .btn-navigate {
+  min-width: 0;
+  min-height: 46px;
+  height: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.rider-navigation-screen .navigation-details-action {
+  border: 1px solid #cfe4ee;
+  background: #f0f8fc;
+  color: var(--primary);
+}
+
+.rider-navigation-screen .navigation-details-action:hover {
+  background: #e3f2f8;
+}
+
+@media (max-width: 520px) {
+  .rider-navigation-screen .navigation-card-actions.multiple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rider-orders-screen .rider-orders-header {
+  left: 16px;
+  right: 16px;
+  height: 68px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.rider-orders-screen .rider-orders-header .droplet-logo {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+@media (max-width: 899px) {
+  .rider-orders-screen .filter-segment {
+    top: 124px;
+  }
+
+  .rider-orders-screen .orders-content {
+    top: 184px;
+  }
+}
+
+@media (min-width: 900px) {
+  .rider-orders-screen .rider-orders-header {
+    inset: auto;
+    height: auto;
+    min-height: 84px;
+    margin: 0 auto 16px;
+    padding: 16px 20px;
+  }
+}
+
+.rider-notifications-screen .rider-notifications-header .profile-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.rider-notifications-screen .clear-all-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rider-notifications-screen .clear-all-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.rider-notifications-screen .track-banner {
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.rider-notifications-screen .track-banner-title {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.rider-notifications-screen .track-banner-sub {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rider-notifications-screen .track-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.rider-notifications-screen .notifications-list {
+  gap: 14px;
+}
+
+.rider-notifications-screen .notification-card {
+  min-width: 0;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.rider-notifications-screen .notification-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.08);
+}
+
+.rider-notifications-screen .notification-card.unread {
+  border-left: 4px solid var(--primary);
+  padding-left: 15px;
+}
+
+.rider-notifications-screen .notification-title {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.rider-notifications-screen .notification-message {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rider-notifications-screen .notification-time {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (min-width: 900px) {
+  .rider-notifications-screen {
+    overflow-y: auto;
+  }
+
+  .rider-notifications-screen .rider-notifications-header {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 84px;
+    height: auto;
+    margin: 0 auto 20px;
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .rider-notifications-screen .rider-notifications-header .back-btn {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--primary);
+  }
+
+  .rider-notifications-screen .rider-notifications-header .back-btn svg {
+    color: var(--primary);
+  }
+
+  .rider-notifications-screen .rider-notifications-header .profile-title {
+    color: var(--ink);
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+
+  .rider-notifications-screen .clear-all-btn {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--primary);
+  }
+
+  .rider-notifications-screen .notifications-content {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .rider-notifications-screen .notifications-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    align-items: start;
+  }
+
+  .rider-notifications-screen .empty-state {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .rider-notifications-screen .track-banner {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .rider-notifications-screen .track-banner-btn {
+    padding: 0 12px;
+  }
+
+  .rider-notifications-screen .notification-card {
+    padding: 16px;
+  }
+
+  .rider-notifications-screen .notification-card.unread {
+    padding-left: 13px;
   }
 }

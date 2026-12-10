@@ -56,7 +56,7 @@ export default function RiderNavigate() {
 
   if (loading) {
     return (
-      <div className="screen navigate-screen">
+      <div className="screen navigate-screen rider-navigation-screen">
         <StatusBar />
         <div className="center-loading">
           <span className="spinner" />
@@ -67,7 +67,7 @@ export default function RiderNavigate() {
 
   if (error || !order) {
     return (
-      <div className="screen navigate-screen">
+      <div className="screen navigate-screen rider-navigation-screen">
         <StatusBar />
 
         <header className="navigate-header">
@@ -91,7 +91,7 @@ export default function RiderNavigate() {
   }
 
   return (
-    <div className="screen navigate-screen">
+    <div className="screen navigate-screen rider-navigation-screen">
       <StatusBar />
 
       <header className="navigate-header">
@@ -141,34 +141,56 @@ export default function RiderNavigate() {
         </div>
 
         <section className="navigation-card" aria-label="Current delivery">
-          <div className="navigation-card-top">
+          <div className="navigation-card-heading">
             <div className="navigation-location">
+              <span className="navigation-card-eyebrow">Delivering to</span>
               <strong>{order.customer}</strong>
-              <span>{order.location}</span>
-              <small>{order.items} · Order #{order.id}</small>
-              <small>{order.phone || 'No customer phone number'}</small>
+            </div>
+            <span className={`status-badge ${order.statusClass}`}>
+              {order.statusLabel}
+            </span>
+          </div>
+
+          <div className="navigation-card-details">
+            <div className="navigation-detail-row">
+              <span className="navigation-detail-label">Location</span>
+              <span className="navigation-detail-value">{order.location}</span>
+            </div>
+            <div className="navigation-detail-row">
+              <span className="navigation-detail-label">Order</span>
+              <span className="navigation-detail-value">
+                #{order.id} · {order.items}
+              </span>
+            </div>
+            <div className="navigation-detail-row">
+              <span className="navigation-detail-label">Phone</span>
+              <span className="navigation-detail-value">
+                {order.phone || 'Not provided'}
+              </span>
             </div>
           </div>
 
-          <div className="navigation-order-status">
-            Status: {order.statusLabel}
-          </div>
-
-          <button
-            className="btn-navigate"
-            onClick={() => navigate(`/rider/job-details/${order.id}`)}
+          <div
+            className={`navigation-card-actions ${
+              order.status === 'out_for_delivery' ? 'multiple' : 'single'
+            }`}
           >
-            View order details
-          </button>
-
-          {order.status === 'out_for_delivery' && (
             <button
-              className="btn-navigate"
-              onClick={handleMarkDelivered}
+              className="btn-navigate navigation-details-action"
+              onClick={() => navigate(`/rider/job-details/${order.id}`)}
             >
-              Mark delivered
+              View order details
             </button>
-          )}
+
+            {order.status === 'out_for_delivery' && (
+              <button
+                className="btn-navigate navigation-mark-delivered-action"
+                onClick={handleMarkDelivered}
+              >
+                Mark delivered
+              </button>
+            )}
+          </div>
         </section>
       </main>
     </div>

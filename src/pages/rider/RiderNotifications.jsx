@@ -88,7 +88,7 @@ export default function RiderNotifications() {
   ).length
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-notifications-screen">
       <StatusBar />
 
       <header className="rider-notifications-header">

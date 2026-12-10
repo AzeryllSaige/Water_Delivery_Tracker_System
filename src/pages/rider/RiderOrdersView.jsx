@@ -33,7 +33,7 @@ export default function RiderOrdersView() {
   }, [selectedOrder])
 
   return (
-    <div className="screen with-nav">
+    <div className="screen with-nav rider-orders-screen">
       <StatusBar />
 
       {/* Title Block */}

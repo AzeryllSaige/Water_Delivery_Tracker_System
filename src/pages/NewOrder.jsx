@@ -20,12 +20,12 @@ export default function NewOrder() {
   const [addressAutofilled, setAddressAutofilled] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState('Cash')
   const [gcashRef, setGcashRef] = useState('')
+  const [submittedAmount, setSubmittedAmount] = useState('')
   const [referenceError, setReferenceError] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // GCash settings from backend
   const [gcashSettings, setGcashSettings] = useState(null)
   const [loadingGcashSettings, setLoadingGcashSettings] = useState(true)
   const [gcashSettingsError, setGcashSettingsError] = useState('')
@@ -39,6 +39,7 @@ export default function NewOrder() {
 
     async function autofillDeliveryAddress() {
       let savedProfile = null
+
       try {
         savedProfile = JSON.parse(
           localStorage.getItem(`aquatrack_profile_${identityId}`) || 'null'
@@ -48,6 +49,7 @@ export default function NewOrder() {
       }
 
       let apiProfile = null
+
       try {
         apiProfile = await api.getProfile()
       } catch {
@@ -64,6 +66,7 @@ export default function NewOrder() {
           savedProfile?.province,
           savedProfile?.additionalNotes,
         ].filter(Boolean).join(', ')
+
       const deliveryAddress =
         savedAddress ||
         apiProfile?.address ||
@@ -77,6 +80,7 @@ export default function NewOrder() {
     }
 
     autofillDeliveryAddress()
+
     return () => {
       active = false
     }
@@ -84,18 +88,22 @@ export default function NewOrder() {
 
   const updateGallons = (value) => {
     const parsedGallons = Number(value)
+
     if (!Number.isInteger(parsedGallons)) return
 
     const nextGallons = Math.min(100, Math.max(2, parsedGallons))
+
     setGallons(nextGallons)
     setGallonsInput(String(nextGallons))
   }
 
   const handleGallonsInputChange = (event) => {
     const value = event.target.value
+
     setGallonsInput(value)
 
     const parsedGallons = Number(value)
+
     if (
       value !== '' &&
       Number.isInteger(parsedGallons) &&
@@ -108,6 +116,7 @@ export default function NewOrder() {
 
   const commitGallonsInput = () => {
     const parsedGallons = Number(gallonsInput)
+
     const nextGallons =
       gallonsInput !== '' && Number.isInteger(parsedGallons)
         ? Math.min(100, Math.max(2, parsedGallons))
@@ -119,8 +128,19 @@ export default function NewOrder() {
   const pricePerGallon = 25
   const deliveryFee = orderType === 'Delivery' ? 30 : 0
   const totalAmount = gallons * pricePerGallon + deliveryFee
+
+  const gcashPaymentAmount =
+    submittedAmount.trim() === ''
+      ? totalAmount
+      : Number(submittedAmount)
+
   const estimatedDeliveryMinutes =
     20 + Math.max(0, Math.round(Number(rawEstimatedTime) || 0))
+
+  // Reset GCash amount to the full order total whenever the order total changes.
+  useEffect(() => {
+    setSubmittedAmount(String(totalAmount))
+  }, [totalAmount])
 
   useEffect(() => {
     if (orderType !== 'Delivery' || !coordinates) {
@@ -137,20 +157,30 @@ export default function NewOrder() {
           `https://router.project-osrm.org/route/v1/driving/` +
           `${station[1]},${station[0]};${coordinates[1]},${coordinates[0]}` +
           `?overview=false`
-        const response = await fetch(url, { signal: controller.signal })
-        if (!response.ok) throw new Error('Route estimate unavailable')
+
+        const response = await fetch(url, {
+          signal: controller.signal,
+        })
+
+        if (!response.ok) {
+          throw new Error('Route estimate unavailable')
+        }
 
         const data = await response.json()
         const durationSeconds = data?.routes?.[0]?.duration
+
         if (Number.isFinite(durationSeconds)) {
           setRawEstimatedTime(durationSeconds / 60)
         }
-      } catch (error) {
-        if (!controller.signal.aborted) setRawEstimatedTime(0)
+      } catch {
+        if (!controller.signal.aborted) {
+          setRawEstimatedTime(0)
+        }
       }
     }
 
     loadEstimate()
+
     return () => controller.abort()
   }, [coordinates, orderType])
 
@@ -185,7 +215,6 @@ export default function NewOrder() {
     }
   }, [])
 
-  // GCASH QR IMAGE URL
   const gcashQrUrl = backendFileUrl(gcashSettings?.qrCodeImagePath)
 
   const gcashAccountName =
@@ -219,25 +248,21 @@ export default function NewOrder() {
     setError('')
     setReferenceError('')
 
-    // Validate gallons
     if (gallons < 2 || gallons > 100) {
       setError('Order must be between 2 and 100 gallons.')
       return
     }
 
-    // Validate delivery address
     if (orderType === 'Delivery' && !address.trim()) {
       setError('Please enter your delivery address.')
       return
     }
 
-    // Validate delivery map pin
     if (orderType === 'Delivery' && !coordinates) {
       setError('Please pin your exact delivery location on the map.')
       return
     }
 
-    // Validate GCash settings
     if (paymentMethod === 'GCash') {
       if (loadingGcashSettings) {
         setError('Please wait while GCash settings are loading.')
@@ -265,10 +290,20 @@ export default function NewOrder() {
         return
       }
 
-      // Validate GCash reference number
       if (!/^\d{13}$/.test(gcashRef)) {
         setReferenceError(
           'Enter a valid 13-digit GCash reference number.'
+        )
+        return
+      }
+
+      if (
+        !Number.isFinite(gcashPaymentAmount) ||
+        gcashPaymentAmount <= 0 ||
+        gcashPaymentAmount > totalAmount
+      ) {
+        setError(
+          `Enter a payment amount greater than ₱0 and not more than ₱${totalAmount.toLocaleString('en-PH')}.`
         )
         return
       }
@@ -283,9 +318,13 @@ export default function NewOrder() {
         address: orderType === 'Delivery' ? address.trim() : '',
         paymentMethod,
 
-        // Save GCash reference number in the database
         gCashReferenceNumber:
           paymentMethod === 'GCash' ? gcashRef : null,
+
+        submittedAmount:
+          paymentMethod === 'GCash'
+            ? gcashPaymentAmount
+            : null,
 
         latitude:
           orderType === 'Delivery'
@@ -312,6 +351,11 @@ export default function NewOrder() {
         orderType: savedOrder.orderType,
         address: savedOrder.address,
         paymentStatus: savedOrder.paymentStatus,
+
+        submittedAmount:
+          paymentMethod === 'GCash'
+            ? gcashPaymentAmount
+            : null,
 
         gcashRef:
           paymentMethod === 'GCash'
@@ -509,10 +553,13 @@ export default function NewOrder() {
                     rows={3}
                     disabled={submitting}
                   />
+
                   {addressAutofilled && address.trim() && (
                     <p className="delivery-autofill-indicator">
                       <Icon name="check" size={14} color="#0b6e99" />
-                      <span>Delivery details autofilled from your profile</span>
+                      <span>
+                        Delivery details autofilled from your profile
+                      </span>
                     </p>
                   )}
 
@@ -613,14 +660,12 @@ export default function NewOrder() {
                       {method.value === 'GCash' && isSelected && (
                         <div className="gcash-details">
 
-                          {/* LOADING */}
                           {loadingGcashSettings && (
                             <p className="gcash-steps">
                               Loading GCash payment details...
                             </p>
                           )}
 
-                          {/* ERROR LOADING SETTINGS */}
                           {!loadingGcashSettings &&
                             gcashSettingsError && (
                               <p
@@ -631,7 +676,6 @@ export default function NewOrder() {
                               </p>
                             )}
 
-                          {/* NO SETTINGS */}
                           {!loadingGcashSettings &&
                             !gcashSettings &&
                             !gcashSettingsError && (
@@ -644,7 +688,6 @@ export default function NewOrder() {
                               </p>
                             )}
 
-                          {/* PAYMENT DETAILS */}
                           {!loadingGcashSettings &&
                             gcashSettings && (
                               <>
@@ -713,16 +756,44 @@ export default function NewOrder() {
                                   )}
                                 </div>
 
-                                {/* AMOUNT */}
+                                {/* ORDER TOTAL */}
                                 <div className="amount-row">
-                                  <span>Amount to send</span>
+                                  <span>Order total</span>
 
                                   <span className="bold">
-                                    ₱{totalAmount.toLocaleString(
-                                      'en-PH'
-                                    )}
+                                    ₱{totalAmount.toLocaleString('en-PH')}
                                   </span>
                                 </div>
+
+                                {/* AMOUNT TO PAY */}
+                                <label
+                                  className="gcash-ref-label"
+                                  htmlFor="gcash-payment-amount"
+                                >
+                                  Amount you are paying now (₱)
+                                </label>
+
+                                <input
+                                  id="gcash-payment-amount"
+                                  className="ref-input"
+                                  type="number"
+                                  min="0.01"
+                                  max={totalAmount}
+                                  step="0.01"
+                                  value={submittedAmount}
+                                  onChange={(e) => {
+                                    setSubmittedAmount(e.target.value)
+                                    setError('')
+                                  }}
+                                  placeholder={`Maximum ₱${totalAmount}`}
+                                  disabled={submitting}
+                                />
+
+                                <p className="gcash-steps">
+                                  You can pay the full amount or make
+                                  a partial payment. Any remaining
+                                  balance can be paid later.
+                                </p>
 
                                 {/* REFERENCE NUMBER */}
                                 <label
@@ -767,9 +838,9 @@ export default function NewOrder() {
                                   or send payment to the number above.
                                   <br />
                                   2. Send ₱
-                                  {totalAmount.toLocaleString(
-                                    'en-PH'
-                                  )}
+                                  {Number.isFinite(gcashPaymentAmount)
+                                    ? gcashPaymentAmount.toLocaleString('en-PH')
+                                    : '0'}
                                   .
                                   <br />
                                   3. Enter the 13-digit reference
@@ -838,6 +909,32 @@ export default function NewOrder() {
                   ₱{totalAmount.toLocaleString('en-PH')}
                 </span>
               </div>
+
+              {paymentMethod === 'GCash' && (
+                <>
+                  <div className="summary-row">
+                    <span>Paying now</span>
+                    <span>
+                      ₱{Number.isFinite(gcashPaymentAmount)
+                        ? gcashPaymentAmount.toLocaleString('en-PH')
+                        : '0'}
+                    </span>
+                  </div>
+
+                  <div className="summary-row">
+                    <span>Remaining balance</span>
+                    <span>
+                      ₱{Math.max(
+                        0,
+                        totalAmount -
+                          (Number.isFinite(gcashPaymentAmount)
+                            ? gcashPaymentAmount
+                            : 0)
+                      ).toLocaleString('en-PH')}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* ERROR */}
@@ -863,4 +960,3 @@ export default function NewOrder() {
     </div>
   )
 }
-

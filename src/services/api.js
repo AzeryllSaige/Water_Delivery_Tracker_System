@@ -12,14 +12,6 @@ import {
   backendFileUrl,
 } from '../config.js'
 
-/**
- * API layer.
- * Real backend authentication, registration, email verification,
- * profile management, password changing, order creation,
- * order management, payment verification, payment settings,
- * and customer notifications.
- */
-
 const TOKEN_KEY = 'aquatrack_token'
 const DEMO_AUTH_ENABLED =
   ALLOW_DEMO_MODE && import.meta.env.VITE_DEMO_AUTH !== 'false'
@@ -50,6 +42,7 @@ async function apiRequest(endpoint, options = {}) {
   const isLoginRequest =
     endpoint === '/Auth/login' &&
     (options.method || 'GET').toUpperCase() === 'POST'
+
   const token = isLoginRequest ? null : sessionStorage.getItem(TOKEN_KEY)
 
   if (!isLoginRequest && isDemoToken(token)) {
@@ -58,6 +51,7 @@ async function apiRequest(endpoint, options = {}) {
     }
 
     const user = getDemoUserFromToken(token)
+
     if (!user) {
       sessionStorage.removeItem(TOKEN_KEY)
       throw new Error('Demo session is invalid. Please log in again.')
@@ -78,7 +72,6 @@ async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    // Drop revoked tokens so the auth context can return the user to login.
     if (response.status === 401 && token) {
       sessionStorage.removeItem(TOKEN_KEY)
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
@@ -109,7 +102,6 @@ async function apiArrayRequest(endpoint, options = {}) {
 // USER FORMAT
 // ===============================
 
-
 function formatUser(profile) {
   const profilePicture =
     profile.profilePicturePath ||
@@ -117,14 +109,17 @@ function formatUser(profile) {
     profile.profilePicture ||
     profile.photoUrl ||
     ''
+
   const normalizedId =
     profile.userId ??
     profile.id ??
     profile.customerId ??
     profile.CustomerId ??
     null
+
   const normalizedRole =
     String(profile.role ?? profile.accountType ?? 'customer').toLowerCase()
+
   return {
     id: normalizedId,
     userId: normalizedId,
@@ -145,21 +140,17 @@ function formatUser(profile) {
   }
 }
 
-
 // ===============================
-// GET PROFILE - REAL BACKEND
+// PROFILE
 // ===============================
 
 export async function getProfile() {
   return await apiRequest('/Profile/me', { method: 'GET' })
 }
 
-// ===============================
-// LOGIN - REAL BACKEND
-// ===============================
-
 export async function login(email, password) {
   const demoUser = findDemoAccount(email, password)
+
   try {
     const response = await apiRequest('/Auth/login', {
       method: 'POST',
@@ -190,6 +181,7 @@ export async function login(email, password) {
     if (DEMO_AUTH_ENABLED && demoUser && canUseDemoFallback) {
       const token = getDemoToken(demoUser)
       sessionStorage.setItem(TOKEN_KEY, token)
+
       return {
         token,
         user: formatUser(demoUser),
@@ -200,36 +192,26 @@ export async function login(email, password) {
   }
 }
 
-// ===============================
-// RESTORE SESSION - REAL BACKEND
-// ===============================
-
 export async function restoreSession() {
   const token = sessionStorage.getItem(TOKEN_KEY)
 
-  if (!token) {
-    return null
-  }
+  if (!token) return null
 
   try {
     const profile = await apiRequest('/Profile/me')
     return formatUser(profile)
-  } catch (error) {
+  } catch {
     sessionStorage.removeItem(TOKEN_KEY)
     return null
   }
 }
-
-// ===============================
-// LOGOUT
-// ===============================
 
 export async function logout() {
   sessionStorage.removeItem(TOKEN_KEY)
 }
 
 // ===============================
-// UPDATE RIDER PROFILE - REAL BACKEND
+// PROFILE UPDATES
 // ===============================
 
 export async function updateRiderProfile(profile) {
@@ -252,11 +234,148 @@ export async function updateRiderProfile(profile) {
   return formatUser(response)
 }
 
+export async function updateProfile(email, updates) {
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token) {
+    throw new Error('You are not logged in. Please login again.')
+  }
+
+  const address = [
+    updates.barangay,
+    updates.municipality,
+    updates.province,
+    updates.additionalNotes,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+  const result = await apiRequest('/Profile/me', {
+    method: 'PUT',
+    body: JSON.stringify({
+      fullName: updates.fullName,
+      phoneNumber: updates.mobileNumber,
+      address,
+    }),
+  })
+
+  return {
+    updated: true,
+    data: result,
+  }
+}
+
+export async function uploadProfilePicture(file) {
+  const token = sessionStorage.getItem(TOKEN_KEY)
+
+  if (!token || isDemoToken(token)) {
+    throw new Error('Please log in using your administrator account.')
+  }
+
+  if (!file) {
+    throw new Error('Please select a profile picture.')
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch(`${API_BASE_URL}/Profile/me/profile-picture`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+    body: formData,
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+      data?.title ||
+      `Failed to upload profile picture (${response.status}).`
+    )
+  }
+
+  return data
+}
+
+export function getProfilePictureUrl(path) {
+  return backendFileUrl(path)
+}
+
 // ===============================
-// ADMIN - RIDER ACCOUNTS
-// REAL BACKEND
+// AUTHENTICATION
 // ===============================
 
+export async function sendVerificationCode({ email }) {
+  if (!email?.trim()) {
+    throw new Error('Please enter your email address.')
+  }
+
+  return await apiRequest('/Auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim() }),
+  })
+}
+
+export async function verifyRegistration({
+  fullName,
+  email,
+  password,
+  phoneNumber,
+  address,
+  code,
+}) {
+  return await apiRequest('/Auth/verify-registration', {
+    method: 'POST',
+    body: JSON.stringify({
+      fullName: fullName.trim(),
+      email: email.trim(),
+      password,
+      phoneNumber: phoneNumber.trim(),
+      address: address.trim(),
+      code: code.trim(),
+    }),
+  })
+}
+
+export async function register({ email }) {
+  return await sendVerificationCode({ email })
+}
+
+export async function forgotPassword(email) {
+  return await apiRequest('/Auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim() }),
+  })
+}
+
+export async function resetPassword(email, code, newPassword) {
+  return await apiRequest('/Auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: email.trim(),
+      code: code.trim(),
+      newPassword,
+    }),
+  })
+}
+
+export async function updatePassword(email, currentPassword, newPassword) {
+  return await apiRequest('/Auth/change-password', {
+    method: 'PUT',
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+    }),
+  })
+}
+
+// ===============================
+// ADMIN ACCOUNTS
+// ===============================
 
 export async function createRider({
   name,
@@ -281,8 +400,6 @@ export async function createRider({
   })
 }
 
-
-// CREATE ADMIN ACCOUNT
 export async function createAdmin({
   name,
   fullName,
@@ -304,16 +421,28 @@ export async function createAdmin({
   })
 }
 
-
-// GET ALL RIDER ACCOUNTS
 export async function getAdminRiders() {
-  return await apiRequest('/Admin/riders', {
-    method: 'GET',
+  return await apiRequest('/Admin/riders', { method: 'GET' })
+}
+
+export async function getAdminCustomers() {
+  return await apiRequest('/Admin/customers', { method: 'GET' })
+}
+
+export async function getAdminAdmins() {
+  return await apiRequest('/Admin/admins', { method: 'GET' })
+}
+
+export async function getAdminRiderById(riderId) {
+  return await apiRequest(`/Admin/riders/${riderId}`, { method: 'GET' })
+}
+
+export async function updateRiderStatus(riderId, isActive) {
+  return await apiRequest(`/Admin/riders/${riderId}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ isActive }),
   })
 }
-// ===============================
-// ASSIGN RIDER TO DELIVERY ORDER
-// ===============================
 
 export async function assignRiderToOrder(orderId, riderId) {
   return await apiRequest(`/Admin/orders/${orderId}/assign-rider`, {
@@ -322,172 +451,15 @@ export async function assignRiderToOrder(orderId, riderId) {
   })
 }
 
-
-// GET ALL CUSTOMER ACCOUNTS
-export async function getAdminCustomers() {
-  return await apiRequest('/Admin/customers', {
-    method: 'GET',
-  })
-}
-
-// GET ALL ADMIN ACCOUNTS
-export async function getAdminAdmins() {
-  return await apiRequest('/Admin/admins', {
-    method: 'GET',
-  })
-}
-
-
-// GET ONE RIDER ACCOUNT
-export async function getAdminRiderById(riderId) {
-  return await apiRequest(`/Admin/riders/${riderId}`, {
-    method: 'GET',
-  })
-}
-
-// UPDATE RIDER ACCOUNT STATUS
-export async function updateRiderStatus(riderId, isActive) {
-  return await apiRequest(`/Admin/riders/${riderId}/status`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      isActive,
-    }),
-  })
+export async function getAdminCustomerOrders(customerId) {
+  return await apiRequest(
+    `/Admin/customers/${encodeURIComponent(customerId)}/orders`,
+    { method: 'GET' }
+  )
 }
 
 // ===============================
-// SEND VERIFICATION CODE - REAL BACKEND
-// EMAIL ONLY
-// ===============================
-
-export async function sendVerificationCode({ email }) {
-  if (!email?.trim()) {
-    throw new Error('Please enter your email address.')
-  }
-
-  return await apiRequest('/Auth/register', {
-    method: 'POST',
-    body: JSON.stringify({
-      email: email.trim(),
-    }),
-  })
-}
-
-// ===============================
-// VERIFY REGISTRATION - REAL BACKEND
-// CREATE ACCOUNT AFTER OTP VERIFICATION
-// ===============================
-
-export async function verifyRegistration({
-  fullName,
-  email,
-  password,
-  phoneNumber,
-  address,
-  code,
-}) {
-  return await apiRequest('/Auth/verify-registration', {
-    method: 'POST',
-    body: JSON.stringify({
-      fullName: fullName.trim(),
-      email: email.trim(),
-      password,
-      phoneNumber: phoneNumber.trim(),
-      address: address.trim(),
-      code: code.trim(),
-    }),
-  })
-}
-
-// ===============================
-// REGISTER - SEND EMAIL VERIFICATION CODE
-// REAL BACKEND
-// ===============================
-
-export async function register({ email }) {
-  return await sendVerificationCode({ email })
-}
-
-// ===============================
-// FORGOT PASSWORD - REAL BACKEND
-// ===============================
-
-export async function forgotPassword(email) {
-  return await apiRequest('/Auth/forgot-password', {
-    method: 'POST',
-    body: JSON.stringify({
-      email: email.trim(),
-    }),
-  })
-}
-
-// ===============================
-// RESET PASSWORD - REAL BACKEND
-// ===============================
-
-export async function resetPassword(email, code, newPassword) {
-  return await apiRequest('/Auth/reset-password', {
-    method: 'POST',
-    body: JSON.stringify({
-      email: email.trim(),
-      code: code.trim(),
-      newPassword,
-    }),
-  })
-}
-
-// ===============================
-// UPDATE PASSWORD - REAL BACKEND
-// ===============================
-
-export async function updatePassword(email, currentPassword, newPassword) {
-  return await apiRequest('/Auth/change-password', {
-    method: 'PUT',
-    body: JSON.stringify({
-      currentPassword,
-      newPassword,
-    }),
-  })
-}
-
-// ===============================
-// UPDATE CUSTOMER PROFILE - REAL BACKEND
-// ===============================
-
-export async function updateProfile(email, updates) {
-  const token = sessionStorage.getItem(TOKEN_KEY)
-
-  if (!token) {
-    throw new Error('You are not logged in. Please login again.')
-  }
-
-  const address = [
-    updates.barangay,
-    updates.municipality,
-    updates.province,
-    updates.additionalNotes,
-  ]
-    .filter(Boolean)
-    .join(', ')
-
-  const result = await apiRequest('/Profile/me', {
-    method: 'PUT',
-    body: JSON.stringify({
-      fullName: updates.fullName,
-      phoneNumber: updates.mobileNumber,
-      address: address,
-    }),
-  })
-
-  return {
-    updated: true,
-    data: result,
-  }
-}
-
-// ===============================
-// CUSTOMER ORDER - CREATE ORDER
-// REAL BACKEND
+// CUSTOMER ORDERS
 // ===============================
 
 export async function createOrder(orderData) {
@@ -500,16 +472,24 @@ export async function createOrder(orderData) {
       paymentMethod: orderData.paymentMethod,
       gCashReferenceNumber:
         orderData.gCashReferenceNumber ?? null,
+      submittedAmount:
+        orderData.submittedAmount ?? null,
       latitude: orderData.latitude ?? null,
       longitude: orderData.longitude ?? null,
     }),
   })
 }
 
-// ===============================
-// CUSTOMER ORDERS - ORDER HISTORY
-// REAL BACKEND
-// ===============================
+// Submit another GCash payment toward an existing order.
+export async function submitAdditionalPayment(orderId, paymentData) {
+  return await apiRequest(`/Orders/${orderId}/payments`, {
+    method: 'POST',
+    body: JSON.stringify({
+      gCashReferenceNumber: paymentData.gCashReferenceNumber,
+      submittedAmount: Number(paymentData.submittedAmount),
+    }),
+  })
+}
 
 export async function getMyOrders() {
   return await apiArrayRequest('/Orders/my-orders', {
@@ -517,48 +497,11 @@ export async function getMyOrders() {
   })
 }
 
-// ===============================
-// ADMIN ORDERS - GET ALL ORDERS
-// REAL BACKEND
-// ===============================
-
 export async function getAllOrders() {
   return await apiArrayRequest('/Orders/all', {
     method: 'GET',
   })
 }
-
-// ===============================
-// ADMIN ORDERS - UPDATE ORDER STATUS
-// REAL BACKEND
-// ===============================
-
-export async function updateOrderStatus(orderId, status) {
-  return await apiRequest(`/Orders/${orderId}/status`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      status,
-    }),
-  })
-}
-
-// ===============================
-// ADMIN ORDERS - VERIFY GCASH PAYMENT
-// REAL BACKEND
-// ===============================
-
-export async function updatePaymentStatus(orderId, paymentStatus) {
-  return await apiRequest(`/Orders/${orderId}/payment-status`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      paymentStatus,
-    }),
-  })
-}
-
-// ===============================
-// CUSTOMER ORDERS - ORDER DETAILS
-// ===============================
 
 export async function getOrderById(orderId) {
   return await apiRequest(`/Orders/${orderId}`, {
@@ -566,9 +509,34 @@ export async function getOrderById(orderId) {
   })
 }
 
-// ===============================
-// CUSTOMER ORDERS - CANCEL ORDER
-// ===============================
+export async function updateOrderStatus(orderId, status) {
+  return await apiRequest(`/Orders/${orderId}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+  })
+}
+
+// Admin verification for a specific payment transaction.
+export async function updatePaymentStatus(
+  orderId,
+  paymentStatus,
+  details = {}
+) {
+  return await apiRequest(`/Orders/${orderId}/payment-status`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      paymentStatus,
+      paymentTransactionId:
+        details.paymentTransactionId ?? null,
+      receivedAmount:
+        details.receivedAmount == null
+          ? null
+          : Number(details.receivedAmount),
+      rejectionReason:
+        details.rejectionReason ?? null,
+    }),
+  })
+}
 
 export async function cancelOrder(orderId) {
   return await apiRequest(`/Orders/${orderId}/cancel`, {
@@ -576,43 +544,23 @@ export async function cancelOrder(orderId) {
   })
 }
 
-// ===============================
-// CUSTOMER NOTIFICATIONS
-// REAL BACKEND
-// ===============================
-
-export async function getNotifications() {
-  return await apiArrayRequest('/Notifications', {
-    method: 'GET',
-  })
-}
-
-export async function markNotificationAsRead(notificationId) {
-  return await apiRequest(`/Notifications/${notificationId}/read`, {
-    method: 'PUT',
-  })
-}
-
-// ===============================
-// CONFIRM CUSTOMER PICKUP
-// ===============================
-
 export async function confirmPickup(orderId) {
-  return apiRequest(`/Orders/${orderId}/confirm-pickup`, {
+  return await apiRequest(`/Orders/${orderId}/confirm-pickup`, {
     method: 'PUT',
   })
 }
 
 // ===============================
-// CUSTOMER ORDER - CURRENT ACTIVE ORDER
+// CURRENT CUSTOMER ORDER
 // ===============================
 
-// Returns the customer's newest order that is still in progress, or null.
 export async function getCurrentOrder() {
   const response = await getMyOrders()
+
   const orders = Array.isArray(response)
     ? response
     : response?.orders || response?.data || response?.$values || []
+
   const activeStatuses = new Set([
     'pending',
     'processing',
@@ -620,6 +568,7 @@ export async function getCurrentOrder() {
     'ready for pickup',
     'out for delivery',
   ])
+
   const order = (Array.isArray(orders) ? orders : [])
     .filter((item) =>
       activeStatuses.has(
@@ -646,24 +595,34 @@ export async function getCurrentOrder() {
   }
 }
 
+// ===============================
+// RECEIPTS
+// ===============================
+
 export function mapOrderToReceipt(order) {
   const orderId =
     order.orderId ?? order.OrderId ?? order.id ?? order.Id
+
   const gallons = Number(
     order.gallons ?? order.Gallons ?? order.quantity ?? order.Quantity ?? 0
   )
+
   const totalAmount = Number(
     order.totalAmount ?? order.TotalAmount ?? order.amount ?? order.Amount ?? 0
   )
+
   const subtotal = Number(
     order.subtotal ?? order.Subtotal ?? gallons * 25
   )
+
   const deliveryFee = Number(
     order.deliveryFee ??
     order.DeliveryFee ??
     Math.max(totalAmount - subtotal, 0)
   )
+
   const sourceItems = order.items ?? order.Items
+
   const items = Array.isArray(sourceItems) && sourceItems.length
     ? sourceItems.map((item) => ({
         productName:
@@ -678,15 +637,13 @@ export function mapOrderToReceipt(order) {
             Number(item.unitPrice ?? item.UnitPrice ?? 25)
         ),
       }))
-    : [
-        {
-          productName: 'Drinking water refill',
-          quantity: gallons,
-          unit: 'gallon',
-          unitPrice: 25,
-          lineTotal: subtotal,
-        },
-      ]
+    : [{
+        productName: 'Drinking water refill',
+        quantity: gallons,
+        unit: 'gallon',
+        unitPrice: 25,
+        lineTotal: subtotal,
+      }]
 
   return {
     id: String(orderId ?? ''),
@@ -702,37 +659,42 @@ export function mapOrderToReceipt(order) {
       order.Date ??
       ''
     ),
-    orderStatus:
-      order.status ??
-      order.Status ??
-      'Pending',
-    paymentMethod:
-      order.paymentMethod ??
-      order.PaymentMethod ??
-      'Cash',
+    orderStatus: order.status ?? order.Status ?? 'Pending',
+    paymentMethod: order.paymentMethod ?? order.PaymentMethod ?? 'Cash',
     items,
     subtotal,
     deliveryFee,
     totalAmount,
     paymentStatus:
-      order.paymentStatus ??
-      order.PaymentStatus ??
-      'Not Required',
+      order.paymentStatus ?? order.PaymentStatus ?? 'Not Required',
   }
 }
 
-// Receipt history is derived from the authenticated customer's orders.
 export async function getMyReceipts() {
   const orders = await getMyOrders()
   return orders.map(mapOrderToReceipt)
 }
 
+// ===============================
+// CUSTOMER NOTIFICATIONS
+// ===============================
+
+export async function getNotifications() {
+  return await apiArrayRequest('/Notifications', {
+    method: 'GET',
+  })
+}
+
+export async function markNotificationAsRead(notificationId) {
+  return await apiRequest(`/Notifications/${notificationId}/read`, {
+    method: 'PUT',
+  })
+}
 
 // ===============================
-// RIDER ORDERS - REAL BACKEND
+// RIDER ORDERS
 // ===============================
 
-// Convert backend order status into the format used by Rider pages.
 function formatRiderOrder(order) {
   const rawStatus = order.status || 'Pending'
 
@@ -772,7 +734,6 @@ function formatRiderOrder(order) {
     }
 
   const orderDate = order.orderDate ? new Date(order.orderDate) : null
-
   const validDate =
     orderDate && !Number.isNaN(orderDate.getTime())
 
@@ -803,7 +764,6 @@ function formatRiderOrder(order) {
   }
 }
 
-// GET all orders assigned to the logged-in Rider.
 export async function getRiderAllOrders() {
   const orders = await apiArrayRequest('/Orders/rider/my-orders', {
     method: 'GET',
@@ -812,7 +772,6 @@ export async function getRiderAllOrders() {
   return orders.map(formatRiderOrder)
 }
 
-// GET one assigned order.
 export async function getRiderOrderById(orderId) {
   const order = await apiRequest(`/Orders/rider/my-orders/${orderId}`, {
     method: 'GET',
@@ -821,30 +780,21 @@ export async function getRiderOrderById(orderId) {
   return formatRiderOrder(order)
 }
 
-// GET active orders (not yet delivered).
 export async function getRiderActiveOrders() {
   const orders = await getRiderAllOrders()
-
   return orders.filter((order) => order.status !== 'delivered')
 }
 
-// GET completed orders.
 export async function getRiderCompletedOrders() {
   const orders = await getRiderAllOrders()
-
   return orders.filter((order) => order.status === 'delivered')
 }
 
-// GET the current delivery for the dashboard.
 export async function getRiderActiveDelivery() {
   const orders = await getRiderAllOrders()
-
-  return (
-    orders.find((order) => order.status === 'out_for_delivery') || null
-  )
+  return orders.find((order) => order.status === 'out_for_delivery') || null
 }
 
-// GET the next order waiting to be prepared or dispatched.
 export async function getRiderUpcomingOrders() {
   const orders = await getRiderAllOrders()
 
@@ -855,7 +805,6 @@ export async function getRiderUpcomingOrders() {
   )
 }
 
-// MARK an assigned order as delivered.
 export async function markRiderOrderDelivered(orderId) {
   return await apiRequest(`/Orders/rider/my-orders/${orderId}/deliver`, {
     method: 'PUT',
@@ -863,8 +812,7 @@ export async function markRiderOrderDelivered(orderId) {
 }
 
 // ===============================
-// PAYMENT SETTINGS - GET
-// REAL BACKEND
+// PAYMENT SETTINGS
 // ===============================
 
 export async function getPaymentSettings() {
@@ -875,16 +823,12 @@ export async function getPaymentSettings() {
   try {
     const response = await fetch(`${API_BASE_URL}/PaymentSettings`, {
       method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
+      headers: { Accept: 'application/json' },
     })
 
     const data = await response.json().catch(() => null)
 
-    if (response.status === 404) {
-      return null
-    }
+    if (response.status === 404) return null
 
     if (!response.ok) {
       throw new Error(
@@ -906,12 +850,6 @@ export async function getPaymentSettings() {
   }
 }
 
-// ===============================
-// PAYMENT SETTINGS - UPDATE
-// ADMIN ONLY
-// REAL BACKEND
-// ===============================
-
 export async function updatePaymentSettings({
   gCashAccountName,
   gCashMobileNumber,
@@ -922,6 +860,7 @@ export async function updatePaymentSettings({
   if (!token) {
     throw new Error('You are not logged in. Please login again.')
   }
+
   if (isDemoToken(token)) {
     throw new Error('Payment settings cannot be changed in demo mode.')
   }
@@ -935,7 +874,6 @@ export async function updatePaymentSettings({
   }
 
   const formData = new FormData()
-
   formData.append('GCashAccountName', gCashAccountName.trim())
   formData.append('GCashMobileNumber', gCashMobileNumber.trim())
 
@@ -977,17 +915,14 @@ export async function updatePaymentSettings({
 
 // ===============================
 // ADMIN SECURITY SETTINGS
-// REAL BACKEND
 // ===============================
 
-// GET current failed-login protection settings
 export async function getSecuritySettings() {
   return await apiRequest('/AdminSecurity/settings', {
     method: 'GET',
   })
 }
 
-// UPDATE failed-login protection settings
 export async function updateSecuritySettings({
   maxFailedLoginAttempts,
   lockoutDurationMinutes,
@@ -1001,25 +936,18 @@ export async function updateSecuritySettings({
   })
 }
 
-
-
 // ===============================
 // ADMIN ACTIVITY LOGS
-// REAL BACKEND
 // ===============================
 
-// GET RECENT ADMIN ACTIVITIES
 export async function getAdminActivityLogs(limit = 100) {
   return await apiRequest(`/AdminActivityLogs?limit=${limit}`, {
     method: 'GET',
   })
 }
 
-
-
 // ===============================
 // ADMIN LOGIN HISTORY
-// REAL BACKEND
 // ===============================
 
 export async function getAdminLoginHistory(limit = 100) {
@@ -1028,97 +956,31 @@ export async function getAdminLoginHistory(limit = 100) {
   })
 }
 
-
 // ===============================
 // ADMIN ACTIVE SESSIONS
-// REAL BACKEND
 // ===============================
 
-// GET ACTIVE SESSIONS
 export async function getAdminActiveSessions() {
   return await apiRequest('/AdminActiveSessions', {
     method: 'GET',
   })
 }
 
-// TERMINATE ONE SESSION
 export async function revokeAdminActiveSession(sessionId) {
   return await apiRequest(
     `/AdminActiveSessions/${encodeURIComponent(sessionId)}`,
-    {
-      method: 'DELETE',
-    }
+    { method: 'DELETE' }
   )
 }
 
-// TERMINATE ALL OTHER SESSIONS
 export async function revokeOtherAdminActiveSessions() {
   return await apiRequest('/AdminActiveSessions/others', {
     method: 'DELETE',
   })
 }
 
-
-// GET ORDERS FOR A SPECIFIC CUSTOMER
-export async function getAdminCustomerOrders(customerId) {
-  return await apiRequest(
-    `/Admin/customers/${encodeURIComponent(customerId)}/orders`,
-    {
-      method: 'GET',
-    }
-  )
-}
-
-
 // ===============================
-// PROFILE PICTURE UPLOAD
-// REAL BACKEND
-// ===============================
-
-export async function uploadProfilePicture(file) {
-  const token = sessionStorage.getItem(TOKEN_KEY)
-
-  if (!token || isDemoToken(token)) {
-    throw new Error('Please log in using your administrator account.')
-  }
-
-  if (!file) {
-    throw new Error('Please select a profile picture.')
-  }
-
-  const formData = new FormData()
-  formData.append('file', file)
-
-  const response = await fetch(`${API_BASE_URL}/Profile/me/profile-picture`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-    body: formData,
-  })
-
-  const data = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    throw new Error(
-      data?.message ||
-      data?.title ||
-      `Failed to upload profile picture (${response.status}).`
-    )
-  }
-
-  return data
-}
-
-// Convert the backend image path into a browser-accessible URL.
-export function getProfilePictureUrl(path) {
-  return backendFileUrl(path)
-}
-
-// ===============================
-// STORE SETTINGS - GET
-// PUBLIC BACKEND
+// STORE SETTINGS
 // ===============================
 
 export async function getStoreSettings() {
@@ -1143,11 +1005,6 @@ export async function getStoreSettings() {
   }
 }
 
-// ===============================
-// STORE PROFILE - UPDATE
-// ADMIN ONLY
-// ===============================
-
 export async function updateStoreProfile(settings) {
   return await apiRequest('/StoreSettings/profile', {
     method: 'PUT',
@@ -1160,22 +1017,12 @@ export async function updateStoreProfile(settings) {
   })
 }
 
-// ===============================
-// OPERATING HOURS - UPDATE
-// ADMIN ONLY
-// ===============================
-
 export async function updateStoreOperatingHours(operatingHours) {
   return await apiRequest('/StoreSettings/operating-hours', {
     method: 'PUT',
     body: JSON.stringify({ operatingHours }),
   })
 }
-
-// ===============================
-// STORE LOGO - UPLOAD
-// ADMIN ONLY
-// ===============================
 
 export async function uploadStoreLogo(file) {
   const token = sessionStorage.getItem(TOKEN_KEY)
@@ -1212,10 +1059,6 @@ export async function uploadStoreLogo(file) {
 
   return data
 }
-
-// ===============================
-// STORE LOGO - IMAGE URL
-// ===============================
 
 export function getStoreLogoUrl(path) {
   return backendFileUrl(path)

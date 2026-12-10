@@ -21,10 +21,7 @@ const allowedStatuses = [
   'Cancelled',
 ]
 
-const allowedPaymentStatuses = [
-  'Verified',
-  'Rejected',
-]
+const allowedPaymentStatuses = ['Verified', 'Rejected']
 
 const SETTINGS_EVENT = 'aquatrack-settings-changed'
 const REFRESH_INTERVAL = 5000
@@ -64,9 +61,7 @@ function playOrderAlert() {
     oscillator.start()
     oscillator.stop(audio.currentTime + 0.5)
 
-    oscillator.onended = () => {
-      audio.close()
-    }
+    oscillator.onended = () => audio.close()
 
     if (audio.state === 'suspended') {
       audio.resume().catch(() => {})
@@ -76,18 +71,101 @@ function playOrderAlert() {
   }
 }
 
+function formatPaymentTransaction(transaction) {
+  return {
+    id:
+      transaction.paymentTransactionId ??
+      transaction.PaymentTransactionId ??
+      transaction.id ??
+      transaction.Id,
+
+    orderId: transaction.orderId ?? transaction.OrderId,
+
+    referenceNumber:
+      transaction.gCashReferenceNumber ||
+      transaction.GCashReferenceNumber ||
+      '',
+
+    submittedAmount: Number(
+      transaction.submittedAmount ??
+      transaction.SubmittedAmount ??
+      0
+    ),
+
+    receivedAmount:
+      transaction.receivedAmount == null &&
+      transaction.ReceivedAmount == null
+        ? null
+        : Number(
+            transaction.receivedAmount ??
+            transaction.ReceivedAmount
+          ),
+
+    status:
+      transaction.paymentStatus ||
+      transaction.PaymentStatus ||
+      'Pending',
+
+    submittedAt:
+      transaction.submittedAt ||
+      transaction.SubmittedAt ||
+      null,
+
+    verifiedAt:
+      transaction.verifiedAt ||
+      transaction.VerifiedAt ||
+      null,
+
+    rejectionReason:
+      transaction.rejectionReason ||
+      transaction.RejectionReason ||
+      '',
+  }
+}
+
 function formatOrder(order) {
-  const user = order.user || {}
+  const user = order.user || order.User || {}
+
+  const rawTransactions =
+    order.paymentTransactions ||
+    order.PaymentTransactions ||
+    []
+
+  const paymentTransactions = Array.isArray(rawTransactions)
+    ? rawTransactions.map(formatPaymentTransaction)
+    : []
+
+  const totalAmount = Number(
+    order.totalAmount ?? order.TotalAmount ?? 0
+  )
+
+  const verifiedAmount = paymentTransactions.reduce(
+    (total, transaction) => {
+      if (transaction.status !== 'Verified') return total
+
+      return total + Number(
+        transaction.receivedAmount ??
+        transaction.submittedAmount ??
+        0
+      )
+    },
+    0
+  )
 
   return {
     id: order.orderId ?? order.OrderId,
     customerId: order.userId ?? order.UserId,
-    customerName: user.fullName || user.FullName || 'Customer',
-    customerEmail: user.email || user.Email || '',
-    customerPhone: user.phoneNumber || user.PhoneNumber || '',
+    customerName:
+      user.fullName || user.FullName || 'Customer',
+    customerEmail:
+      user.email || user.Email || '',
+    customerPhone:
+      user.phoneNumber || user.PhoneNumber || '',
 
     timeLabel: (order.orderDate || order.OrderDate)
-      ? new Date(order.orderDate || order.OrderDate).toLocaleString()
+      ? new Date(
+          order.orderDate || order.OrderDate
+        ).toLocaleString()
       : 'Unknown date',
 
     itemCount: order.gallons ?? order.Gallons ?? 0,
@@ -95,7 +173,15 @@ function formatOrder(order) {
     distanceKm: null,
 
     status: order.status || order.Status || 'Pending',
-    totalAmount: Number(order.totalAmount ?? order.TotalAmount ?? 0),
+    totalAmount,
+
+    verifiedAmount,
+    outstandingBalance: Math.max(
+      0,
+      totalAmount - verifiedAmount
+    ),
+
+    paymentTransactions,
 
     deliveryInfo: {
       name: user.fullName || user.FullName || 'Customer',
@@ -110,7 +196,8 @@ function formatOrder(order) {
 
     orderType: order.orderType || order.OrderType || '',
     riderId: order.riderId ?? order.RiderId ?? null,
-    paymentMethod: order.paymentMethod || order.PaymentMethod || '',
+    paymentMethod:
+      order.paymentMethod || order.PaymentMethod || '',
 
     gCashReferenceNumber:
       order.gCashReferenceNumber ||
@@ -133,6 +220,7 @@ const AdminOrdersContext = createContext(null)
 export function AdminOrdersProvider({ children }) {
   const { user, loading: authLoading } = useAuth()
   const isAdmin = user?.role === 'admin'
+
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -170,7 +258,6 @@ export function AdminOrdersProvider({ children }) {
   }, [])
 
   const refreshOrders = useCallback(async () => {
-    // Only admins may load every order. Customers/riders/guests skip this.
     if (!isAdmin) return []
 
     if (requestInProgress.current) {
@@ -212,7 +299,6 @@ export function AdminOrdersProvider({ children }) {
     } catch (err) {
       console.error('Failed to load admin orders:', err)
       setError(err.message || 'Failed to load orders.')
-
       return []
     } finally {
       requestInProgress.current = false
@@ -227,8 +313,8 @@ export function AdminOrdersProvider({ children }) {
 
   useEffect(() => {
     if (authLoading) return
+
     if (!isAdmin) {
-      // Forget the previous admin's data when someone signs out.
       setOrders([])
       setError('')
       knownOrderIds.current = null
@@ -236,12 +322,13 @@ export function AdminOrdersProvider({ children }) {
       return
     }
 
-    // Show the spinner only for the first load, not on every settings change.
-    if (knownOrderIds.current === null) setLoading(true)
+    if (knownOrderIds.current === null) {
+      setLoading(true)
+    }
+
     refreshOrders()
   }, [authLoading, isAdmin, refreshOrders])
 
-  // AUTO-REFRESH (admins only, paused while the tab is hidden)
   useEffect(() => {
     if (authLoading || !isAdmin || !autoRefresh) return
 
@@ -275,7 +362,7 @@ export function AdminOrdersProvider({ children }) {
   )
 
   const updatePaymentStatus = useCallback(
-    async (orderId, paymentStatus) => {
+    async (orderId, paymentStatus, details = {}) => {
       if (!allowedPaymentStatuses.includes(paymentStatus)) {
         throw new Error(
           `Unsupported payment status: ${paymentStatus}`
@@ -291,7 +378,23 @@ export function AdminOrdersProvider({ children }) {
           )
         }
 
-        await api.updatePaymentStatus(orderId, paymentStatus)
+        await api.updatePaymentStatus(
+          orderId,
+          paymentStatus,
+          {
+            paymentTransactionId:
+              details.paymentTransactionId ?? null,
+
+            receivedAmount:
+              details.receivedAmount == null
+                ? null
+                : Number(details.receivedAmount),
+
+            rejectionReason:
+              details.rejectionReason ?? null,
+          }
+        )
+
         await refreshOrders()
         return true
       } catch (err) {
